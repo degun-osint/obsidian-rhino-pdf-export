@@ -62,6 +62,23 @@ const PAGE_SIZES = Object.keys(PAGE_DIMS) as PageSize[];
 /** Placeholders accepted by the header, footer and classification texts. */
 const TEXT_VARIABLES = "{title}, {filename}, {author}, {date}, {time}, {fm.key}";
 
+/** Palette roles a heading can take its color from. */
+const COLOR_ROLES = ["primary", "accent", "text", "muted"] as const;
+const COLOR_ROLE_MAP = {
+  primary: "var(--rh-primary)",
+  accent: "var(--rh-accent)",
+  text: "var(--rh-text)",
+  muted: "var(--rh-text-muted)",
+} as const;
+const COLOR_ROLE_OPTIONS = [["primary", "Primary"], ["accent", "Accent"], ["text", "Text"], ["muted", "Muted text"]] as const;
+const CASES = ["none", "uppercase"] as const;
+const CASE_MAP = { none: "none", uppercase: "uppercase" } as const;
+const CASE_OPTIONS = [["none", "As written"], ["uppercase", "Uppercase"]] as const;
+/** Heading decorations: none, a full-width rule under it, a short accent bar under it. */
+const DECORATIONS = ["none", "rule", "bar"] as const;
+const DECORATION_OPTIONS = [["none", "None"], ["rule", "Full-width rule"], ["bar", "Short bar"]] as const;
+const WEIGHT_SLIDER = { min: 100, max: 900, step: 100 };
+
 /** How the theme editor shows a field. Without it, the kind decides. */
 interface EditorUi {
   label: string;
@@ -102,6 +119,18 @@ interface CssVar {
   css?: { var: `--rh-${string}`; unit?: string };
 }
 
+/**
+ * An enum reaches the stylesheet in one of two ways, both closed: the value
+ * picks a CSS value from `css.map` (written by code, never by the theme), or it
+ * is written as an attribute on <html>, `data-rh-<variant>="<value>"`, that
+ * print.css selects on. Attributes on <html> reach the body and the margin
+ * boxes alike, and survive paged.js (body is split, <html> is not).
+ */
+interface EnumCss {
+  css?: { var: `--rh-${string}`; map: Readonly<Record<string, string>> };
+  variant?: string;
+}
+
 interface Common {
   effect: Effect;
   /** A note can override it from its `rhino-pdf` block. */
@@ -122,7 +151,7 @@ export type FieldDef = Common &
     | ({ kind: "color" | "length" | "font"; default: string } & CssVar)
     | { kind: "boolean"; default: boolean }
     | ({ kind: "number"; default: number; min: number; max: number } & CssVar)
-    | { kind: "enum"; default: string; values: readonly string[] }
+    | ({ kind: "enum"; default: string; values: readonly string[] } & EnumCss)
     | { kind: "margins"; default: Margins }
     | { kind: "keyList"; default: readonly string[] }
     | { kind: "fonts"; default: readonly CustomFont[] }
@@ -131,6 +160,19 @@ export type FieldDef = Common &
 export const FIELDS = {
   primaryColor: { kind: "color", effect: "paint", css: { var: "--rh-primary" }, default: "#333333", doc: true, ui: { label: "Primary color" } },
   accentColor: { kind: "color", effect: "paint", css: { var: "--rh-accent" }, default: "#666666", doc: true, ui: { label: "Accent color" } },
+  textColor: { kind: "color", effect: "paint", css: { var: "--rh-text" }, default: "#2c2c2c", doc: true, ui: { label: "Text color" } },
+  mutedColor: {
+    kind: "color", effect: "paint", css: { var: "--rh-text-muted" }, default: "#666", doc: true,
+    ui: { label: "Muted text color", desc: "Secondary text: lower table of contents entries, legal notice title" },
+  },
+  surfaceColor: {
+    kind: "color", effect: "paint", css: { var: "--rh-surface" }, default: "#f0f4fa", doc: true,
+    ui: { label: "Surface color", desc: "Background of inline code and of callouts without a color of their own" },
+  },
+  ruleColor: {
+    kind: "color", effect: "paint", css: { var: "--rh-rule" }, default: "#e0e0e0", doc: true,
+    ui: { label: "Rule color", desc: "Lines between table rows and in the cover info block" },
+  },
   logoPath: {
     kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Logo", desc: "Relative path in vault (e.g. assets/logo.png)", placeholder: "assets/logo.png", trim: true },
@@ -203,10 +245,41 @@ export const FIELDS = {
     kind: "font", effect: "layout", css: { var: "--rh-font-body" }, default: "'Inter', sans-serif", doc: true,
     ui: { label: "Body font", desc: "CSS font stack, e.g. 'Inter', sans-serif. Inter and JetBrains Mono are bundled." },
   },
+  headingFont: {
+    kind: "font", effect: "layout", css: { var: "--rh-font-heading" }, default: "inherit", doc: true,
+    ui: { label: "Heading font", desc: "CSS font stack for headings and the cover title. inherit: the body font." },
+  },
   codeFont: { kind: "font", effect: "layout", css: { var: "--rh-font-code" }, default: "'JetBrains Mono', monospace", doc: true, ui: { label: "Code font" } },
   bodyFontSize: { kind: "length", effect: "layout", css: { var: "--rh-font-size" }, default: "10pt", doc: true, ui: { label: "Font size" } },
   // Not overridable: a note could point it at any file of the vault.
   customFonts: { kind: "fonts", effect: "layout", default: [], ui: { label: "Embedded fonts" } },
+
+  // Headings. h1 and h4 had no rule before 1.5: their defaults are the
+  // browser's own (2em and 1em, bold, text color).
+  h1Size: { kind: "length", effect: "layout", css: { var: "--rh-h1-size" }, default: "2em", doc: true, ui: { label: "Size" } },
+  h1Weight: { kind: "number", effect: "layout", css: { var: "--rh-h1-weight" }, default: 700, min: 100, max: 900, doc: true, ui: { label: "Weight", slider: WEIGHT_SLIDER } },
+  h1Color: { kind: "enum", effect: "paint", css: { var: "--rh-h1-color", map: COLOR_ROLE_MAP }, default: "text", values: COLOR_ROLES, doc: true, ui: { label: "Color", options: COLOR_ROLE_OPTIONS } },
+  h1Case: { kind: "enum", effect: "layout", css: { var: "--rh-h1-case", map: CASE_MAP }, default: "none", values: CASES, doc: true, ui: { label: "Case", options: CASE_OPTIONS } },
+  h1LetterSpacing: { kind: "length", effect: "layout", css: { var: "--rh-h1-tracking" }, default: "0", doc: true, ui: { label: "Letter spacing", desc: "e.g. 0.05em" } },
+  h1Decoration: { kind: "enum", effect: "layout", variant: "h1-deco", default: "none", values: DECORATIONS, doc: true, ui: { label: "Decoration", options: DECORATION_OPTIONS } },
+  h2Size: { kind: "length", effect: "layout", css: { var: "--rh-h2-size" }, default: "14pt", doc: true, ui: { label: "Size" } },
+  h2Weight: { kind: "number", effect: "layout", css: { var: "--rh-h2-weight" }, default: 700, min: 100, max: 900, doc: true, ui: { label: "Weight", slider: WEIGHT_SLIDER } },
+  h2Color: { kind: "enum", effect: "paint", css: { var: "--rh-h2-color", map: COLOR_ROLE_MAP }, default: "primary", values: COLOR_ROLES, doc: true, ui: { label: "Color", options: COLOR_ROLE_OPTIONS } },
+  h2Case: { kind: "enum", effect: "layout", css: { var: "--rh-h2-case", map: CASE_MAP }, default: "none", values: CASES, doc: true, ui: { label: "Case", options: CASE_OPTIONS } },
+  h2LetterSpacing: { kind: "length", effect: "layout", css: { var: "--rh-h2-tracking" }, default: "0", doc: true, ui: { label: "Letter spacing", desc: "e.g. 0.05em" } },
+  h2Decoration: { kind: "enum", effect: "layout", variant: "h2-deco", default: "rule", values: DECORATIONS, doc: true, ui: { label: "Decoration", options: DECORATION_OPTIONS } },
+  h3Size: { kind: "length", effect: "layout", css: { var: "--rh-h3-size" }, default: "11pt", doc: true, ui: { label: "Size" } },
+  h3Weight: { kind: "number", effect: "layout", css: { var: "--rh-h3-weight" }, default: 600, min: 100, max: 900, doc: true, ui: { label: "Weight", slider: WEIGHT_SLIDER } },
+  h3Color: { kind: "enum", effect: "paint", css: { var: "--rh-h3-color", map: COLOR_ROLE_MAP }, default: "accent", values: COLOR_ROLES, doc: true, ui: { label: "Color", options: COLOR_ROLE_OPTIONS } },
+  h3Case: { kind: "enum", effect: "layout", css: { var: "--rh-h3-case", map: CASE_MAP }, default: "none", values: CASES, doc: true, ui: { label: "Case", options: CASE_OPTIONS } },
+  h3LetterSpacing: { kind: "length", effect: "layout", css: { var: "--rh-h3-tracking" }, default: "0", doc: true, ui: { label: "Letter spacing", desc: "e.g. 0.05em" } },
+  h3Decoration: { kind: "enum", effect: "layout", variant: "h3-deco", default: "none", values: DECORATIONS, doc: true, ui: { label: "Decoration", options: DECORATION_OPTIONS } },
+  h4Size: { kind: "length", effect: "layout", css: { var: "--rh-h4-size" }, default: "1em", doc: true, ui: { label: "Size" } },
+  h4Weight: { kind: "number", effect: "layout", css: { var: "--rh-h4-weight" }, default: 700, min: 100, max: 900, doc: true, ui: { label: "Weight", slider: WEIGHT_SLIDER } },
+  h4Color: { kind: "enum", effect: "paint", css: { var: "--rh-h4-color", map: COLOR_ROLE_MAP }, default: "text", values: COLOR_ROLES, doc: true, ui: { label: "Color", options: COLOR_ROLE_OPTIONS } },
+  h4Case: { kind: "enum", effect: "layout", css: { var: "--rh-h4-case", map: CASE_MAP }, default: "none", values: CASES, doc: true, ui: { label: "Case", options: CASE_OPTIONS } },
+  h4LetterSpacing: { kind: "length", effect: "layout", css: { var: "--rh-h4-tracking" }, default: "0", doc: true, ui: { label: "Letter spacing", desc: "e.g. 0.05em" } },
+  h4Decoration: { kind: "enum", effect: "layout", variant: "h4-deco", default: "none", values: DECORATIONS, doc: true, ui: { label: "Decoration", options: DECORATION_OPTIONS } },
 
   pageSize: {
     kind: "enum", effect: "layout", default: "A4", values: PAGE_SIZES, doc: true,
@@ -302,13 +375,18 @@ export function themeDefaults(): ThemeFields {
 /** The theme editor, top to bottom. `null` heading: no heading. */
 export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fields: readonly ThemeKey[] }[] = [
   { heading: null, fields: ["primaryColor", "accentColor", "logoPath"] },
+  { heading: "Colors", fields: ["textColor", "mutedColor", "surfaceColor", "ruleColor"] },
   { heading: "Page layout", fields: ["pageSize", "orientation", "margins"] },
   {
     heading: "Page breaks",
     desc: "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected.",
     fields: ["pageBreakBeforeH1", "pageBreakBeforeH2", "pageBreakBeforeH3"],
   },
-  { heading: "Typography", fields: ["bodyFont", "codeFont", "bodyFontSize", "customFonts"] },
+  { heading: "Typography", fields: ["bodyFont", "headingFont", "codeFont", "bodyFontSize", "customFonts"] },
+  { heading: "Heading 1", fields: ["h1Size", "h1Weight", "h1Color", "h1Case", "h1LetterSpacing", "h1Decoration"] },
+  { heading: "Heading 2", fields: ["h2Size", "h2Weight", "h2Color", "h2Case", "h2LetterSpacing", "h2Decoration"] },
+  { heading: "Heading 3", fields: ["h3Size", "h3Weight", "h3Color", "h3Case", "h3LetterSpacing", "h3Decoration"] },
+  { heading: "Heading 4", fields: ["h4Size", "h4Weight", "h4Color", "h4Case", "h4LetterSpacing", "h4Decoration"] },
   { heading: "Cover and contents", fields: ["showCover", "subtitle", "coverInfoFields", "showToc", "tocTitle", "numberHeadings"] },
   {
     heading: "Header and footer",

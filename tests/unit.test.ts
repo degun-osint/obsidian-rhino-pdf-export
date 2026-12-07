@@ -147,6 +147,11 @@ const everyField: PdfTheme = {
   pageBreakBeforeH3: !blankT.pageBreakBeforeH3, includeMetadata: !blankT.includeMetadata,
   classificationText: "DR", classificationColor: "#ff0000", watermarkText: "COPIE", watermarkColor: "#00ff00",
   watermarkOpacity: 0.5, watermarkFontSize: "40pt", watermarkRotation: 30,
+  textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
+  ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
+    [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
+    [`h${n}Case`, "uppercase"], [`h${n}LetterSpacing`, "0.1em"], [`h${n}Decoration`, n === 1 ? "bar" : "none"],
+  ])) as Pick<PdfTheme, `h${1 | 2 | 3 | 4}${"Size" | "Weight" | "Color" | "Case" | "LetterSpacing" | "Decoration"}`>,
 };
 const missing = Object.keys(blankT).filter((k) => !(k in everyField));
 check("every-field theme covers PdfTheme", missing.length === 0, missing.join(","));
@@ -287,9 +292,9 @@ check("schema: every built-in passes validation unchanged",
 // 9. Print stylesheet (print.css): a misspelled custom property falls back in
 // silence, so every one used is declared, by the palette or by a theme field,
 // and every theme field's property is used.
-const declaredInSheet = new Set([...PRINT_CSS.matchAll(/(--rh-[a-z-]+)\s*:/g)].map((m) => m[1]));
+const declaredInSheet = new Set([...PRINT_CSS.matchAll(/(--rh-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
 const fromTheme = new Set(THEME_KEYS.flatMap((k) => { const d = fieldDef(k); return "css" in d && d.css ? [d.css.var] : []; }));
-const used = new Set([...PRINT_CSS.matchAll(/var\((--rh-[a-z-]+)/g)].map((m) => m[1]));
+const used = new Set([...PRINT_CSS.matchAll(/var\((--rh-[a-z0-9-]+)/g)].map((m) => m[1]));
 const undeclared = [...used].filter((v) => !declaredInSheet.has(v) && !fromTheme.has(v));
 check("print.css: every --rh-* it uses is declared", undeclared.length === 0, undeclared.join(", "));
 const unused = [...fromTheme].filter((v) => !used.has(v));

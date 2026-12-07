@@ -16,7 +16,7 @@ const BUNDLED_FONTS: { pattern: RegExp; css: string }[] = [
 
 /** Embed a bundled family only when the theme actually asks for it. */
 function bundledFontFaces(theme: PdfTheme): string {
-  const requested = `${theme.bodyFont} ${theme.codeFont}`;
+  const requested = `${theme.bodyFont} ${theme.headingFont} ${theme.codeFont}`;
   return BUNDLED_FONTS.filter((f) => f.pattern.test(requested))
     .map((f) => f.css)
     .join("\n");
@@ -75,10 +75,30 @@ function themeVariables(theme: PdfTheme): string {
   const values = theme as unknown as Record<string, unknown>;
   const decls = THEME_KEYS.flatMap((key) => {
     const def = fieldDef(key);
-    const css = "css" in def ? def.css : undefined;
-    return css ? [`  ${css.var}: ${String(values[key])}${css.unit ?? ""};`] : [];
+    if (!("css" in def) || !def.css) return [];
+    // An enum's value only picks one of the CSS values its map holds.
+    if (def.kind === "enum") {
+      const value = def.css.map[String(values[key])];
+      return value === undefined ? [] : [`  ${def.css.var}: ${value};`];
+    }
+    const unit = "unit" in def.css ? def.css.unit ?? "" : "";
+    return [`  ${def.css.var}: ${String(values[key])}${unit};`];
   });
   return `:root {\n${decls.join("\n")}\n}`;
+}
+
+/**
+ * The theme's variant attributes for <html>, `data-rh-<variant>="<value>"`.
+ * The value is one of the enum's own values (validTheme), never theme text.
+ */
+function variantAttributes(theme: PdfTheme): string {
+  const values = theme as unknown as Record<string, unknown>;
+  return THEME_KEYS.map((key) => {
+    const def = fieldDef(key);
+    if (def.kind !== "enum" || !def.variant) return "";
+    const value = String(values[key]);
+    return def.values.includes(value) ? ` data-rh-${def.variant}="${value}"` : "";
+  }).join("");
 }
 
 /**
@@ -373,7 +393,7 @@ function assembleDocument(css: string, theme: PdfTheme, body: string, pagedJsUrl
   const safeCss = css.replace(/<\//g, "<\\/");
   const nonce = randomNonce();
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en"${variantAttributes(theme)}>
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(nonce)}">

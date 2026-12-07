@@ -154,6 +154,23 @@ write("s3", buildMergedHtml(
     { title: "Note B", bodyHtml: `<h2>Suite</h2>${para}<h3>Fin</h3>${para}` }],
   "Dossier spécimen", { ...loud, urlDisplay: "inline" }, loudAssets, loudVars));
 
+// h: heading settings (1.5). Every decoration, uppercase, tracking, a heading
+// font, and the table of contents title, which must not take its level's
+// decoration. Headings land at varying heights so that some fall near a page
+// bottom. data-probe marks what run.mjs reads computed styles from.
+const sentence = "Texte de remplissage pour occuper de la place dans la page. ";
+write("h", buildHtml(`
+<h1 data-probe="h1">Titre un</h1>${para}
+<h2 data-probe="h2">Titre deux</h2>${para}
+<h3 data-probe="h3">Titre trois</h3>${para}
+<h4 data-probe="h4">Titre quatre</h4>${para}
+${Array.from({ length: 12 }, (_, i) => `<p>${sentence.repeat(3 + i * 4)}</p><h4>Quatre ${i + 1}</h4><p>${sentence.repeat(4)}</p><h2>Deux ${i + 1}</h2><p>${sentence.repeat(4)}</p>`).join("")}
+<p>END-MARKER</p>`, "Titres", {
+  ...base, showToc: true, headingFont: "Helvetica, sans-serif",
+  h1Size: "24pt", h1Color: "accent", h1Case: "uppercase", h1LetterSpacing: "0.1em", h1Decoration: "bar",
+  h2Decoration: "none", h2Color: "muted", h3Decoration: "rule", h3Weight: 400, h4Decoration: "bar", h4Size: "12pt",
+}, A, vars));
+
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.

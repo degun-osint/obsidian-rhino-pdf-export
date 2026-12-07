@@ -236,6 +236,83 @@
    "setting": [
     [
      "name",
+     "Colors"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Text color"
+    ],
+    {
+     "kind": "text",
+     "value": "#2c2c2c",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Muted text color"
+    ],
+    [
+     "desc",
+     "Secondary text: lower table of contents entries, legal notice title"
+    ],
+    {
+     "kind": "text",
+     "value": "#666",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Surface color"
+    ],
+    [
+     "desc",
+     "Background of inline code and of callouts without a color of their own"
+    ],
+    {
+     "kind": "text",
+     "value": "#f0f4fa",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Rule color"
+    ],
+    [
+     "desc",
+     "Lines between table rows and in the cover info block"
+    ],
+    {
+     "kind": "text",
+     "value": "#e0e0e0",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Page layout"
     ],
     "heading"
@@ -436,6 +513,24 @@
    "setting": [
     [
      "name",
+     "Heading font"
+    ],
+    [
+     "desc",
+     "CSS font stack for headings and the cover title. inherit: the body font."
+    ],
+    {
+     "kind": "text",
+     "value": "inherit",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Code font"
     ],
     {
@@ -598,6 +693,594 @@
     {
      "kind": "button",
      "text": "Import from folder",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Heading 1"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Size"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "2em",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Weight"
+    ],
+    {
+     "kind": "slider",
+     "limits": [
+      100,
+      900,
+      100
+     ],
+     "value": 700,
+     "dynamicTooltip": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Color"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "primary",
+       "Primary"
+      ],
+      [
+       "accent",
+       "Accent"
+      ],
+      [
+       "text",
+       "Text"
+      ],
+      [
+       "muted",
+       "Muted text"
+      ]
+     ],
+     "value": "text",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Case"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "As written"
+      ],
+      [
+       "uppercase",
+       "Uppercase"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Letter spacing"
+    ],
+    [
+     "desc",
+     "e.g. 0.05em"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "0",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Decoration"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "None"
+      ],
+      [
+       "rule",
+       "Full-width rule"
+      ],
+      [
+       "bar",
+       "Short bar"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Heading 2"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Size"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "14pt",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Weight"
+    ],
+    {
+     "kind": "slider",
+     "limits": [
+      100,
+      900,
+      100
+     ],
+     "value": 700,
+     "dynamicTooltip": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Color"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "primary",
+       "Primary"
+      ],
+      [
+       "accent",
+       "Accent"
+      ],
+      [
+       "text",
+       "Text"
+      ],
+      [
+       "muted",
+       "Muted text"
+      ]
+     ],
+     "value": "primary",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Case"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "As written"
+      ],
+      [
+       "uppercase",
+       "Uppercase"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Letter spacing"
+    ],
+    [
+     "desc",
+     "e.g. 0.05em"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "0",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Decoration"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "None"
+      ],
+      [
+       "rule",
+       "Full-width rule"
+      ],
+      [
+       "bar",
+       "Short bar"
+      ]
+     ],
+     "value": "rule",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Heading 3"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Size"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "11pt",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Weight"
+    ],
+    {
+     "kind": "slider",
+     "limits": [
+      100,
+      900,
+      100
+     ],
+     "value": 600,
+     "dynamicTooltip": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Color"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "primary",
+       "Primary"
+      ],
+      [
+       "accent",
+       "Accent"
+      ],
+      [
+       "text",
+       "Text"
+      ],
+      [
+       "muted",
+       "Muted text"
+      ]
+     ],
+     "value": "accent",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Case"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "As written"
+      ],
+      [
+       "uppercase",
+       "Uppercase"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Letter spacing"
+    ],
+    [
+     "desc",
+     "e.g. 0.05em"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "0",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Decoration"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "None"
+      ],
+      [
+       "rule",
+       "Full-width rule"
+      ],
+      [
+       "bar",
+       "Short bar"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Heading 4"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Size"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "1em",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Weight"
+    ],
+    {
+     "kind": "slider",
+     "limits": [
+      100,
+      900,
+      100
+     ],
+     "value": 700,
+     "dynamicTooltip": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Color"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "primary",
+       "Primary"
+      ],
+      [
+       "accent",
+       "Accent"
+      ],
+      [
+       "text",
+       "Text"
+      ],
+      [
+       "muted",
+       "Muted text"
+      ]
+     ],
+     "value": "text",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Case"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "As written"
+      ],
+      [
+       "uppercase",
+       "Uppercase"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Letter spacing"
+    ],
+    [
+     "desc",
+     "e.g. 0.05em"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "0",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Decoration"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "None"
+      ],
+      [
+       "rule",
+       "Full-width rule"
+      ],
+      [
+       "bar",
+       "Short bar"
+      ]
+     ],
+     "value": "none",
      "inputType": "text",
      "cls": []
     }
@@ -1193,6 +1876,122 @@
    ]
   },
   {
+   "control": "text Text color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "textColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "textColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "textColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Muted text color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "mutedColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "mutedColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "mutedColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Surface color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "surfaceColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "surfaceColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "surfaceColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Rule color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "ruleColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "ruleColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "ruleColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "dropdown Page size",
    "effects": [
     {
@@ -1395,6 +2194,29 @@
   },
   {
    "control": "text Body font",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Heading font",
    "effects": [
     {
      "value": " 7mm ",
@@ -1904,6 +2726,446 @@
     {
      "value": "italic",
      "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Size",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h1Size": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "slider Weight",
+   "effects": [
+    {
+     "value": 0.25,
+     "wrote": {
+      "h1Weight": 0.25
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": -30,
+     "wrote": {
+      "h1Weight": -30
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Color",
+   "effects": [
+    {
+     "value": "muted",
+     "wrote": {
+      "h1Color": "muted"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Case",
+   "effects": [
+    {
+     "value": "uppercase",
+     "wrote": {
+      "h1Case": "uppercase"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Letter spacing",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h1LetterSpacing": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "dropdown Decoration",
+   "effects": [
+    {
+     "value": "bar",
+     "wrote": {
+      "h1Decoration": "bar"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Size",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h2Size": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "slider Weight",
+   "effects": [
+    {
+     "value": 0.25,
+     "wrote": {
+      "h2Weight": 0.25
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": -30,
+     "wrote": {
+      "h2Weight": -30
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Color",
+   "effects": [
+    {
+     "value": "muted",
+     "wrote": {
+      "h2Color": "muted"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Case",
+   "effects": [
+    {
+     "value": "uppercase",
+     "wrote": {
+      "h2Case": "uppercase"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Letter spacing",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h2LetterSpacing": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "dropdown Decoration",
+   "effects": [
+    {
+     "value": "bar",
+     "wrote": {
+      "h2Decoration": "bar"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Size",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h3Size": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "slider Weight",
+   "effects": [
+    {
+     "value": 0.25,
+     "wrote": {
+      "h3Weight": 0.25
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": -30,
+     "wrote": {
+      "h3Weight": -30
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Color",
+   "effects": [
+    {
+     "value": "muted",
+     "wrote": {
+      "h3Color": "muted"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Case",
+   "effects": [
+    {
+     "value": "uppercase",
+     "wrote": {
+      "h3Case": "uppercase"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Letter spacing",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h3LetterSpacing": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "dropdown Decoration",
+   "effects": [
+    {
+     "value": "bar",
+     "wrote": {
+      "h3Decoration": "bar"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Size",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h4Size": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "slider Weight",
+   "effects": [
+    {
+     "value": 0.25,
+     "wrote": {
+      "h4Weight": 0.25
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": -30,
+     "wrote": {
+      "h4Weight": -30
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Color",
+   "effects": [
+    {
+     "value": "muted",
+     "wrote": {
+      "h4Color": "muted"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Case",
+   "effects": [
+    {
+     "value": "uppercase",
+     "wrote": {
+      "h4Case": "uppercase"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Letter spacing",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "h4LetterSpacing": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "dropdown Decoration",
+   "effects": [
+    {
+     "value": "bar",
+     "wrote": {
+      "h4Decoration": "bar"
+     },
      "saved": 1,
      "invalid": false
     }
@@ -3035,6 +4297,10 @@
    "builtin": true,
    "primaryColor": "#222222",
    "accentColor": "#555555",
+   "textColor": "#2c2c2c",
+   "mutedColor": "#666",
+   "surfaceColor": "#f0f4fa",
+   "ruleColor": "#e0e0e0",
    "logoPath": "",
    "showCover": false,
    "showToc": false,
@@ -3053,9 +4319,34 @@
    "legalTitle": "",
    "legalText": "",
    "bodyFont": "'Georgia', 'Times New Roman', serif",
+   "headingFont": "inherit",
    "codeFont": "'SF Mono', 'Fira Code', monospace",
    "bodyFontSize": "11pt",
    "customFonts": [],
+   "h1Size": "2em",
+   "h1Weight": 700,
+   "h1Color": "text",
+   "h1Case": "none",
+   "h1LetterSpacing": "0",
+   "h1Decoration": "none",
+   "h2Size": "14pt",
+   "h2Weight": 700,
+   "h2Color": "primary",
+   "h2Case": "none",
+   "h2LetterSpacing": "0",
+   "h2Decoration": "rule",
+   "h3Size": "11pt",
+   "h3Weight": 600,
+   "h3Color": "accent",
+   "h3Case": "none",
+   "h3LetterSpacing": "0",
+   "h3Decoration": "none",
+   "h4Size": "1em",
+   "h4Weight": 700,
+   "h4Color": "text",
+   "h4Case": "none",
+   "h4LetterSpacing": "0",
+   "h4Decoration": "none",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -3082,6 +4373,10 @@
   "name": "New theme",
   "primaryColor": "#333333",
   "accentColor": "#666666",
+  "textColor": "#2c2c2c",
+  "mutedColor": "#666",
+  "surfaceColor": "#f0f4fa",
+  "ruleColor": "#e0e0e0",
   "logoPath": "",
   "showCover": true,
   "showToc": false,
@@ -3100,9 +4395,34 @@
   "legalTitle": "",
   "legalText": "",
   "bodyFont": "'Inter', sans-serif",
+  "headingFont": "inherit",
   "codeFont": "'JetBrains Mono', monospace",
   "bodyFontSize": "10pt",
   "customFonts": [],
+  "h1Size": "2em",
+  "h1Weight": 700,
+  "h1Color": "text",
+  "h1Case": "none",
+  "h1LetterSpacing": "0",
+  "h1Decoration": "none",
+  "h2Size": "14pt",
+  "h2Weight": 700,
+  "h2Color": "primary",
+  "h2Case": "none",
+  "h2LetterSpacing": "0",
+  "h2Decoration": "rule",
+  "h3Size": "11pt",
+  "h3Weight": 600,
+  "h3Color": "accent",
+  "h3Case": "none",
+  "h3LetterSpacing": "0",
+  "h3Decoration": "none",
+  "h4Size": "1em",
+  "h4Weight": 700,
+  "h4Color": "text",
+  "h4Case": "none",
+  "h4LetterSpacing": "0",
+  "h4Decoration": "none",
   "pageSize": "A4",
   "orientation": "portrait",
   "margins": {
@@ -3126,6 +4446,10 @@
  "overridableKeys": [
   "primaryColor",
   "accentColor",
+  "textColor",
+  "mutedColor",
+  "surfaceColor",
+  "ruleColor",
   "logoPath",
   "showCover",
   "showToc",
@@ -3143,8 +4467,33 @@
   "legalTitle",
   "legalText",
   "bodyFont",
+  "headingFont",
   "codeFont",
   "bodyFontSize",
+  "h1Size",
+  "h1Weight",
+  "h1Color",
+  "h1Case",
+  "h1LetterSpacing",
+  "h1Decoration",
+  "h2Size",
+  "h2Weight",
+  "h2Color",
+  "h2Case",
+  "h2LetterSpacing",
+  "h2Decoration",
+  "h3Size",
+  "h3Weight",
+  "h3Color",
+  "h3Case",
+  "h3LetterSpacing",
+  "h3Decoration",
+  "h4Size",
+  "h4Weight",
+  "h4Color",
+  "h4Case",
+  "h4LetterSpacing",
+  "h4Decoration",
   "pageSize",
   "orientation",
   "margins",

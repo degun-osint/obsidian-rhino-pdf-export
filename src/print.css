@@ -4,8 +4,13 @@
  * :root by buildCss() (render.ts) from the field registry (schema.ts):
  *
  *   --rh-primary, --rh-accent          theme colors
- *   --rh-font-body, --rh-font-code     font stacks
+ *   --rh-text, --rh-text-muted,
+ *   --rh-surface, --rh-rule            palette colors
+ *   --rh-font-body, --rh-font-heading,
+ *   --rh-font-code                     font stacks
  *   --rh-font-size                     body text size
+ *   --rh-h{1-4}-size, -weight, -color,
+ *   -case, -tracking                   headings
  *   --rh-header-logo-height
  *   --rh-classification                classification banner color
  *   --rh-watermark-color, --rh-watermark-opacity,
@@ -14,6 +19,11 @@
  * The palette below is not in the theme yet: these are the fixed colors of
  * 1.3, named. When one becomes a theme field, its line goes from here to the
  * field's `css.var` (a unit test forbids declaring it in both places).
+ *
+ * Enum fields with a `variant` arrive as attributes on <html>,
+ * data-rh-<variant>="<value>" (h2-deco="rule"…). Their rules are wrapped in
+ * :where() so that they weigh no more than the element they style: .toc h2
+ * and .cover h1 still override them.
  *
  * Generated next to this file, because paged.js reads them itself or because
  * they add or remove rules: @page (size, margins, margin boxes) and the
@@ -24,16 +34,12 @@
  */
 
 :root {
-  --rh-text: #2c2c2c;
   --rh-text-soft: #333;
-  --rh-text-muted: #666;
   --rh-strong: #1a1a1a;
   --rh-background: #ffffff;
   --rh-running: #999;
   --rh-url: #666;
   --rh-footnote: #555;
-  --rh-rule: #e0e0e0;
-  --rh-surface: #f0f4fa;
   --rh-quote-background: linear-gradient(135deg, #f0f4fa 0%, #e8f4f0 100%);
   --rh-code-block-background: #1e2433;
   --rh-code-block-text: #e0e6f0;
@@ -139,13 +145,19 @@ body {
   width: 60mm;
   margin-bottom: 8mm;
 }
+/* The cover title is an h1 but not a body heading: the h1 settings stop here. */
 .cover h1 {
+  font-family: var(--rh-font-heading);
   font-size: 22pt;
   font-weight: 700;
   color: var(--rh-primary);
+  text-transform: none;
+  letter-spacing: normal;
+  border: none;
   margin: 0;
   padding: 0;
 }
+.cover h1::after { content: none; }
 .cover .subtitle {
   font-size: 11pt;
   color: var(--rh-accent);
@@ -219,23 +231,71 @@ img {
 }
 
 /* --- Headings --- */
+h1 {
+  font-family: var(--rh-font-heading);
+  font-size: var(--rh-h1-size);
+  font-weight: var(--rh-h1-weight);
+  color: var(--rh-h1-color);
+  text-transform: var(--rh-h1-case);
+  letter-spacing: var(--rh-h1-tracking);
+}
 h2 {
-  font-size: 14pt;
-  font-weight: 700;
-  color: var(--rh-primary);
-  border-bottom: 2px solid var(--rh-accent);
-  padding-bottom: 3mm;
+  font-family: var(--rh-font-heading);
+  font-size: var(--rh-h2-size);
+  font-weight: var(--rh-h2-weight);
+  color: var(--rh-h2-color);
+  text-transform: var(--rh-h2-case);
+  letter-spacing: var(--rh-h2-tracking);
   margin-top: 10mm;
   margin-bottom: 5mm;
   page-break-after: avoid;
 }
 h3 {
-  font-size: 11pt;
-  font-weight: 600;
-  color: var(--rh-accent);
+  font-family: var(--rh-font-heading);
+  font-size: var(--rh-h3-size);
+  font-weight: var(--rh-h3-weight);
+  color: var(--rh-h3-color);
+  text-transform: var(--rh-h3-case);
+  letter-spacing: var(--rh-h3-tracking);
   margin-top: 7mm;
   margin-bottom: 3mm;
   page-break-after: avoid;
+}
+h4 {
+  font-family: var(--rh-font-heading);
+  font-size: var(--rh-h4-size);
+  font-weight: var(--rh-h4-weight);
+  color: var(--rh-h4-color);
+  text-transform: var(--rh-h4-case);
+  letter-spacing: var(--rh-h4-tracking);
+}
+/* Decorations. The bar is drawn in the heading's own bottom padding: an
+   absolutely placed pseudo-element, which paged.js keeps with its heading. */
+:where(html[data-rh-h1-deco="rule"]) h1,
+:where(html[data-rh-h2-deco="rule"]) h2,
+:where(html[data-rh-h3-deco="rule"]) h3,
+:where(html[data-rh-h4-deco="rule"]) h4 {
+  border-bottom: 2px solid var(--rh-accent);
+  padding-bottom: 3mm;
+}
+:where(html[data-rh-h1-deco="bar"]) h1,
+:where(html[data-rh-h2-deco="bar"]) h2,
+:where(html[data-rh-h3-deco="bar"]) h3,
+:where(html[data-rh-h4-deco="bar"]) h4 {
+  position: relative;
+  padding-bottom: 3mm;
+}
+:where(html[data-rh-h1-deco="bar"]) h1::after,
+:where(html[data-rh-h2-deco="bar"]) h2::after,
+:where(html[data-rh-h3-deco="bar"]) h3::after,
+:where(html[data-rh-h4-deco="bar"]) h4::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 14mm;
+  height: 1.2mm;
+  background: var(--rh-accent);
 }
 
 p { margin: 2mm 0; text-align: justify; }
@@ -453,6 +513,7 @@ strong { font-weight: 700; color: var(--rh-strong); }
   border-bottom: none;
   margin-bottom: 8mm;
 }
+.toc h2::after { content: none; }
 .toc ul {
   list-style: none;
   padding: 0;

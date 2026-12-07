@@ -133,7 +133,22 @@ const INSPECT = `(() => {
     links: all("a[href]").map((a) => a.getAttribute("href").replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "<uuid>")),
     images: all("img").map((i) => i.getAttribute("src")),
   };
-  return { pages, toc, structure, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  // Computed styles of the elements a fixture marks with data-probe.
+  const probes = Object.fromEntries(all("[data-probe]").map((e) => {
+    const cs = getComputedStyle(e), after = getComputedStyle(e, "::after");
+    return [e.dataset.probe, { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, color: cs.color, transform: cs.textTransform,
+      spacing: cs.letterSpacing, border: cs.borderBottomWidth, after: after.content, afterWidth: after.width }];
+  }));
+  for (const e of document.querySelectorAll(".toc h2")) {
+    const after = getComputedStyle(e, "::after");
+    probes.tocTitle = { border: getComputedStyle(e).borderBottomWidth, after: after.content };
+  }
+  // A heading with nothing after it on its page: left alone at the bottom.
+  const stranded = all("h1,h2,h3,h4,h5,h6").filter((h) => {
+    for (let e = h; e && !e.classList.contains("pagedjs_page_content"); e = e.parentElement) if (e.nextElementSibling) return false;
+    return true;
+  }).map((h) => norm(h.innerText));
+  return { pages, toc, structure, probes, stranded, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -183,6 +198,17 @@ const SPECS = {
       check(`f: page ${i + 1} starts with ${n}`, (r.pages[i]?.text ?? "").startsWith(n), r.pages[i]?.text.slice(0, 40)));
   },
   csp: (r) => check("csp: END-MARKER", all(r.pages).includes("END-MARKER")),
+  h: (r) => {
+    const p = r.probes;
+    check("h: END-MARKER", all(r.pages).includes("END-MARKER"));
+    check("h: heading font on every level", ["h1", "h2", "h3", "h4"].every((k) => /Helvetica/.test(p[k]?.family)), JSON.stringify(p));
+    check("h: h1 uppercase, tracked, 24pt", p.h1?.transform === "uppercase" && p.h1?.spacing === "3.2px" && p.h1?.size === "32px", JSON.stringify(p.h1));
+    check("h: h1 short bar", p.h1?.after === '""' && p.h1?.border === "0px", JSON.stringify(p.h1));
+    check("h: h2 without decoration", p.h2?.after === "none" && p.h2?.border === "0px", JSON.stringify(p.h2));
+    check("h: h3 full rule, weight 400", p.h3?.border === "2px" && p.h3?.weight === "400", JSON.stringify(p.h3));
+    check("h: h4 short bar", p.h4?.after === '""', JSON.stringify(p.h4));
+    check("h: table of contents title undecorated", p.tocTitle?.border === "0px" && p.tocTitle?.after === "none", JSON.stringify(p.tocTitle));
+  },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -257,7 +283,7 @@ const STALLS = { x3: 8000 };
 /** Fixtures expected to fail fast, with this error. Not compared with --against. */
 const FAILS = { nopaged: "paged.js failed to load" };
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
