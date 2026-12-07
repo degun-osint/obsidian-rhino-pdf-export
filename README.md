@@ -281,18 +281,24 @@ npm run build   # production
 ```
 src/
 ├── main.ts           # Entry point, commands and context menus
-├── types.ts          # PdfTheme, DocConfig, CustomFont, PluginSettings
+├── schema.ts         # Theme field registry: types, defaults, editor groups, migrations
+├── types.ts          # DocConfig, PluginSettings (re-exports PdfTheme, CustomFont)
 ├── themes.ts         # Built-in themes + factory + duplication
 ├── settings.ts       # Settings tab (theme editor, JSON import/export)
-├── modal.ts          # Export modal with live preview
+├── modal.ts          # Export modal
 ├── batch.ts          # Batch export (full folder)
+├── preview.ts        # Live preview shared by both modals
 ├── doc-config-ui.ts  # "This document" overrides section, shared by both modals
 ├── frontmatter.ts    # rhino-pdf validation + theme resolution
 ├── export.ts         # Shared note → PDF pipeline + asset cache
 ├── font-meta.ts      # sfnt/woff/woff2 parser: family, weight, style
 ├── font-picker.ts    # Vault font autocomplete + folder import
-├── render.ts         # HTML + CSS Paged Media generation
+├── render.ts         # HTML generation + generated part of the stylesheet
+├── print.css         # Static print stylesheet, driven by CSS variables
+├── session.ts        # Private per-session temporary folder (paged.js, documents)
+├── layout.ts         # Waiting for paged.js, progress, cancellation
 ├── pdf.ts            # Electron BrowserWindow + printToPDF
+├── remote.ts         # Electron remote access
 └── vendor/
     ├── paged.polyfill.txt   # paged.js v0.4.3 bundled
     ├── inter.css            # Inter, woff2 inlined as data URIs

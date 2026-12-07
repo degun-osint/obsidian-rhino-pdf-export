@@ -4,6 +4,50 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-07
+
+Groundwork for theme customization. PDFs come out identical to 1.3.4: every
+test document was compared page by page, pixel for pixel.
+
+### Added
+- **Export progress.** Each export shows where it is: rendering the note,
+  laying out (with the number of pages so far), writing the PDF. In the export
+  button, the batch progress line and the quick-export notice.
+- **Cancel button** in the export dialog, the batch dialog and the
+  quick-export notice. A cancelled export writes no file; a cancelled batch
+  reports how many PDFs were generated.
+- **Preview status line** under the preview: page count once laid out, or why
+  the preview failed (note that could not be rendered, layout that did not
+  finish).
+
+### Changed
+- The batch dialog stays open after you dismiss the folder dialog, cancel, or
+  hit an error, so you can adjust and retry.
+- Generated documents are much smaller (about 37 KB instead of 1.3 MB):
+  paged.js is written once per session instead of being embedded in each one.
+- Each saved theme now records the version of its format. 1.3.4 ignores this
+  key, so going back to it is safe; a theme saved by a newer version is
+  reported when loaded.
+
+### Fixed
+- A `&` in a link URL showed as `&amp;` when URLs are displayed inline or as
+  footnotes.
+- With older Obsidian versions, a heading containing `>` broke its table of
+  contents entry, and an image whose alt text contained `>` did not load.
+- An error during a merged batch export left the export button disabled
+  without any message.
+- In the batch dialog, a folder with no notes at its top level showed no
+  preview after turning on "Include subfolders".
+- If paged.js fails to load, the export says so at once instead of waiting
+  150 seconds.
+
+### Security
+- The export page no longer allows `eval`: paged.js is loaded as a file
+  carrying the page's nonce.
+- Temporary documents (preview and export) go to a private folder readable by
+  your account only, removed when the plugin unloads, instead of the shared
+  system temporary folder.
+
 ## [1.3.4] - 2026-12-07
 
 Fixes only. Every item below was reproduced, then checked after the fix, in
@@ -238,6 +282,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[1.4.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.4.0
 [1.3.4]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.4
 [1.3.3]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.3
 [1.3.2]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.2
