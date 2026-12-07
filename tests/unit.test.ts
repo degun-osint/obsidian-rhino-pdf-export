@@ -6,7 +6,7 @@
 // The rendering bugs (long callouts, pagination, page totals) need paged.js in
 // a real browser: see tests/render/.
 import "./dom-setup.mjs";
-import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading } from "../src/render";
+import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading, headingPlainText } from "../src/render";
 import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack } from "../src/frontmatter";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
@@ -327,6 +327,13 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
   check("D1: no heading 1, body untouched", stripTitleHeading('<h2>Rapport</h2>', "Rapport") === "<h2>Rapport</h2>");
   check("D1: title from the metadata cache, markup in the heading",
     stripTitleHeading('<h1><strong>Opération</strong> Deepthreats <a class="internal-link">fiche</a></h1><p>x</p>', "**Opération** Deepthreats [[Fiches/F|fiche]]") === "<p>x</p>");
+  const plain: [string, string][] = [
+    ["**Opération** Deepthreats [[Fiches/F|fiche]]", "Opération Deepthreats fiche"],
+    ["snake_case_name", "snake_case_name"], ["2 * 3 * 4", "2 * 3 * 4"], ["_it_ et __gras__", "it et gras"],
+    ["*a* `code` ~~b~~ ==c==", "a code b c"], ["[[Note#Section]]", "Note > Section"], ["[lien](https://x.org/a_b)", "lien"],
+  ];
+  const plainBad = plain.filter(([md, want]) => headingPlainText(md) !== want).map(([md]) => `${md} -> ${headingPlainText(md)}`);
+  check("title: heading markup reduced to the text it displays", plainBad.length === 0, plainBad.join(" | "));
   check("D1: whitespace does not matter", stripTitleHeading('<h1> Mon\n  titre </h1>', "Mon titre") === "");
   const coverDiv = (t: PdfTheme, b = doc) => /<div class="cover[^"]*"/.exec(buildHtml(b, "Rapport", t, NO_ASSETS, vars))?.[0];
   check("D1: with page breaks before headings 1, the cover takes over the dropped heading's break",

@@ -5,6 +5,7 @@ import {
   buildHtml,
   firstH1,
   coverInfoRows,
+  headingPlainText,
   makeDocVars,
   makePdfMetadata,
   printableHeightCss,
@@ -38,7 +39,9 @@ export function getVaultBasePath(app: App): string {
  *
  * The H1 comes from Obsidian's metadata cache, which knows a `# comment` in
  * the YAML or in a code block is not a heading. A note the cache has not
- * indexed yet falls back to a scan that skips both.
+ * indexed yet falls back to a scan that skips both. Either gives the heading
+ * as written: its inline markup (`**A** [[b|c]]`) is reduced to the text it
+ * displays, since the title is printed as plain text.
  */
 export function extractTitle(app: App, file: TFile, mdContent: string): string {
   const cache = app.metadataCache.getFileCache(file);
@@ -48,9 +51,10 @@ export function extractTitle(app: App, file: TFile, mdContent: string): string {
   }
   if (cache) {
     const h1 = cache.headings?.find((h) => h.level === 1);
-    return h1 ? h1.heading.trim() : file.basename;
+    return h1 ? headingPlainText(h1.heading) || file.basename : file.basename;
   }
-  return firstH1(mdContent) ?? file.basename;
+  const h1 = firstH1(mdContent);
+  return h1 ? headingPlainText(h1) || file.basename : file.basename;
 }
 
 /**

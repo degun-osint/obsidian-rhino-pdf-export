@@ -455,16 +455,27 @@ export function buildHtml(
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /**
- * The text a heading's markdown displays: what Obsidian's metadata cache gives
- * as a heading (`**A** [[b|c]]`) against what the rendered h1 reads (`A c`).
+ * The text a heading's markdown displays: Obsidian's metadata cache gives a
+ * heading as written (`**A** [[b|c]]`), the rendered h1 reads `A c`. Used for
+ * the document title, which the cover, the running header and the PDF
+ * properties print as plain text.
+ *
+ * Inline syntax only, and only when paired: `snake_case_name` and `2 * 3`
+ * keep their characters. An underscore marks emphasis only at a word edge,
+ * as in markdown itself.
  */
-function headingPlainText(md: string): string {
+export function headingPlainText(md: string): string {
   return squash(
     md
       .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1")
-      .replace(/\[\[([^\]]*)\]\]/g, "$1")
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/[*_~=`]/g, "")
+      // Obsidian shows [[note#heading]] as "note > heading".
+      .replace(/\[\[([^\]]*)\]\]/g, (_m, target: string) => target.replace(/#/g, " > "))
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/(\*\*|~~|==)(?=\S)(.+?)(?<=\S)\1/g, "$2")
+      .replace(/(?<![\p{L}\p{N}])__(?=\S)(.+?)(?<=\S)__(?![\p{L}\p{N}])/gu, "$1")
+      .replace(/\*(?=\S)(.+?)(?<=\S)\*/g, "$1")
+      .replace(/(?<![\p{L}\p{N}])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}])/gu, "$1")
   );
 }
 
