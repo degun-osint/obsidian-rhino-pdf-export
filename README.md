@@ -2,6 +2,18 @@
 
 Export Markdown notes to beautifully styled PDFs with configurable themes: colors, logo, header/footer, watermark, PDF bookmarks, legal notice.
 
+## What's new in 1.4.0
+
+Groundwork for theme customization, with PDFs identical to 1.3.4. Visible changes:
+
+- **Progress**: every export shows where it is (rendering, laying out with the page count, writing the PDF)
+- **Cancel**: a Cancel button in the export modal, the batch modal and the quick-export notice; a cancelled export writes no file
+- **Preview status**: the page count under the preview, or why the preview failed
+- **Lighter and more private**: paged.js is no longer embedded in each generated document (about 37 KB instead of 1.3 MB), and temporary documents go to a private folder readable by your account only
+- **Fixes**: a `&` in a displayed URL no longer shows as `&amp;`; a failed merged export is reported instead of leaving the button disabled
+
+See [CHANGELOG.md](CHANGELOG.md) for the full list.
+
 ## What's new in 1.3.0
 
 Configuration is now layered: **the theme carries the defaults, the note overrides them, the export modal has the last word.**
@@ -23,7 +35,8 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 - **Custom themes**: create and configure your own themes (colors, logo, fonts, margins, legal notice)
 - **Theme import/export**: share themes as JSON files
 - **Theme persistence**: custom themes are stored in `.obsidian/rhino-pdf-themes.json`, outside the plugin folder (survives plugin updates)
-- **Live preview**: PDF preview in the export modal before generating
+- **Live preview**: PDF preview in the export and batch modals before generating, with the page count
+- **Progress and cancel**: each export shows its progress and can be cancelled without leaving a file behind
 - **Batch export**: export all notes in a folder with one click (right-click on folder)
 - **Merge mode**: combine all notes in a folder into a single PDF with a full table of contents
 - **Table of contents**: auto-generated from H2/H3 headings, clickable, with page numbers and customizable title
@@ -49,6 +62,7 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 - **CSS Paged Media**: rendered via paged.js (running headers, margin boxes, page counters)
 - **Embedded fonts**: reference font files from your vault (woff2, woff, ttf, otf) and they are inlined into the PDF — same rendering on every machine, even if the font is not installed
 - **Offline**: paged.js and the Inter / JetBrains Mono fonts are bundled locally. The export itself fetches nothing: the only network requests are images the note links to on the web (`![](https://…)`), which Obsidian already loads to display the note. A note without web images exports air-gapped
+- **Private temporary files**: the documents being previewed or exported are written to a temporary folder readable by your account only, removed when the plugin unloads
 
 ## Installation
 
@@ -75,9 +89,11 @@ cp main.js manifest.json styles.css /path/to/vault/.obsidian/plugins/rhino-pdf-e
 - **Right-click** on a `.md` file → `Export note as PDF`
 - **Right-click** on a folder → `Export folder as PDF`
 
-The export modal shows a live PDF preview, lets you pick the theme, and opens a **"This document"** section for the settings you want to change just this once.
+The export modal shows a live PDF preview (with its page count underneath), lets you pick the theme, and opens a **"This document"** section for the settings you want to change just this once.
 
 For folder export, a toggle lets you merge all notes into a single PDF with a global table of contents.
+
+While an export runs, its button (or the batch progress line) shows the current step and the number of pages laid out so far. **Cancel** stops it; nothing is written. In a batch, the PDFs already generated stay, and the notice says how many.
 
 ## Where settings live
 
@@ -168,7 +184,7 @@ rhino-pdf:
 
 ### Quick export
 
-`Export note as PDF with last settings` exports without opening the modal. It uses the theme pinned by the note's `rhino-pdf.theme`, falling back to the last theme you used, and writes to the folder of your last export (or next to the note). **It overwrites an existing PDF of the same name without asking** — the destination is shown in the notice.
+`Export note as PDF with last settings` exports without opening the modal. It uses the theme pinned by the note's `rhino-pdf.theme`, falling back to the last theme you used, and writes to the folder of your last export (or next to the note). **It overwrites an existing PDF of the same name without asking** — the destination is shown in the notice. The notice also shows the progress, and has a **Cancel** button.
 
 ### Classification banner
 
@@ -275,6 +291,18 @@ npm install
 npm run dev     # watch mode
 npm run build   # production
 ```
+
+### Tests
+
+```bash
+npm test                 # unit, settings UI and 1.3 compatibility tests (Node, ~1 s, run in CI)
+npm run typecheck
+npx eslint src/
+npm run test:render      # renders the test documents in headless Chrome (macOS, needs Chrome and poppler)
+npm run test:render -- --against <commit>   # page-by-page pixel comparison with another version
+```
+
+`test:render` checks that every test document finishes laying out with nothing missing (table rows, code lines, callouts, page numbers), then compares the text of each page to a stored baseline. `--against` builds the same documents with the sources of another commit and compares the pages pixel by pixel, plus heading anchors, table of contents, bookmarks, displayed URLs and images.
 
 ### Structure
 
