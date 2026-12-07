@@ -565,10 +565,12 @@ export function buildMergedHtml(
     // Section title as H2 in TOC
     allHeadings.push({ level: 2, text: s.title, id: sectionId, num });
 
+    // D1: the section title already prints the note's title. The note's own
+    // heading 1 repeating it goes, break included: the section starts a page.
+    let sectionBody = theme.titleHeadingInBody ? s.bodyHtml : stripTitleHeading(s.bodyHtml, s.title);
     // Extract sub-headings (H2/H3) from the section body
-    let sectionBody = s.bodyHtml;
     if (theme.showToc || theme.numberHeadings) {
-      const extracted = extractHeadings(s.bodyHtml, {
+      const extracted = extractHeadings(sectionBody, {
         counterStart: headingCounter,
         numbered: theme.numberHeadings,
         prefix: `${i + 1}.`,

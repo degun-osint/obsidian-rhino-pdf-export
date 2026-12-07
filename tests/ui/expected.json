@@ -1317,7 +1317,7 @@
     ],
     [
      "desc",
-     "With a cover page, the first heading 1 repeating the title is left out of the body. Turn on to keep it."
+     "With a cover page, the first heading 1 repeating the title is left out of the body; in a merge, the one repeating a note's title. Turn on to keep it."
     ],
     {
      "kind": "toggle",

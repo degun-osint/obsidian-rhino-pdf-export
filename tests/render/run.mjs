@@ -187,6 +187,13 @@ const SPECS = {
     check("t: the other heading 1 keeps its break", (r.pages[2]?.text ?? "").startsWith("Annexe"), r.pages[2]?.text.slice(0, 40));
     footerTotals("t", r);
   },
+  m: (r) => {
+    check("m: 3 pages", r.pages.length === 3, `${r.pages.length}`);
+    check("m: table of contents without the repeated titles", JSON.stringify(r.toc) === JSON.stringify(["Note A", "Note B"]), JSON.stringify(r.toc));
+    check("m: each note: its title, then its text", ["Note A TEXTE-A", "Note B TEXTE-B"].every((t, i) => (r.pages[i + 1]?.text ?? "").startsWith(t)),
+      JSON.stringify(r.pages.map((p) => p.text.slice(0, 25))));
+    check("m: a heading 1 not repeating the title stays", all(r.pages).includes("Partie B2"));
+  },
   // Next to another forced break, no page is left blank between cover and body.
   t2: (r) => coverThenBody("t2", r, ["Alpha", "Beta"]),
   t3: (r) => coverThenBody("t3", r, ["Partie 1", "Partie 2"]),
@@ -301,7 +308,7 @@ const STALLS = { x3: 8000 };
 /** Fixtures expected to fail fast, with this error. Not compared with --against. */
 const FAILS = { nopaged: "paged.js failed to load" };
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

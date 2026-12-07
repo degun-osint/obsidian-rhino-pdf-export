@@ -184,6 +184,14 @@ write("t2", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${para}<h2>Beta</h2>${para}`, "
 write("t3", buildHtml(`<h1>Doc</h1><h1>Partie 1</h1>${para}<h1>Partie 2</h1>${para}`, "Doc", titled, A, vars));
 write("t4", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${para}<h1>Partie 2</h1>${para}`, "Doc", { ...titled, showToc: true }, A, vars));
 
+// m. D1 in a merge: each note starts with a heading 1 repeating its title,
+// with page breaks before headings 1 in one of them (the 1.4 render left that
+// note's section title alone on its page).
+write("m", buildMergedHtml(
+  [{ title: "Note A", bodyHtml: `<h1 data-heading="Note A" dir="auto">Note A</h1><p>TEXTE-A</p>${para}`, pageBreaks: { h1: true, h2: false, h3: false } },
+    { title: "Note B", bodyHtml: `<h1>Note B</h1><p>TEXTE-B</p>${para}<h1>Partie B2</h1>${para}` }],
+  "Dossier", { ...base, showToc: true }, A, vars));
+
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.

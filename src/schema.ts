@@ -184,10 +184,14 @@ export const FIELDS = {
     exportUi: { label: "Cover page" },
   },
   // 1.5 (D1): with a cover, the first heading 1 that repeats the title is
-  // removed from the body. On: the 1.4 behavior, the title printed twice.
+  // removed from the body; in a merge, the one repeating its note's title. On:
+  // the 1.4 behavior, the title printed twice.
   titleHeadingInBody: {
     kind: "boolean", effect: "structure", default: false, doc: true,
-    ui: { label: "Keep the title heading in the body", desc: "With a cover page, the first heading 1 repeating the title is left out of the body. Turn on to keep it." },
+    ui: {
+      label: "Keep the title heading in the body",
+      desc: "With a cover page, the first heading 1 repeating the title is left out of the body; in a merge, the one repeating a note's title. Turn on to keep it.",
+    },
   },
   showToc: {
     kind: "boolean", effect: "structure", default: false, doc: true,

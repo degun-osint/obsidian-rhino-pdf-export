@@ -345,7 +345,13 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
     h1s(bodyOf(buildHtml(doc, "Rapport", { ...cover, showCover: false }, NO_ASSETS, vars))).length === 2);
   check("D1: titleHeadingInBody keeps it (1.4 behavior)",
     h1s(bodyOf(buildHtml(doc, "Rapport", { ...cover, titleHeadingInBody: true }, NO_ASSETS, vars))).length === 3);
-  check("D1: a merge is left alone", buildMergedHtml([{ title: "Rapport", bodyHtml: doc }], "Rapport", cover, NO_ASSETS, vars).includes(">Rapport</h1>"));
+  const merged = (t: PdfTheme) => buildMergedHtml(
+    [{ title: "Rapport", bodyHtml: doc }, { title: "Note B", bodyHtml: "<h1>Note B</h1><p>y</p>" }, { title: "Note C", bodyHtml: "<h1>Autre</h1>" }],
+    "Dossier", t, NO_ASSETS, vars);
+  check("D1 merge: each note's heading 1 repeating its title goes, the others stay",
+    JSON.stringify(h1s(bodyOf(merged({ ...cover, showCover: false })))) === JSON.stringify(["Annexe", "Autre"]), JSON.stringify(h1s(bodyOf(merged({ ...cover, showCover: false })))));
+  check("D1 merge: titleHeadingInBody keeps them",
+    h1s(bodyOf(merged({ ...cover, showCover: false, titleHeadingInBody: true }))).length === 4);
   const first = (t: PdfTheme) => styleBlock(buildHtml("<p>x</p>", "T", t, NO_ASSETS, vars)).includes("@page :first");
   check("D2: no bare first page without a cover", !first({ ...base, showCover: false }));
   check("D2: a cover page stays bare", first({ ...base, showCover: true }));
