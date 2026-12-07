@@ -138,9 +138,11 @@ export default class RhinoPdfExport extends Plugin {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved ?? {});
     if (!Array.isArray(this.settings.themes)) this.settings.themes = [];
 
-    // Load custom themes from separate file (survives plugin updates)
+    // Load custom themes from separate file (survives plugin updates).
+    // An existing file is authoritative even when empty: "[]" means the user
+    // deleted every theme, and migrating again would bring old ones back.
     const themes = await this.loadThemesFile();
-    if (themes.length > 0) {
+    if (themes !== null) {
       this.settings.themes = themes;
     } else if (this.settings.themes.length > 0) {
       // Migrate: themes were in data.json, move them to separate file
@@ -162,18 +164,45 @@ export default class RhinoPdfExport extends Plugin {
     });
   }
 
-  private async loadThemesFile(): Promise<PdfTheme[]> {
+  /**
+   * The themes file, or null when there is none yet (migration may run).
+   *
+   * An unreadable file is copied aside before anything else happens: the next
+   * save rewrites the file, and a hand-edit with one stray comma must not cost
+   * the user every theme in it.
+   */
+  private async loadThemesFile(): Promise<PdfTheme[] | null> {
+    const adapter = this.app.vault.adapter;
+    const filePath = this.themesFilePath;
+    let raw: string;
     try {
-      const adapter = this.app.vault.adapter;
-      if (await adapter.exists(this.themesFilePath)) {
-        const raw = await adapter.read(this.themesFilePath);
-        const data = JSON.parse(raw) as unknown;
-        if (Array.isArray(data)) return data as PdfTheme[];
-      }
+      if (!(await adapter.exists(filePath))) return null;
+      raw = await adapter.read(filePath);
     } catch (err: unknown) {
-      console.error("[Rhino PDF] Failed to load themes file:", err);
+      console.error("[Rhino PDF] Failed to read themes file:", err);
+      return [];
     }
-    return [];
+    try {
+      const data = JSON.parse(raw) as unknown;
+      if (Array.isArray(data)) return data as PdfTheme[];
+      throw new Error("not a JSON array");
+    } catch (err: unknown) {
+      // One fixed name, written once: until something saves, every launch
+      // lands here again, and must not pile up copies or overwrite the first.
+      const backup = `${filePath}.broken`;
+      try {
+        if (!(await adapter.exists(backup))) await adapter.write(backup, raw);
+        new Notice(
+          `Rhino PDF: the themes file is not valid JSON. It was copied to ${backup}; ` +
+            `custom themes are off until you fix that copy and rename it back.`,
+          0
+        );
+      } catch (writeErr: unknown) {
+        console.error("[Rhino PDF] Failed to back up themes file:", writeErr);
+      }
+      console.error("[Rhino PDF] Invalid themes file:", err);
+      return [];
+    }
   }
 
   private async saveThemesFile(themes: PdfTheme[]): Promise<void> {

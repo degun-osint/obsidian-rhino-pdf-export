@@ -19,6 +19,14 @@ interface OutlineEntry {
   page: number;
 }
 
+/** An entry of `window.__rhinoErrors`, filled by the page's onerror handler. */
+interface RenderError {
+  msg: unknown;
+  src?: string;
+  line?: number;
+  err?: string;
+}
+
 // pdf-lib internal types not fully exported
 type PDFRef = ReturnType<PDFDocument["context"]["nextRef"]>;
 
@@ -52,9 +60,16 @@ export async function generatePdf(
 
     // Wait for paged.js to finish and report its state (status + page count).
     const state = await waitForPagedJs(win.webContents);
+    const errors = await win.webContents.executeJavaScript<RenderError[]>(
+      "window.__rhinoErrors || []"
+    );
+    if (errors.length > 0) console.warn("[Rhino PDF] Errors during layout:", errors);
     if (state.status !== "done") {
+      const cause = errors.length > 0 ? ` First error: ${String(errors[0].msg)}.` : "";
       new Notice(
-        `Rhino PDF: paged.js n'a pas terminé proprement (${state.status}). Le PDF peut être incomplet.`
+        `Rhino PDF: layout did not finish cleanly (${state.status}). The PDF may be incomplete.${cause} ` +
+          `Details in the developer console.`,
+        0
       );
     }
 
@@ -83,7 +98,8 @@ export async function generatePdf(
     const actualPages = pdfDoc.getPageCount();
     if (expectedPages > 0 && actualPages < expectedPages) {
       new Notice(
-        `Rhino PDF: ${actualPages}/${expectedPages} pages exportées — le document semble tronqué.`
+        `Rhino PDF: only ${actualPages} of ${expectedPages} pages were exported. The document looks truncated.`,
+        0
       );
     }
 

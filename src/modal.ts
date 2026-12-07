@@ -359,7 +359,7 @@ export class ExportModal extends Modal {
 
     const mdContent = await this.app.vault.cachedRead(this.file);
     this.cachedFrontmatter = this.app.metadataCache.getFileCache(this.file)?.frontmatter ?? {};
-    this.cachedTitle = extractTitle(mdContent, this.file.basename);
+    this.cachedTitle = extractTitle(this.app, this.file, mdContent);
     this.cachedBodyHtml = await renderNoteHtml(
       this.app,
       mdContent,

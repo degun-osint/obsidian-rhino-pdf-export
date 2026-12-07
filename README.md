@@ -11,7 +11,7 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 - **`theme:` frontmatter key**: pin a base theme per note
 - **`order:` frontmatter key**: sort chapters in a merged export, without `01-` filename prefixes
 - **Embedded fonts**: point a theme at font files in your vault and they are inlined into the PDF. Family, weight and style are read from the file itself; "Import from folder" configures a whole family in one click
-- **Fully offline**: fonts are bundled, exporting makes no network request
+- **Offline**: fonts are bundled; the only network requests are web images the note itself links to
 - **Quick export command**: no dialog, straight to a PDF next to the note
 - **Duplicate** any theme, built-ins included
 
@@ -48,7 +48,7 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 - **Legal notice**: optional block at the end of the document
 - **CSS Paged Media**: rendered via paged.js (running headers, margin boxes, page counters)
 - **Embedded fonts**: reference font files from your vault (woff2, woff, ttf, otf) and they are inlined into the PDF — same rendering on every machine, even if the font is not installed
-- **Offline**: paged.js and the Inter / JetBrains Mono fonts are bundled locally. Exporting never touches the network, so a document can be exported air-gapped and the act of exporting it leaks nothing
+- **Offline**: paged.js and the Inter / JetBrains Mono fonts are bundled locally. The export itself fetches nothing: the only network requests are images the note links to on the web (`![](https://…)`), which Obsidian already loads to display the note. A note without web images exports air-gapped
 
 ## Installation
 

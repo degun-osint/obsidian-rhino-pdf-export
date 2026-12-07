@@ -3,6 +3,7 @@ import type { PdfTheme } from "./types";
 import {
   applyPageBreaks,
   buildHtml,
+  firstH1,
   coverInfoRows,
   makeDocVars,
   makePdfMetadata,
@@ -29,12 +30,25 @@ export function getVaultBasePath(app: App): string {
   return "";
 }
 
-/** The first `# H1` of a note, falling back to its filename. */
-export function extractTitle(mdContent: string, fallback: string): string {
-  for (const line of mdContent.split("\n")) {
-    if (line.startsWith("# ")) return line.replace(/^#+\s*/, "").trim();
+/**
+ * The document title: the frontmatter `title`, else the first H1, else the
+ * file name.
+ *
+ * The H1 comes from Obsidian's metadata cache, which knows a `# comment` in
+ * the YAML or in a code block is not a heading. A note the cache has not
+ * indexed yet falls back to a scan that skips both.
+ */
+export function extractTitle(app: App, file: TFile, mdContent: string): string {
+  const cache = app.metadataCache.getFileCache(file);
+  const fmTitle: unknown = cache?.frontmatter?.title;
+  if ((typeof fmTitle === "string" || typeof fmTitle === "number") && String(fmTitle).trim()) {
+    return String(fmTitle).trim();
   }
-  return fallback;
+  if (cache) {
+    const h1 = cache.headings?.find((h) => h.level === 1);
+    return h1 ? h1.heading.trim() : file.basename;
+  }
+  return firstH1(mdContent) ?? file.basename;
 }
 
 /**
@@ -267,7 +281,7 @@ export async function exportNoteToPdf(req: ExportRequest): Promise<void> {
   const { app, file, theme, coverInfoKeys, outputPath, assets } = req;
 
   const mdContent = await app.vault.cachedRead(file);
-  const title = extractTitle(mdContent, file.basename);
+  const title = extractTitle(app, file, mdContent);
   const bodyHtml = await renderNoteHtml(app, mdContent, file.path, theme);
 
   const fm = app.metadataCache.getFileCache(file)?.frontmatter ?? {};

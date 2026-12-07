@@ -251,7 +251,7 @@ export class BatchExportModal extends Modal {
     const mdContent = await this.app.vault.cachedRead(firstFile);
     if (gen !== this.previewGen) return;
 
-    const title = extractTitle(mdContent, firstFile.basename);
+    const title = extractTitle(this.app, firstFile, mdContent);
     const bodyHtml = await renderNoteHtml(this.app, mdContent, firstFile.path, theme);
     const assets = await this.assetCache.get(theme, false);
     if (gen !== this.previewGen) return;
@@ -362,6 +362,7 @@ export class BatchExportModal extends Modal {
     const assets = await this.assetCache.get(theme);
 
     const sections: MergedSection[] = [];
+    const failed: string[] = [];
 
     for (let i = 0; i < mdFiles.length; i++) {
       const file = mdFiles[i];
@@ -370,7 +371,7 @@ export class BatchExportModal extends Modal {
 
       try {
         const mdContent = await this.app.vault.cachedRead(file);
-        const title = extractTitle(mdContent, file.basename);
+        const title = extractTitle(this.app, file, mdContent);
         const bodyHtml = await renderNoteHtml(this.app, mdContent, file.path, theme);
 
         // A merged PDF has one stylesheet, so only the per-note page breaks can
@@ -386,8 +387,14 @@ export class BatchExportModal extends Modal {
           },
         });
       } catch (err: unknown) {
+        failed.push(file.basename);
         console.error(`Rhino PDF: render error ${file.path}:`, err);
       }
+    }
+
+    if (sections.length === 0) {
+      new Notice(`Merged export cancelled: none of the ${mdFiles.length} notes could be rendered. Details in the developer console.`, 0);
+      return;
     }
 
     progressText.textContent = "Generating merged PDF…";
@@ -399,7 +406,17 @@ export class BatchExportModal extends Modal {
     await generatePdf(html, result.filePath, meta);
 
     progressBar.value = mdFiles.length;
-    new Notice(`Merged PDF exported → ${path.basename(result.filePath)} (${sections.length} notes)`);
+    if (failed.length > 0) {
+      // A merged PDF missing a note looks complete: say which ones, and keep
+      // the notice until it is dismissed.
+      new Notice(
+        `Merged PDF exported → ${path.basename(result.filePath)} (${sections.length} of ${mdFiles.length} notes). ` +
+          `Left out, render failed: ${failed.join(", ")}. Details in the developer console.`,
+        0
+      );
+    } else {
+      new Notice(`Merged PDF exported → ${path.basename(result.filePath)} (${sections.length} notes)`);
+    }
   }
 
   /**
@@ -432,6 +449,13 @@ export class BatchExportModal extends Modal {
     });
   }
 
+  /** The note's folder relative to the exported one ("." at its top level). */
+  private relativeDir(file: TFile): string {
+    const root = this.folder.isRoot() ? "" : `${this.folder.path}/`;
+    const rel = file.path.startsWith(root) ? file.path.slice(root.length) : file.name;
+    return path.dirname(rel);
+  }
+
   private async exportFile(file: TFile, outputDir: string) {
     const { theme, docConfig } = this.resolveForFile(file);
     await exportNoteToPdf({
@@ -439,7 +463,9 @@ export class BatchExportModal extends Modal {
       file,
       theme,
       coverInfoKeys: resolveCoverInfoKeys(theme, docConfig),
-      outputPath: path.join(outputDir, file.basename + ".pdf"),
+      // Mirror the folder tree: in a recursive export, two notes with the same
+      // name in different subfolders would otherwise overwrite each other.
+      outputPath: path.join(outputDir, this.relativeDir(file), file.basename + ".pdf"),
       // Cached per logo+font configuration, so a folder of notes sharing a
       // theme reads each font file once and warns at most once.
       assets: await this.assetCache.get(theme),

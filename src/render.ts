@@ -715,9 +715,9 @@ function buildLegal(theme: PdfTheme): string {
  *   it marks the state as "timeout" so the export side knows the PDF may be
  *   incomplete instead of silently truncating it.
  */
-function buildHeadScripts(theme: PdfTheme): string {
+function buildHeadScripts(theme: PdfTheme, nonce: string): string {
   const pagedJsB64 = process.env.PAGED_JS_B64;
-  return `  <script>
+  return `  <script nonce="${nonce}">
     window.__rhinoErrors = [];
     window.onerror = function(msg, src, line, col, err) {
       window.__rhinoErrors.push({msg: msg, src: src, line: line, err: String(err)});
@@ -737,7 +737,7 @@ function buildHeadScripts(theme: PdfTheme): string {
       }
     };
   </script>
-  <script>
+  <script nonce="${nonce}">
     try {
       eval(atob("${pagedJsB64}"));
     } catch(e) {
@@ -769,6 +769,31 @@ function validTheme(theme: PdfTheme): PdfTheme {
 }
 
 /**
+ * The export window's policy: no script but the plugin's own, and nothing
+ * loaded from the network except images.
+ *
+ * Web images stay allowed on purpose: Obsidian has already fetched them while
+ * rendering the note, so blocking them here would only drop them from the PDF.
+ * Fonts are always inlined, paged.js injects <style> elements and is started
+ * by eval().
+ */
+function contentSecurityPolicy(nonce: string): string {
+  return [
+    "default-src 'none'",
+    "img-src file: data: https: http:",
+    "font-src data:",
+    "style-src 'unsafe-inline'",
+    `script-src 'nonce-${nonce}' 'unsafe-eval'`,
+  ].join("; ");
+}
+
+function randomNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
  * Assemble the final HTML document from CSS, paged.js scripts and a body.
  *
  * `</` is rewritten to `<\/` in the stylesheet: that is the only sequence that
@@ -778,12 +803,14 @@ function validTheme(theme: PdfTheme): PdfTheme {
  */
 function assembleDocument(css: string, theme: PdfTheme, body: string): string {
   const safeCss = css.replace(/<\//g, "<\\/");
+  const nonce = randomNonce();
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(nonce)}">
   <style>${safeCss}</style>
-${buildHeadScripts(theme)}
+${buildHeadScripts(theme, nonce)}
 </head>
 <body>
 ${body}
@@ -1198,6 +1225,28 @@ export function makePdfMetadata(
   }
 
   return meta;
+}
+
+/** First `# heading` outside the frontmatter and fenced code blocks. */
+export function firstH1(mdContent: string): string | null {
+  const lines = mdContent.split("\n");
+  let i = 0;
+  if (lines[0]?.trim() === "---") {
+    const end = lines.findIndex((l, j) => j > 0 && /^(---|\.\.\.)\s*$/.test(l));
+    if (end > 0) i = end + 1;
+  }
+  let fence: string | null = null;
+  for (; i < lines.length; i++) {
+    const line = lines[i];
+    const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/)?.[1];
+    if (marker) {
+      if (fence === null) fence = marker;
+      else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null;
+      continue;
+    }
+    if (fence === null && /^#\s+\S/.test(line)) return line.replace(/^#\s+/, "").replace(/\s+#+\s*$/, "").trim();
+  }
+  return null;
 }
 
 /**
