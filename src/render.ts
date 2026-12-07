@@ -1,4 +1,6 @@
 import type { PdfTheme, DocVars, PdfMetadata, InfoRow } from "./types";
+import { sanitizeTheme } from "./frontmatter";
+import { createBlankTheme } from "./themes";
 
 /**
  * Fonts vendored at build time as @font-face rules with the woff2 inlined.
@@ -189,21 +191,6 @@ body {
   color: inherit;
   text-decoration: none;
 }
-${theme.numberHeadings ? `
-/* --- Automatic heading numbering (H2/H3, synced with the TOC) --- */
-body { counter-reset: rh2 rh3; }
-h2 { counter-increment: rh2; counter-reset: rh3; }
-h3 { counter-increment: rh3; }
-h2::before { content: counter(rh2) ". "; }
-h3::before { content: counter(rh2) "." counter(rh3) " "; }
-.toc h2 { counter-increment: none; }
-.toc h2::before { content: none; }
-.toc ul { counter-reset: rtoc2; }
-.toc li:not(.toc-h3) { counter-increment: rtoc2; counter-reset: rtoc3; }
-.toc li.toc-h3 { counter-increment: rtoc3; }
-.toc li:not(.toc-h3) > a::before { content: counter(rtoc2) ". "; }
-.toc li.toc-h3 > a::before { content: counter(rtoc2) "." counter(rtoc3) " "; }
-` : ""}
 
 /* --- Cover page --- */
 .cover {
@@ -403,8 +390,6 @@ strong { font-weight: 700; color: #1a1a1a; }
   border-left: 4px solid var(--callout-color, ${a});
   background: var(--callout-bg, #f0f4fa);
   font-size: 9.5pt;
-  page-break-inside: avoid;
-  overflow: hidden;
 }
 .callout-title {
   display: flex;
@@ -766,14 +751,33 @@ function buildHeadScripts(theme: PdfTheme): string {
 }
 
 /**
+ * Revalidate the theme right before it is written into a stylesheet, whatever
+ * its source: themes file, import, settings, modal edits or frontmatter. A
+ * valid theme passes through unchanged.
+ */
+function validTheme(theme: PdfTheme): PdfTheme {
+  const { theme: valid, reset } = sanitizeTheme(theme, createBlankTheme());
+  if (reset.length > 0) {
+    console.warn(`[Rhino PDF] Theme "${valid.name}": invalid values ignored:`, reset);
+  }
+  return valid;
+}
+
+/**
  * Assemble the final HTML document from CSS, paged.js scripts and a body.
+ *
+ * `</` is rewritten to `<\/` in the stylesheet: that is the only sequence that
+ * can end a <style> element early, and `\/` is a valid CSS escape for `/`, so
+ * a legitimate value reads the same. This holds even if a future theme field
+ * forgets its validation.
  */
 function assembleDocument(css: string, theme: PdfTheme, body: string): string {
+  const safeCss = css.replace(/<\//g, "<\\/");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <style>${css}</style>
+  <style>${safeCss}</style>
 ${buildHeadScripts(theme)}
 </head>
 <body>
@@ -788,21 +792,22 @@ ${body}
 export function buildHtml(
   bodyHtml: string,
   title: string,
-  theme: PdfTheme,
+  rawTheme: PdfTheme,
   assets: RenderAssets,
   vars: DocVars,
   coverInfo: InfoRow[] = []
 ): string {
+  const theme = validTheme(rawTheme);
   const { logoDataUri } = assets;
   const css = buildCss(theme, assets.fontFaceCss);
 
-  // Table of contents (extract headings + inject anchor IDs into the body)
+  // Table of contents and numbering (anchor IDs and numbers written into the body)
   let toc = "";
   let processedBody = bodyHtml;
-  if (theme.showToc) {
-    const extracted = extractHeadings(bodyHtml);
+  if (theme.showToc || theme.numberHeadings) {
+    const extracted = extractHeadings(bodyHtml, { numbered: theme.numberHeadings });
     processedBody = extracted.html;
-    toc = buildTocHtml(extracted.headings, theme.tocTitle || "Table of Contents");
+    if (theme.showToc) toc = buildTocHtml(extracted.headings, theme.tocTitle || "Table of Contents");
   }
   processedBody = applyUrlDisplay(processedBody, theme.urlDisplay);
 
@@ -854,10 +859,11 @@ function buildSectionPageBreakCss(sections: MergedSection[]): string {
 export function buildMergedHtml(
   sections: MergedSection[],
   mergedTitle: string,
-  theme: PdfTheme,
+  rawTheme: PdfTheme,
   assets: RenderAssets,
   vars: DocVars
 ): string {
+  const theme = validTheme(rawTheme);
   const { logoDataUri } = assets;
   // Neutralize the global break rules; each section carries its own below.
   const cssTheme: PdfTheme = {
@@ -866,33 +872,43 @@ export function buildMergedHtml(
     pageBreakBeforeH2: false,
     pageBreakBeforeH3: false,
   };
-  const css = buildCss(cssTheme, assets.fontFaceCss) + buildSectionPageBreakCss(sections);
+  // Each note starts a page. This must be a stylesheet rule: paged.js ignores
+  // inline styles.
+  const css =
+    buildCss(cssTheme, assets.fontFaceCss) +
+    "\n.merged-section + .merged-section { break-before: page; }\n" +
+    buildSectionPageBreakCss(sections);
 
   // Build sections with page breaks between each note
   // Extract all H2/H3 headings from each section for a full TOC
   let globalCounter = 0;
   let headingCounter = 0;
-  const allHeadings: { level: number; text: string; id: string }[] = [];
+  const allHeadings: Heading[] = [];
   const processedSections = sections.map((s, i) => {
     const sectionId = `merged-${globalCounter++}`;
+    // Notes are numbered 1., 2.; their own headings 1.1, 1.1.1 under them.
+    const num = theme.numberHeadings ? `${i + 1}. ` : "";
     // Section title as H2 in TOC
-    allHeadings.push({ level: 2, text: s.title, id: sectionId });
+    allHeadings.push({ level: 2, text: s.title, id: sectionId, num });
 
     // Extract sub-headings (H2/H3) from the section body
     let sectionBody = s.bodyHtml;
-    if (theme.showToc) {
-      const extracted = extractHeadings(s.bodyHtml, headingCounter);
+    if (theme.showToc || theme.numberHeadings) {
+      const extracted = extractHeadings(s.bodyHtml, {
+        counterStart: headingCounter,
+        numbered: theme.numberHeadings,
+        prefix: `${i + 1}.`,
+      });
       headingCounter = extracted.counterEnd;
       sectionBody = extracted.html;
       for (const h of extracted.headings) {
         // Bump everything to H3 since section title is already H2
-        allHeadings.push({ level: 3, text: h.text, id: h.id });
+        allHeadings.push({ ...h, level: 3 });
       }
     }
 
-    const pageBreak = i > 0 ? ' style="page-break-before:always;"' : "";
-    return `<div class="merged-section" data-sec="${i}"${pageBreak}>
-      <h2 id="${sectionId}" class="merged-section-title">${escapeHtml(s.title)}</h2>
+    return `<div class="merged-section" data-sec="${i}">
+      <h2 id="${sectionId}" class="merged-section-title">${numberSpan(num)}${escapeHtml(s.title)}</h2>
       ${sectionBody}
     </div>`;
   }).join("\n");
@@ -917,17 +933,39 @@ export function buildMergedHtml(
   return assembleDocument(css, theme, body);
 }
 
+interface Heading {
+  level: number;
+  text: string;
+  id: string;
+  /** Number label with its trailing space ("1. ", "1.2 "), or "". */
+  num: string;
+}
+
+function numberSpan(num: string): string {
+  return num ? `<span class="rhino-heading-num">${num}</span>` : "";
+}
+
 /**
  * Extract H2/H3 headings from body HTML and add IDs for TOC linking.
  * Returns the modified HTML and the list of headings.
+ *
+ * With `numbered`, the number is written into the heading itself. CSS counters
+ * cannot do it: paged.js splits the body into one box per page, and a counter
+ * reset on `body` restarts on every page (1., 0.1, 1., 0.1), while also
+ * overriding the `pages` counter paged.js sets up (footer "2 / 0").
  */
-function extractHeadings(bodyHtml: string, counterStart = 0): {
+function extractHeadings(
+  bodyHtml: string,
+  opts: { counterStart?: number; numbered?: boolean; prefix?: string } = {}
+): {
   html: string;
-  headings: { level: number; text: string; id: string }[];
+  headings: Heading[];
   counterEnd: number;
 } {
-  const headings: { level: number; text: string; id: string }[] = [];
-  let counter = counterStart;
+  const headings: Heading[] = [];
+  let counter = opts.counterStart ?? 0;
+  let h2 = 0;
+  let h3 = 0;
   const html = bodyHtml.replace(/<(h[23])([^>]*)>([\s\S]*?)<\/\1>/gi, (_match: string, tag: string, attrs: string, content: string) => {
     const level = parseInt(tag[1]);
     const text = content.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").trim();
@@ -935,9 +973,21 @@ function extractHeadings(bodyHtml: string, counterStart = 0): {
     // attribute, which would break the TOC anchor and target-counter).
     const existing = attrs.match(/\sid="([^"]+)"/i);
     const id = existing ? existing[1] : `toc-${counter++}`;
-    headings.push({ level, text, id });
+    let num = "";
+    if (opts.numbered) {
+      const prefix = opts.prefix ?? "";
+      if (level === 2) {
+        h2++;
+        h3 = 0;
+        num = prefix ? `${prefix}${h2} ` : `${h2}. `;
+      } else {
+        h3++;
+        num = `${prefix}${h2}.${h3} `;
+      }
+    }
+    headings.push({ level, text, id, num });
     const newAttrs = existing ? attrs : `${attrs} id="${id}"`;
-    return `<${tag}${newAttrs}>${content}</${tag}>`;
+    return `<${tag}${newAttrs}>${numberSpan(num)}${content}</${tag}>`;
   });
   return { html, headings, counterEnd: counter };
 }
@@ -945,11 +995,11 @@ function extractHeadings(bodyHtml: string, counterStart = 0): {
 /**
  * Build a table of contents HTML block from headings.
  */
-function buildTocHtml(headings: { level: number; text: string; id: string }[], tocTitle = "Table of Contents"): string {
+function buildTocHtml(headings: Heading[], tocTitle = "Table of Contents"): string {
   if (headings.length === 0) return "";
   const items = headings.map((h) => {
     const cls = h.level === 3 ? ' class="toc-h3"' : "";
-    return `<li${cls}><a href="#${h.id}">${escapeHtml(h.text)}</a></li>`;
+    return `<li${cls}><a href="#${h.id}">${numberSpan(h.num)}${escapeHtml(h.text)}</a></li>`;
   }).join("\n      ");
   return `
     <div class="toc">
@@ -1022,19 +1072,17 @@ function buildOutlineScript(): string {
 
 function buildWatermarkScript(theme: PdfTheme): string {
   if (!theme.watermarkText) return "";
-  // `<` is escaped too: a watermark containing "</script>" would otherwise
-  // terminate the inline script that injects it.
-  const text = theme.watermarkText
-    .replace(/\\/g, "\\\\")
-    .replace(/'/g, "\\'")
-    .replace(/</g, "\\x3c");
+  // JSON.stringify escapes quotes, backslashes and line breaks (a multi-line
+  // YAML watermark used to be a syntax error that hung the export). `<` is
+  // escaped too: "</script>" in the text would otherwise end the inline script.
+  const text = JSON.stringify(theme.watermarkText).replace(/</g, "\\u003c");
   return `
         var boxes = document.querySelectorAll(".pagedjs_pagebox");
         for (var i = 0; i < boxes.length; i++) {
           boxes[i].style.position = "relative";
           var wm = document.createElement("div");
           wm.className = "rhino-watermark";
-          wm.textContent = '${text}';
+          wm.textContent = ${text};
           boxes[i].appendChild(wm);
         }`;
 }

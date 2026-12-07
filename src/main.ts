@@ -5,7 +5,7 @@ import { ThemedPdfSettingTab } from "./settings";
 import { ExportModal } from "./modal";
 import { BatchExportModal } from "./batch";
 import { BUILTIN_THEMES, createBlankTheme } from "./themes";
-import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme } from "./frontmatter";
+import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme, sanitizeTheme } from "./frontmatter";
 import { AssetCache, exportNoteToPdf, getVaultBasePath } from "./export";
 import * as path from "path";
 
@@ -136,6 +136,7 @@ export default class RhinoPdfExport extends Plugin {
   async loadSettings() {
     const saved = (await this.loadData()) as Partial<PluginSettings> | undefined;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved ?? {});
+    if (!Array.isArray(this.settings.themes)) this.settings.themes = [];
 
     // Load custom themes from separate file (survives plugin updates)
     const themes = await this.loadThemesFile();
@@ -149,19 +150,16 @@ export default class RhinoPdfExport extends Plugin {
       await this.migrateFromOldPlugin();
     }
 
-    // Merge each custom theme with defaults so new fields added in updates are present
-    if (this.settings.themes.length > 0) {
-      const defaults = createBlankTheme();
-      this.settings.themes = this.settings.themes.map((t) => ({
-        ...defaults,
-        ...t,
-        margins: { ...defaults.margins, ...t.margins },
-        // Guard the collections: a hand-edited or truncated themes file must not
-        // crash the settings tab on `.join()` / `.map()`.
-        coverInfoFields: Array.isArray(t.coverInfoFields) ? t.coverInfoFields : [],
-        customFonts: Array.isArray(t.customFonts) ? t.customFonts : [],
-      }));
-    }
+    // Validate each custom theme. The file is hand-editable and themes get
+    // shared, so nothing in it is trusted: an invalid value falls back to its
+    // default. Missing fields (added in a later version) get theirs too.
+    this.settings.themes = this.settings.themes.map((t) => {
+      const { theme, reset } = sanitizeTheme(t, createBlankTheme());
+      if (reset.length > 0) {
+        console.warn(`[Rhino PDF] Theme "${theme.name}": invalid values reset to default:`, reset);
+      }
+      return theme;
+    });
   }
 
   private async loadThemesFile(): Promise<PdfTheme[]> {

@@ -1,5 +1,5 @@
 import type { App, TFile } from "obsidian";
-import type { DocConfig, PdfTheme } from "./types";
+import type { CustomFont, DocConfig, PdfTheme } from "./types";
 
 /** Frontmatter key holding the document-level configuration. */
 export const DOC_CONFIG_KEY = "rhino-pdf";
@@ -69,11 +69,24 @@ const MARGIN_SIDES = ["top", "right", "bottom", "left"] as const;
 const COLOR_RE =
   /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(?:rgb|rgba|hsl|hsla)\(\s*[\d\s.,%/-]+\)\s*)$/i;
 const LENGTH_RE = /^(0|-?\d*\.?\d+(mm|cm|in|pt|pc|px|em|rem|ex|ch|vw|vh|%))$/i;
-const FONT_UNSAFE_RE = /[{};@]|url\(/i;
 
 /** A CSS length the generated stylesheet can safely interpolate. */
 export function isCssLength(value: string): boolean {
   return LENGTH_RE.test(value.trim());
+}
+
+// One family of a font stack: quoted ("Segoe UI", 'Inter') or a bare name
+// (Georgia, -apple-system, ui-monospace). No backslash, slash, angle bracket,
+// parenthesis, semicolon or brace can get through, so a stack can neither
+// leave its declaration nor close the <style> element it is written into.
+const FONT_STACK_ITEM_RE =
+  /^(?:"[\p{L}\p{N}\p{M} ._'-]{1,63}"|'[\p{L}\p{N}\p{M} ._-]{1,63}'|-?[\p{L}_][\p{L}\p{N}\p{M} _-]{0,63})$/u;
+
+/** A CSS font stack safe to interpolate, e.g. `'Inter', -apple-system, sans-serif`. */
+export function isFontStack(value: string): boolean {
+  const v = value.trim();
+  if (!v || v.length > 200) return false;
+  return v.split(",").every((item) => FONT_STACK_ITEM_RE.test(item.trim()));
 }
 
 // A custom font's family and weight are interpolated into an @font-face rule.
@@ -166,9 +179,102 @@ function coerceField(spec: FieldSpec, v: unknown): unknown {
     }
     case "font": {
       const s = coerceText(v)?.trim();
-      return s && s.length <= 200 && !FONT_UNSAFE_RE.test(s) ? s : null;
+      return s && isFontStack(s) ? s : null;
     }
   }
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function coerceCustomFont(v: unknown): CustomFont | null {
+  if (!isRecord(v)) return null;
+  // family/weight are whitelisted where they are used (buildCustomFontCss),
+  // which reports a bad one to the user instead of dropping it here.
+  return {
+    family: coerceText(v.family) ?? "",
+    path: coerceText(v.path) ?? "",
+    weight: coerceText(v.weight) ?? "400",
+    style: v.style === "italic" ? "italic" : "normal",
+  };
+}
+
+/**
+ * Validate a whole theme from an untrusted source: the themes file, a JSON
+ * import, or anything else that did not go through validateDocConfig().
+ *
+ * Every field gets the same check as in frontmatter. A missing field takes its
+ * default silently (it was added in a later version); a present but invalid one
+ * takes its default too and is listed in `reset`, so one bad value disables one
+ * setting instead of the whole theme. Unknown keys are dropped.
+ *
+ * Idempotent: a valid theme comes back deep-equal.
+ */
+export function sanitizeTheme(
+  raw: unknown,
+  defaults: PdfTheme
+): { theme: PdfTheme; reset: string[] } {
+  const src = isRecord(raw) ? raw : {};
+  const reset: string[] = isRecord(raw) ? [] : ["(not an object)"];
+  const theme: PdfTheme = JSON.parse(JSON.stringify(defaults)) as PdfTheme;
+  const dst = theme as unknown as Record<string, unknown>;
+
+  for (const key of ["id", "name"] as const) {
+    if (!(key in src)) continue;
+    const s = coerceText(src[key])?.trim();
+    if (s) theme[key] = s;
+    else reset.push(key);
+  }
+  if (src.builtin === true) theme.builtin = true;
+  else delete theme.builtin;
+
+  for (const key of OVERRIDABLE_KEYS) {
+    if (!(key in src) || src[key] === undefined) continue;
+    const spec = FIELD_SPECS[key]!;
+    if (spec.kind === "margins") {
+      const sides = isRecord(src.margins) ? src.margins : null;
+      if (!sides) {
+        reset.push("margins");
+        continue;
+      }
+      for (const side of MARGIN_SIDES) {
+        if (!(side in sides)) continue;
+        const value = coerceText(sides[side])?.trim();
+        if (value && LENGTH_RE.test(value)) theme.margins[side] = value;
+        else reset.push(`margins.${side}`);
+      }
+      continue;
+    }
+    const coerced = coerceField(spec, src[key]);
+    if (coerced === null) reset.push(key);
+    else dst[key] = coerced;
+  }
+
+  if ("coverInfoFields" in src) {
+    if (Array.isArray(src.coverInfoFields)) {
+      theme.coverInfoFields = src.coverInfoFields
+        .map((item) => coerceText(item))
+        .filter((s): s is string => s !== null);
+    } else {
+      reset.push("coverInfoFields");
+    }
+  }
+
+  if ("customFonts" in src) {
+    if (Array.isArray(src.customFonts)) {
+      theme.customFonts = [];
+      src.customFonts.forEach((item, i) => {
+        const font = coerceCustomFont(item);
+        if (font) theme.customFonts.push(font);
+        else reset.push(`customFonts[${i}]`);
+      });
+    } else {
+      reset.push("customFonts");
+    }
+  }
+
+  return { theme, reset };
 }
 
 /** Accept both `coverInfo: [a, b]` and `coverInfo: "a, b"`. */

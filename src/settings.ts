@@ -2,7 +2,7 @@ import { App, DropdownComponent, Notice, PluginSettingTab, Setting, TextComponen
 import type RhinoPdfExport from "./main";
 import type { CustomFont, PdfTheme } from "./types";
 import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
-import { isCssLength, isFontFamily, isFontWeight } from "./frontmatter";
+import { isCssLength, isFontFamily, isFontStack, isFontWeight, sanitizeTheme } from "./frontmatter";
 import { readFontMetadata } from "./font-meta";
 import { FontFileSuggest, FontFolderModal, fontFilesIn, readFontFiles } from "./font-picker";
 
@@ -55,12 +55,27 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     set: Setter<string>,
     opts: { desc?: string } = {}
   ): Setting {
+    return this.addValidated(c, name, get, set, isCssLength, { ...opts, placeholder: "CSS length" });
+  }
+
+  /**
+   * A text input whose value is written into the stylesheet. An invalid value is
+   * flagged and not saved: it would be reset to the default at the next load.
+   */
+  private addValidated(
+    c: HTMLElement,
+    name: string,
+    get: Getter<string>,
+    set: Setter<string>,
+    isValid: (value: string) => boolean,
+    opts: { desc?: string; placeholder?: string } = {}
+  ): Setting {
     const setting = new Setting(c).setName(name);
     if (opts.desc) setting.setDesc(opts.desc);
     setting.addText((t) => {
-      t.setPlaceholder("CSS length");
+      if (opts.placeholder) t.setPlaceholder(opts.placeholder);
       t.setValue(get()).onChange((v) => {
-        const valid = isCssLength(v);
+        const valid = isValid(v);
         t.inputEl.toggleClass("rhino-invalid", !valid);
         if (!valid) return;
         set(v.trim());
@@ -339,10 +354,10 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
 
   private renderTypographySection(c: HTMLElement, theme: PdfTheme) {
     new Setting(c).setName("Typography").setHeading();
-    this.addText(c, "Body font", () => theme.bodyFont, (v) => { theme.bodyFont = v; }, {
+    this.addValidated(c, "Body font", () => theme.bodyFont, (v) => { theme.bodyFont = v; }, isFontStack, {
       desc: "CSS font stack, e.g. 'Inter', sans-serif. Inter and JetBrains Mono are bundled.",
     });
-    this.addText(c, "Code font", () => theme.codeFont, (v) => { theme.codeFont = v; });
+    this.addValidated(c, "Code font", () => theme.codeFont, (v) => { theme.codeFont = v; }, isFontStack);
     this.addLength(c, "Font size", () => theme.bodyFontSize, (v) => { theme.bodyFontSize = v; });
 
     this.renderCustomFonts(c, theme);
@@ -646,25 +661,21 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
             return;
           }
 
-          const blank = createBlankTheme();
-          const imported: PdfTheme = {
-            ...blank,
-            ...(data as Partial<PdfTheme>),
-            id: "custom-" + Date.now(),
-            margins: { ...blank.margins, ...((data.margins as Record<string, string>) || {}) },
-            coverInfoFields: Array.isArray(data.coverInfoFields)
-              ? (data.coverInfoFields as unknown[]).map(String)
-              : [],
-            customFonts: Array.isArray(data.customFonts)
-              ? (data.customFonts as CustomFont[])
-              : [],
-          };
-          delete (imported as unknown as Record<string, unknown>).builtin;
+          // A shared theme file is untrusted: every value is validated, and
+          // an invalid one falls back to its default rather than failing the
+          // whole import.
+          const { theme: imported, reset } = sanitizeTheme(data, createBlankTheme());
+          imported.id = "custom-" + Date.now();
+          delete imported.builtin;
 
           this.plugin.settings.themes.push(imported);
           void this.plugin.saveSettings().then(() => {
             this.refresh();
-            new Notice(`Theme "${imported.name}" imported.`);
+            new Notice(
+              reset.length > 0
+                ? `Theme "${imported.name}" imported. Invalid values reset to default: ${reset.join(", ")}.`
+                : `Theme "${imported.name}" imported.`
+            );
           });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : String(err);
