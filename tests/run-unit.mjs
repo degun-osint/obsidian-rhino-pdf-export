@@ -3,8 +3,8 @@ import { spawnSync } from "child_process";
 import { bundle } from "./bundle.mjs";
 
 let status = 0;
-for (const entry of ["unit.test.ts", "compat.test.ts"]) {
-  const file = await bundle(entry);
+for (const entry of ["unit.test.ts", "compat.test.ts", "ui.test.ts"]) {
+  const file = await bundle(entry, { mockObsidian: entry === "ui.test.ts" });
   const r = spawnSync(process.execPath, [file], { stdio: "inherit" });
   if (r.status !== 0) status = r.status ?? 1;
 }

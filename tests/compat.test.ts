@@ -8,6 +8,7 @@
 //   UPDATE_COMPAT=1 npm test    # regenerate expected-1.3.json: only with 1.3.4's src/
 import { sanitizeTheme, validateDocConfig, resolveTheme, diffFromTheme, mergeDocConfigBlock } from "../src/frontmatter";
 import { createBlankTheme } from "../src/themes";
+import { migrateTheme, storedTheme, THEME_SCHEMA_VERSION } from "../src/schema";
 import * as fs from "fs";
 
 console.warn = () => {};
@@ -34,6 +35,33 @@ const actual = JSON.stringify({ themes, docs }, null, 1).replace(/"custom-\d+"/g
 
 const expectedFile = `${dir}/expected-1.3.json`;
 let failures = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  if (!ok) failures++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `  -> ${detail}`}`);
+};
+
+// Stored format (schema.ts). A 1.3 theme has no schemaVersion and is version 1;
+// stamping it changes nothing; a theme saved then reloaded comes back equal,
+// key order included; a newer version is flagged.
+const stampedEqual = input.themes.every((raw) => {
+  const stamped = raw && typeof raw === "object" && !Array.isArray(raw) ? { schemaVersion: 1, ...(raw as object) } : raw;
+  return JSON.stringify(sanitizeTheme(migrateTheme(stamped).theme, createBlankTheme()).theme).replace(/"custom-\d+"/g, "")
+    === JSON.stringify(sanitizeTheme(raw, createBlankTheme()).theme).replace(/"custom-\d+"/g, "");
+});
+check("schema: a 1.3 theme stamped with schemaVersion 1 loads the same", stampedEqual);
+const roundTrip = themes.every(({ theme }) => {
+  const stored = JSON.parse(JSON.stringify(storedTheme(theme))) as Record<string, unknown>;
+  const keys = Object.keys(stored);
+  const back = sanitizeTheme(migrateTheme(stored).theme, createBlankTheme()).theme;
+  return keys[0] === "schemaVersion" && stored.schemaVersion === THEME_SCHEMA_VERSION && JSON.stringify(back) === JSON.stringify(theme);
+});
+check("schema: save then load gives the same theme, schemaVersion first in the file", roundTrip);
+check("schema: no schemaVersion left in a loaded theme", themes.every(({ theme }) => !("schemaVersion" in theme)));
+const newer = migrateTheme({ schemaVersion: THEME_SCHEMA_VERSION + 1, name: "Future", primaryColor: "#000000" });
+check("schema: a theme from a newer version is flagged, its version dropped", newer.newer && !("schemaVersion" in (newer.theme as object)));
+check("schema: a stored non-object passes through", storedTheme(null) === null && storedTheme("x") === "x");
+check("schema: a bogus schemaVersion counts as 1", ["x", -3, 1.5, null].every((v) => !migrateTheme({ schemaVersion: v }).newer));
+
 if (process.env.UPDATE_COMPAT) {
   fs.writeFileSync(expectedFile, actual);
   console.log("UPDATED  compat: expected-1.3.json");

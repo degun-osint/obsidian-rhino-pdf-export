@@ -230,5 +230,21 @@ const mergedPlain = buildMergedHtml(sections, "M", { ...base, showToc: false }, 
 check("C4: break between merged notes is a stylesheet rule", /\.merged-section \+ \.merged-section\s*\{[^}]*break-before:\s*page/.test(styleBlock(mergedPlain)));
 check("C4: no inline break on merged sections", !/class="merged-section"[^>]*style=/.test(mergedPlain));
 
+// 8. Field registry (schema.ts): defaults are fresh copies, and valid.
+const blank1 = createBlankTheme();
+blank1.margins.top = "1mm";
+blank1.coverInfoFields.push("x");
+blank1.customFonts.push({ family: "F", path: "f.ttf", weight: "400", style: "normal" });
+const blank2 = createBlankTheme();
+check("schema: a blank theme shares no nested value with the next one",
+  blank2.margins.top === "25mm" && blank2.coverInfoFields.length === 0 && blank2.customFonts.length === 0);
+check("schema: nor with the built-ins", BUILTIN_THEMES[0].margins.top === "20mm" && BUILTIN_THEMES[0].coverInfoFields.length === 0);
+const blankCheck = sanitizeTheme(createBlankTheme(), createBlankTheme());
+check("schema: every default passes its own validation", blankCheck.reset.length === 0, stable(blankCheck.reset));
+const builtinCheck = BUILTIN_THEMES.map((t) => sanitizeTheme(t, createBlankTheme()));
+// sanitizeTheme() re-adds `builtin` last, hence the order-free comparison.
+check("schema: every built-in passes validation unchanged",
+  builtinCheck.every((r, i) => r.reset.length === 0 && stable(r.theme) === stable(BUILTIN_THEMES[i])), stable(builtinCheck.map((r) => r.reset)));
+
 console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
 process.exitCode = failures === 0 ? 0 : 1;

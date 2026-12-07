@@ -1,67 +1,20 @@
 import type { App, TFile } from "obsidian";
-import type { CustomFont, DocConfig, PdfTheme } from "./types";
+import type { DocConfig } from "./types";
+import { fieldDef, MARGIN_SIDES, THEME_KEYS, type CustomFont, type FieldDef, type PdfTheme, type ThemeKey } from "./schema";
 
 /** Frontmatter key holding the document-level configuration. */
 export const DOC_CONFIG_KEY = "rhino-pdf";
 
 /**
- * How each overridable PdfTheme field is validated. Fields absent from this
- * table cannot be set from frontmatter: `id`, `name` and `builtin` would let a
- * note rename the resolved theme, and `coverInfoFields` is superseded by the
- * document-level `coverInfo` key.
+ * Fields a note can override, in data order. The others cannot be set from
+ * frontmatter: `id`, `name` and `builtin` would let a note rename the resolved
+ * theme, `coverInfoFields` is superseded by the document-level `coverInfo` key,
+ * and `customFonts` could point at any file of the vault.
  */
-type FieldSpec =
-  | { kind: "text" }
-  | { kind: "boolean" }
-  | { kind: "number"; min: number; max: number }
-  | { kind: "color" }
-  | { kind: "length" }
-  | { kind: "font" }
-  | { kind: "enum"; values: readonly string[] }
-  | { kind: "margins" };
+export const OVERRIDABLE_KEYS: ThemeKey[] = THEME_KEYS.filter((k) => fieldDef(k).doc === true);
 
-const FIELD_SPECS: Partial<Record<keyof PdfTheme, FieldSpec>> = {
-  primaryColor: { kind: "color" },
-  accentColor: { kind: "color" },
-  logoPath: { kind: "text" },
-  showCover: { kind: "boolean" },
-  showToc: { kind: "boolean" },
-  tocTitle: { kind: "text" },
-  subtitle: { kind: "text" },
-  showHeaderLogo: { kind: "boolean" },
-  headerLogoHeight: { kind: "length" },
-  headerText: { kind: "text" },
-  showPagination: { kind: "boolean" },
-  paginationFormat: { kind: "text" },
-  footerText: { kind: "text" },
-  urlDisplay: { kind: "enum", values: ["off", "inline", "footnote"] },
-  numberHeadings: { kind: "boolean" },
-  showLegal: { kind: "boolean" },
-  legalTitle: { kind: "text" },
-  legalText: { kind: "text" },
-  bodyFont: { kind: "font" },
-  codeFont: { kind: "font" },
-  bodyFontSize: { kind: "length" },
-  pageSize: { kind: "enum", values: ["A3", "A4", "A5", "Letter", "Legal", "Tabloid"] },
-  orientation: { kind: "enum", values: ["portrait", "landscape"] },
-  margins: { kind: "margins" },
-  pageBreakBeforeH1: { kind: "boolean" },
-  pageBreakBeforeH2: { kind: "boolean" },
-  pageBreakBeforeH3: { kind: "boolean" },
-  includeMetadata: { kind: "boolean" },
-  classificationText: { kind: "text" },
-  classificationColor: { kind: "color" },
-  watermarkText: { kind: "text" },
-  watermarkColor: { kind: "color" },
-  watermarkOpacity: { kind: "number", min: 0, max: 1 },
-  watermarkFontSize: { kind: "length" },
-  watermarkRotation: { kind: "number", min: -360, max: 360 },
-};
-
-/** Overridable theme fields, in declaration order. */
-export const OVERRIDABLE_KEYS = Object.keys(FIELD_SPECS) as (keyof PdfTheme)[];
-
-const MARGIN_SIDES = ["top", "right", "bottom", "left"] as const;
+/** Theme-only fields, validated after the overridable ones (order of `reset`). */
+const THEME_ONLY_KEYS: ThemeKey[] = THEME_KEYS.filter((k) => fieldDef(k).doc !== true);
 
 // Theme values end up inside a generated stylesheet, so anything that could
 // terminate a declaration or pull a remote resource is rejected rather than
@@ -156,8 +109,12 @@ function coerceMargins(v: unknown): Partial<PdfTheme["margins"]> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-/** Coerce one raw frontmatter value against its spec. Returns null to reject. */
-function coerceField(spec: FieldSpec, v: unknown): unknown {
+/**
+ * Coerce one raw value against its field. Returns null to reject. Margins
+ * come back partial (a note overrides one side); keyList and fonts are
+ * theme-only and handled in sanitizeTheme().
+ */
+function coerceField(spec: FieldDef, v: unknown): unknown {
   switch (spec.kind) {
     case "text":
       return coerceText(v);
@@ -181,6 +138,9 @@ function coerceField(spec: FieldSpec, v: unknown): unknown {
       const s = coerceText(v)?.trim();
       return s && isFontStack(s) ? s : null;
     }
+    case "keyList":
+    case "fonts":
+      return null;
   }
 }
 
@@ -229,9 +189,9 @@ export function sanitizeTheme(
   if (src.builtin === true) theme.builtin = true;
   else delete theme.builtin;
 
-  for (const key of OVERRIDABLE_KEYS) {
+  for (const key of [...OVERRIDABLE_KEYS, ...THEME_ONLY_KEYS]) {
     if (!(key in src) || src[key] === undefined) continue;
-    const spec = FIELD_SPECS[key]!;
+    const spec = fieldDef(key);
     if (spec.kind === "margins") {
       const sides = isRecord(src.margins) ? src.margins : null;
       if (!sides) {
@@ -246,32 +206,33 @@ export function sanitizeTheme(
       }
       continue;
     }
+    if (spec.kind === "keyList") {
+      if (Array.isArray(src[key])) {
+        dst[key] = (src[key] as unknown[])
+          .map((item) => coerceText(item))
+          .filter((s): s is string => s !== null);
+      } else {
+        reset.push(key);
+      }
+      continue;
+    }
+    if (spec.kind === "fonts") {
+      if (Array.isArray(src[key])) {
+        const fonts: CustomFont[] = [];
+        (src[key] as unknown[]).forEach((item, i) => {
+          const font = coerceCustomFont(item);
+          if (font) fonts.push(font);
+          else reset.push(`${key}[${i}]`);
+        });
+        dst[key] = fonts;
+      } else {
+        reset.push(key);
+      }
+      continue;
+    }
     const coerced = coerceField(spec, src[key]);
     if (coerced === null) reset.push(key);
     else dst[key] = coerced;
-  }
-
-  if ("coverInfoFields" in src) {
-    if (Array.isArray(src.coverInfoFields)) {
-      theme.coverInfoFields = src.coverInfoFields
-        .map((item) => coerceText(item))
-        .filter((s): s is string => s !== null);
-    } else {
-      reset.push("coverInfoFields");
-    }
-  }
-
-  if ("customFonts" in src) {
-    if (Array.isArray(src.customFonts)) {
-      theme.customFonts = [];
-      src.customFonts.forEach((item, i) => {
-        const font = coerceCustomFont(item);
-        if (font) theme.customFonts.push(font);
-        else reset.push(`customFonts[${i}]`);
-      });
-    } else {
-      reset.push("customFonts");
-    }
   }
 
   return { theme, reset };
@@ -327,7 +288,7 @@ export function validateDocConfig(raw: unknown): DocConfig {
       continue;
     }
 
-    const spec = FIELD_SPECS[key as keyof PdfTheme];
+    const spec = OVERRIDABLE_KEYS.includes(key as ThemeKey) ? fieldDef(key as ThemeKey) : null;
     if (!spec) {
       config.ignoredKeys.push(key);
       continue;

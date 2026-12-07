@@ -16,6 +16,7 @@ jobs:
           node-version: 24
 
       - run: npm ci
+      - run: npm run typecheck
       # Pure Node. The render suite (npm run test:render) needs Chrome and its
       # page counts hold on macOS only: it runs locally, not here.
       - run: npm test

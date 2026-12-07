@@ -1,0 +1,3163 @@
+{
+ "list": [
+  {
+   "empty": true
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "PDF export"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Built-in themes"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Minimal"
+    ],
+    [
+     "desc",
+     "#222222 / #555555"
+    ],
+    {
+     "kind": "button",
+     "icon": "download",
+     "tooltip": "Export as JSON",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "button",
+     "icon": "copy",
+     "tooltip": "Duplicate",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "el": "span",
+   "cls": "rhino-color-swatch"
+  },
+  {
+   "css": {
+    "backgroundColor": "#222222"
+   }
+  },
+  {
+   "el": "span",
+   "cls": "rhino-color-swatch"
+  },
+  {
+   "css": {
+    "backgroundColor": "#555555"
+   }
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Custom themes"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Loud"
+    ],
+    [
+     "desc",
+     "#0b6e4f / rgb(196, 92, 38) · cover · legal notice"
+    ],
+    {
+     "kind": "button",
+     "icon": "download",
+     "tooltip": "Export as JSON",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "button",
+     "icon": "copy",
+     "tooltip": "Duplicate",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "button",
+     "text": "Edit",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "button",
+     "icon": "trash",
+     "warning": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "el": "span",
+   "cls": "rhino-color-swatch"
+  },
+  {
+   "css": {
+    "backgroundColor": "#0b6e4f"
+   }
+  },
+  {
+   "el": "span",
+   "cls": "rhino-color-swatch"
+  },
+  {
+   "css": {
+    "backgroundColor": "rgb(196, 92, 38)"
+   }
+  },
+  {
+   "setting": [
+    {
+     "kind": "button",
+     "text": "New theme",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "button",
+     "text": "Import JSON",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  }
+ ],
+ "editor": [
+  {
+   "empty": true
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Edit: Loud"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    {
+     "kind": "button",
+     "text": "Back",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Theme name"
+    ],
+    {
+     "kind": "text",
+     "value": "Loud",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Primary color"
+    ],
+    {
+     "kind": "text",
+     "value": "#0b6e4f",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Accent color"
+    ],
+    {
+     "kind": "text",
+     "value": "rgb(196, 92, 38)",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Logo"
+    ],
+    [
+     "desc",
+     "Relative path in vault (e.g. assets/logo.png)"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "assets/logo.png",
+     "value": "assets/logo.png",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Page layout"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Page size"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "A3",
+       "A3"
+      ],
+      [
+       "A4",
+       "A4"
+      ],
+      [
+       "A5",
+       "A5"
+      ],
+      [
+       "Letter",
+       "Letter"
+      ],
+      [
+       "Legal",
+       "Legal"
+      ],
+      [
+       "Tabloid",
+       "Tabloid"
+      ]
+     ],
+     "value": "Letter",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Orientation"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "portrait",
+       "Portrait"
+      ],
+      [
+       "landscape",
+       "Landscape"
+      ]
+     ],
+     "value": "landscape",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Margins"
+    ],
+    [
+     "desc",
+     "Top, right, bottom, left, in CSS length units"
+    ],
+    [
+     "class",
+     "rhino-margins-row"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "top",
+     "value": "25mm",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "text",
+     "placeholder": "right",
+     "value": "15mm",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "text",
+     "placeholder": "bottom",
+     "value": "1in",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "text",
+     "placeholder": "left",
+     "value": "30mm",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Page breaks"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "el": "p",
+   "text": "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected.",
+   "cls": "setting-item-description"
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Before heading 1"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Before heading 2"
+    ],
+    {
+     "kind": "toggle",
+     "value": false,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Before heading 3"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Typography"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Body font"
+    ],
+    [
+     "desc",
+     "CSS font stack, e.g. 'Inter', sans-serif. Inter and JetBrains Mono are bundled."
+    ],
+    {
+     "kind": "text",
+     "value": "'Marianne', Georgia, serif",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Code font"
+    ],
+    {
+     "kind": "text",
+     "value": "Menlo, monospace",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Font size"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "10pt",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Embedded fonts"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "el": "p",
+   "text": "Embed font files stored in your vault (woff2, woff, ttf, otf), so exports look the same everywhere and work offline. Pick a file and its family, weight and style are read from it. Add one row per weight: without a real bold file, the renderer fakes one. Then use the family name in the font fields above.",
+   "cls": "setting-item-description"
+  },
+  {
+   "setting": [
+    [
+     "class",
+     "rhino-font-row"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "Family",
+     "value": "Marianne",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "text",
+     "placeholder": "Font file path",
+     "value": "fonts/Marianne-Regular.woff2",
+     "inputType": "text",
+     "cls": [
+      "rhino-font-path"
+     ]
+    },
+    {
+     "kind": "text",
+     "placeholder": "400",
+     "value": "400",
+     "inputType": "text",
+     "cls": [
+      "rhino-font-weight"
+     ]
+    },
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "normal",
+       "Normal"
+      ],
+      [
+       "italic",
+       "Italic"
+      ]
+     ],
+     "value": "normal",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "extraButton",
+     "icon": "trash",
+     "tooltip": "Remove",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "class",
+     "rhino-font-row"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "Family",
+     "value": "Marianne",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "text",
+     "placeholder": "Font file path",
+     "value": "fonts/Marianne-Var.woff2",
+     "inputType": "text",
+     "cls": [
+      "rhino-font-path"
+     ]
+    },
+    {
+     "kind": "text",
+     "placeholder": "400",
+     "value": "100 900",
+     "inputType": "text",
+     "cls": [
+      "rhino-font-weight"
+     ]
+    },
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "normal",
+       "Normal"
+      ],
+      [
+       "italic",
+       "Italic"
+      ]
+     ],
+     "value": "italic",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "extraButton",
+     "icon": "trash",
+     "tooltip": "Remove",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    {
+     "kind": "button",
+     "text": "Add font file",
+     "inputType": "text",
+     "cls": []
+    },
+    {
+     "kind": "button",
+     "text": "Import from folder",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover and contents"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover page"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Subtitle"
+    ],
+    {
+     "kind": "text",
+     "value": "Sous-titre",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover info block"
+    ],
+    [
+     "desc",
+     "Frontmatter keys listed on the cover by default, comma-separated (e.g. author, date)"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "author, date",
+     "value": "author, date",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Table of contents"
+    ],
+    [
+     "desc",
+     "Auto-generated from h2/h3 headings, after the cover page"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Table of contents title"
+    ],
+    {
+     "kind": "text",
+     "value": "Sommaire",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Number headings"
+    ],
+    [
+     "desc",
+     "Automatically number H2/H3 headings (1, 1.1, …), synced with the table of contents"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header and footer"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header logo (page 2+)"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header logo height"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "8mm",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header text"
+    ],
+    [
+     "desc",
+     "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "{title}",
+     "value": "{title} · {fm.client}",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Pagination"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Pagination format"
+    ],
+    [
+     "desc",
+     "Use {page} and {pages}, e.g. \"{page} / {pages}\" or \"Page {page} of {pages}\""
+    ],
+    {
+     "kind": "text",
+     "value": "Page {page} sur {pages}",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Footer text"
+    ],
+    [
+     "desc",
+     "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}"
+    ],
+    {
+     "kind": "text",
+     "value": "Réf. {fm.ref}",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "External links"
+    ],
+    [
+     "desc",
+     "How to display the address of external links in the PDF"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "off",
+       "Keep as links"
+      ],
+      [
+       "inline",
+       "Show inline"
+      ],
+      [
+       "footnote",
+       "As footnote"
+      ]
+     ],
+     "value": "footnote",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark text"
+    ],
+    [
+     "desc",
+     "Leave empty to disable"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "DRAFT",
+     "value": "BROUILLON",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark color"
+    ],
+    {
+     "kind": "text",
+     "value": "#1f3a93",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark opacity"
+    ],
+    {
+     "kind": "slider",
+     "limits": [
+      0,
+      1,
+      0.01
+     ],
+     "value": 0.12,
+     "dynamicTooltip": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark font size"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "60pt",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark rotation"
+    ],
+    [
+     "desc",
+     "In degrees"
+    ],
+    {
+     "kind": "slider",
+     "limits": [
+      -90,
+      90,
+      1
+     ],
+     "value": -30,
+     "dynamicTooltip": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Classification banner"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Classification text"
+    ],
+    [
+     "desc",
+     "Centered on every page (incl. cover). Leave empty to disable. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}."
+    ],
+    {
+     "kind": "text",
+     "placeholder": "RESTRICTED",
+     "value": "DIFFUSION RESTREINTE",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Classification color"
+    ],
+    {
+     "kind": "text",
+     "value": "#8e44ad",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Legal notice"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Legal notice"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Legal notice title"
+    ],
+    {
+     "kind": "text",
+     "value": "Mentions",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Legal notice text"
+    ],
+    [
+     "class",
+     "rhino-textarea-wide"
+    ],
+    {
+     "kind": "textarea",
+     "value": "Ligne 1\nLigne 2",
+     "inputType": "text",
+     "rows": 6,
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Document properties"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "PDF metadata"
+    ],
+    [
+     "desc",
+     "Write title/author/subject/keywords into the PDF properties (from frontmatter)"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  }
+ ],
+ "editorEffects": [
+  {
+   "control": "text Theme name",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "name": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "name": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "name": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Primary color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "primaryColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "primaryColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "primaryColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Accent color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "accentColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "accentColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "accentColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Logo",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "logoPath": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "logoPath": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "logoPath": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Page size",
+   "effects": [
+    {
+     "value": "Tabloid",
+     "wrote": {
+      "pageSize": "Tabloid"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Orientation",
+   "effects": [
+    {
+     "value": "landscape",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Margins",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "margins": {
+       "top": "7mm",
+       "right": "15mm",
+       "bottom": "1in",
+       "left": "30mm"
+      }
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Margins",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "margins": {
+       "top": "25mm",
+       "right": "7mm",
+       "bottom": "1in",
+       "left": "30mm"
+      }
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Margins",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "margins": {
+       "top": "25mm",
+       "right": "15mm",
+       "bottom": "7mm",
+       "left": "30mm"
+      }
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Margins",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "margins": {
+       "top": "25mm",
+       "right": "15mm",
+       "bottom": "1in",
+       "left": "7mm"
+      }
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "toggle Before heading 1",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "pageBreakBeforeH1": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Before heading 2",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "pageBreakBeforeH2": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Before heading 3",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "pageBreakBeforeH3": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Body font",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Code font",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Font size",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "bodyFontSize": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text ",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "7mm",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "red}",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text ",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "7mm",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "red}",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text ",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "7mm",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": true
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "red}",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown ",
+   "effects": [
+    {
+     "value": "italic",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "italic"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text ",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "7mm",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "red}",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text ",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "7mm",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "red}",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "",
+        "weight": "100 900",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text ",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "7mm",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": true
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "red}",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {
+      "customFonts": [
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Regular.woff2",
+        "weight": "400",
+        "style": "normal"
+       },
+       {
+        "family": "Marianne",
+        "path": "fonts/Marianne-Var.woff2",
+        "weight": "",
+        "style": "italic"
+       }
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown ",
+   "effects": [
+    {
+     "value": "italic",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Cover page",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showCover": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Subtitle",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "subtitle": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "subtitle": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "subtitle": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Cover info block",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "coverInfoFields": [
+       "7mm"
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "coverInfoFields": [
+       "red}"
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "coverInfoFields": []
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Table of contents",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showToc": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Table of contents title",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "tocTitle": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "tocTitle": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "tocTitle": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Number headings",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "numberHeadings": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Header logo (page 2+)",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showHeaderLogo": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Header logo height",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "headerLogoHeight": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Header text",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "headerText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "headerText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "headerText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Pagination",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showPagination": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Pagination format",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "paginationFormat": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "paginationFormat": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "paginationFormat": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Footer text",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "footerText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "footerText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "footerText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown External links",
+   "effects": [
+    {
+     "value": "footnote",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Watermark text",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "watermarkText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "watermarkText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "watermarkText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Watermark color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "watermarkColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "watermarkColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "watermarkColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "slider Watermark opacity",
+   "effects": [
+    {
+     "value": 0.25,
+     "wrote": {
+      "watermarkOpacity": 0.25
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": -30,
+     "wrote": {
+      "watermarkOpacity": -30
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Watermark font size",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "watermarkFontSize": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "slider Watermark rotation",
+   "effects": [
+    {
+     "value": 0.25,
+     "wrote": {
+      "watermarkRotation": 0.25
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": -30,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Classification text",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "classificationText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "classificationText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "classificationText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Classification color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "classificationColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "classificationColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "classificationColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Legal notice",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showLegal": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Legal notice title",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "legalTitle": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "legalTitle": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "legalTitle": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "textarea Legal notice text",
+   "effects": [
+    {
+     "value": " a\nb ",
+     "wrote": {
+      "legalText": " a\nb "
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle PDF metadata",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "includeMetadata": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  }
+ ],
+ "doc-modal": [
+  {
+   "el": "details",
+   "cls": "rhino-doc-config"
+  },
+  {
+   "el": "summary",
+   "text": "This document"
+  },
+  {
+   "el": "div",
+   "cls": "rhino-doc-config-body"
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Subtitle"
+    ],
+    [
+     "desc",
+     "Shown under the title on the cover"
+    ],
+    {
+     "kind": "text",
+     "value": "Du frontmatter",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover page"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Table of contents"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark"
+    ],
+    [
+     "desc",
+     "Leave empty to disable"
+    ],
+    {
+     "kind": "text",
+     "value": "BROUILLON",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Classification banner"
+    ],
+    [
+     "desc",
+     "Centered on every page. Leave empty to disable."
+    ],
+    {
+     "kind": "text",
+     "value": "DIFFUSION RESTREINTE",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  }
+ ],
+ "doc-modal-effects": [
+  {
+   "control": "text Subtitle",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "subtitle": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "subtitle": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "subtitle": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Cover page",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "showCover": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showCover": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Table of contents",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "showToc": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showToc": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Watermark",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "watermarkText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "watermarkText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "watermarkText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Classification banner",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "classificationText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "classificationText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "classificationText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  }
+ ],
+ "doc-batch": [
+  {
+   "el": "details",
+   "cls": "rhino-doc-config"
+  },
+  {
+   "el": "summary",
+   "text": "This document"
+  },
+  {
+   "el": "div",
+   "cls": "rhino-doc-config-body"
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Subtitle"
+    ],
+    [
+     "desc",
+     "Shown under the title on the cover"
+    ],
+    {
+     "kind": "text",
+     "value": "Du frontmatter",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover page"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Table of contents"
+    ],
+    {
+     "kind": "toggle",
+     "value": true,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header text"
+    ],
+    [
+     "desc",
+     "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}"
+    ],
+    {
+     "kind": "text",
+     "value": "{title} · {fm.client}",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Footer text"
+    ],
+    [
+     "desc",
+     "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}"
+    ],
+    {
+     "kind": "text",
+     "value": "Réf. {fm.ref}",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Watermark"
+    ],
+    [
+     "desc",
+     "Leave empty to disable"
+    ],
+    {
+     "kind": "text",
+     "value": "BROUILLON",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Classification banner"
+    ],
+    [
+     "desc",
+     "Centered on every page. Leave empty to disable."
+    ],
+    {
+     "kind": "text",
+     "value": "DIFFUSION RESTREINTE",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  }
+ ],
+ "doc-batch-effects": [
+  {
+   "control": "text Subtitle",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "subtitle": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "subtitle": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "subtitle": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Cover page",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "showCover": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showCover": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Table of contents",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "showToc": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {
+      "showToc": false
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Header text",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "headerText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "headerText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "headerText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Footer text",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "footerText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "footerText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "footerText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Watermark",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "watermarkText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "watermarkText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "watermarkText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Classification banner",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "classificationText": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "classificationText": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "classificationText": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  }
+ ],
+ "builtins": [
+  {
+   "id": "minimal",
+   "name": "Minimal",
+   "builtin": true,
+   "primaryColor": "#222222",
+   "accentColor": "#555555",
+   "logoPath": "",
+   "showCover": false,
+   "showToc": false,
+   "tocTitle": "Table of Contents",
+   "subtitle": "",
+   "coverInfoFields": [],
+   "showHeaderLogo": false,
+   "headerLogoHeight": "10mm",
+   "headerText": "",
+   "showPagination": true,
+   "paginationFormat": "{page} / {pages}",
+   "footerText": "",
+   "urlDisplay": "off",
+   "numberHeadings": false,
+   "showLegal": false,
+   "legalTitle": "",
+   "legalText": "",
+   "bodyFont": "'Georgia', 'Times New Roman', serif",
+   "codeFont": "'SF Mono', 'Fira Code', monospace",
+   "bodyFontSize": "11pt",
+   "customFonts": [],
+   "pageSize": "A4",
+   "orientation": "portrait",
+   "margins": {
+    "top": "20mm",
+    "right": "20mm",
+    "bottom": "20mm",
+    "left": "20mm"
+   },
+   "pageBreakBeforeH1": false,
+   "pageBreakBeforeH2": false,
+   "pageBreakBeforeH3": false,
+   "includeMetadata": false,
+   "classificationText": "",
+   "classificationColor": "#c0392b",
+   "watermarkText": "",
+   "watermarkColor": "#000000",
+   "watermarkOpacity": 0.08,
+   "watermarkFontSize": "80pt",
+   "watermarkRotation": -45
+  }
+ ],
+ "blank": {
+  "id": "custom-<time>",
+  "name": "New theme",
+  "primaryColor": "#333333",
+  "accentColor": "#666666",
+  "logoPath": "",
+  "showCover": true,
+  "showToc": false,
+  "tocTitle": "Table of Contents",
+  "subtitle": "",
+  "coverInfoFields": [],
+  "showHeaderLogo": false,
+  "headerLogoHeight": "12mm",
+  "headerText": "",
+  "showPagination": true,
+  "paginationFormat": "{page} / {pages}",
+  "footerText": "",
+  "urlDisplay": "off",
+  "numberHeadings": false,
+  "showLegal": false,
+  "legalTitle": "",
+  "legalText": "",
+  "bodyFont": "'Inter', sans-serif",
+  "codeFont": "'JetBrains Mono', monospace",
+  "bodyFontSize": "10pt",
+  "customFonts": [],
+  "pageSize": "A4",
+  "orientation": "portrait",
+  "margins": {
+   "top": "25mm",
+   "right": "20mm",
+   "bottom": "25mm",
+   "left": "20mm"
+  },
+  "pageBreakBeforeH1": false,
+  "pageBreakBeforeH2": false,
+  "pageBreakBeforeH3": false,
+  "includeMetadata": false,
+  "classificationText": "",
+  "classificationColor": "#c0392b",
+  "watermarkText": "",
+  "watermarkColor": "#000000",
+  "watermarkOpacity": 0.08,
+  "watermarkFontSize": "80pt",
+  "watermarkRotation": -45
+ },
+ "overridableKeys": [
+  "primaryColor",
+  "accentColor",
+  "logoPath",
+  "showCover",
+  "showToc",
+  "tocTitle",
+  "subtitle",
+  "showHeaderLogo",
+  "headerLogoHeight",
+  "headerText",
+  "showPagination",
+  "paginationFormat",
+  "footerText",
+  "urlDisplay",
+  "numberHeadings",
+  "showLegal",
+  "legalTitle",
+  "legalText",
+  "bodyFont",
+  "codeFont",
+  "bodyFontSize",
+  "pageSize",
+  "orientation",
+  "margins",
+  "pageBreakBeforeH1",
+  "pageBreakBeforeH2",
+  "pageBreakBeforeH3",
+  "includeMetadata",
+  "classificationText",
+  "classificationColor",
+  "watermarkText",
+  "watermarkColor",
+  "watermarkOpacity",
+  "watermarkFontSize",
+  "watermarkRotation"
+ ]
+}

@@ -7,7 +7,8 @@
     "dev": "node esbuild.config.mjs",
     "build": "node esbuild.config.mjs production",
     "test": "node tests/run-unit.mjs",
-    "test:render": "node tests/render/run.mjs"
+    "test:render": "node tests/render/run.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests"
   },
   "devDependencies": {
     "esbuild": "^0.21.0",

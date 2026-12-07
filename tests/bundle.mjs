@@ -16,7 +16,7 @@ const repoSrc = resolve(testsDir, "../src") + "/";
  * the current one, only `src/` is replaced. `opts.defines` goes with it, since
  * the build constants are those of that commit.
  */
-export async function bundle(entry, { outdir = outDir, srcRoot, defines } = {}) {
+export async function bundle(entry, { outdir = outDir, srcRoot, defines, mockObsidian = false } = {}) {
   mkdirSync(outdir, { recursive: true });
   const name = entry.replace(/^.*\//, "").replace(/\.ts$/, "");
   const outfile = `${outdir}${name}.cjs`;
@@ -38,7 +38,9 @@ export async function bundle(entry, { outdir = outDir, srcRoot, defines } = {}) 
     outfile,
     logLevel: "error",
     // The tested modules only use `obsidian` for types; nothing loads at runtime.
-    external: ["obsidian", "electron"],
+    // `mockObsidian` swaps in tests/mocks/obsidian.ts, for tests that drive UI code.
+    external: mockObsidian ? ["electron"] : ["obsidian", "electron"],
+    alias: mockObsidian ? { obsidian: testsDir + "mocks/obsidian.ts" } : {},
     define: defines ?? bundleDefines("test"),
     plugins: srcRoot ? [swapSrc] : [],
   });

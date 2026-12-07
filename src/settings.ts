@@ -1,13 +1,12 @@
 import { App, DropdownComponent, Notice, PluginSettingTab, Setting, TextComponent, TFile, TFolder } from "obsidian";
 import type RhinoPdfExport from "./main";
 import type { CustomFont, PdfTheme } from "./types";
+import { EDITOR_GROUPS, FIELDS, fieldDef, MARGIN_SIDES, migrateTheme, storedTheme, type ThemeKey } from "./schema";
 import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
 import { isCssLength, isFontFamily, isFontStack, isFontWeight, sanitizeTheme } from "./frontmatter";
 import { readFontMetadata } from "./font-meta";
 import { FontFileSuggest, FontFolderModal, fontFilesIn, readFontFiles } from "./font-picker";
 
-const PAGE_SIZES = ["A3", "A4", "A5", "Letter", "Legal", "Tabloid"];
-const MARGIN_SIDES = ["top", "right", "bottom", "left"] as const;
 
 type Getter<T> = () => T;
 type Setter<T> = (value: T) => void;
@@ -294,41 +293,78 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     });
 
     this.addText(containerEl, "Theme name", () => theme.name, (v) => { theme.name = v; });
-    this.addColor(containerEl, "Primary color", () => theme.primaryColor, (v) => { theme.primaryColor = v; });
-    this.addColor(containerEl, "Accent color", () => theme.accentColor, (v) => { theme.accentColor = v; });
-    this.addText(containerEl, "Logo", () => theme.logoPath, (v) => { theme.logoPath = v.trim(); }, {
-      desc: "Relative path in vault (e.g. assets/logo.png)",
-      placeholder: "assets/logo.png",
-    });
 
-    this.renderPageSection(containerEl, theme);
-    this.renderTypographySection(containerEl, theme);
-    this.renderCoverSection(containerEl, theme);
-    this.renderHeaderFooterSection(containerEl, theme);
-    this.renderWatermarkSection(containerEl, theme);
-    this.renderClassificationSection(containerEl, theme);
-    this.renderLegalSection(containerEl, theme);
-    this.renderMetadataSection(containerEl, theme);
+    // Everything else comes from the field registry (schema.ts).
+    for (const group of EDITOR_GROUPS) {
+      if (group.heading) new Setting(containerEl).setName(group.heading).setHeading();
+      if (group.desc) containerEl.createEl("p", { text: group.desc, cls: "setting-item-description" });
+      for (const key of group.fields) this.renderField(containerEl, theme, key);
+    }
   }
 
-  private renderPageSection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Page layout").setHeading();
+  /** One theme field, with the control its kind calls for. */
+  private renderField(c: HTMLElement, theme: PdfTheme, key: ThemeKey) {
+    const def = fieldDef(key);
+    const { label, desc, placeholder } = def.ui;
+    const values = theme as unknown as Record<string, unknown>;
+    const get = <T>() => values[key] as T;
+    const set = (v: unknown) => { values[key] = v; };
 
-    this.addDropdown(c, "Page size", PAGE_SIZES.map((s) => [s, s]), () => theme.pageSize, (v) => { theme.pageSize = v; });
-    this.addDropdown(
-      c,
-      "Orientation",
-      [["portrait", "Portrait"], ["landscape", "Landscape"]],
-      () => theme.orientation || "portrait",
-      (v) => { theme.orientation = v as PdfTheme["orientation"]; }
-    );
+    switch (def.kind) {
+      case "text":
+        if (def.ui.textarea) {
+          this.addTextArea(c, label, get, set, { desc });
+        } else {
+          const trim = def.ui.trim === true;
+          this.addText(c, label, get, (v) => set(trim ? v.trim() : v), { desc, placeholder });
+        }
+        return;
+      case "color":
+        this.addColor(c, label, get, set, { desc });
+        return;
+      case "length":
+        this.addLength(c, label, get, set, { desc });
+        return;
+      case "font":
+        this.addValidated(c, label, get, set, isFontStack, { desc, placeholder });
+        return;
+      case "boolean":
+        this.addToggle(c, label, get, set, { desc });
+        return;
+      case "number":
+        this.addSlider(c, label, get, set, def.ui.slider ?? { min: def.min, max: def.max, step: 1 }, { desc });
+        return;
+      case "enum": {
+        const choices = (def.ui.options ?? def.values.map((v) => [v, v] as const)).map(([v, l]) => [v, l] as [string, string]);
+        this.addDropdown(c, label, choices, get, set, { desc });
+        return;
+      }
+      case "keyList":
+        this.addText(
+          c,
+          label,
+          () => get<string[]>().join(", "),
+          (v) => set(v.split(",").map((s) => s.trim()).filter(Boolean)),
+          { desc, placeholder }
+        );
+        return;
+      case "margins":
+        this.renderMargins(c, theme, label, desc);
+        return;
+      case "fonts":
+        this.renderCustomFonts(c, theme);
+        return;
+    }
+  }
 
-    // One input per side: a single comma-separated field silently discarded
-    // anything that did not split into exactly four parts.
-    const margins = new Setting(c)
-      .setName("Margins")
-      .setDesc("Top, right, bottom, left, in CSS length units")
-      .setClass("rhino-margins-row");
+  /**
+   * One input per side: a single comma-separated field silently discarded
+   * anything that did not split into exactly four parts.
+   */
+  private renderMargins(c: HTMLElement, theme: PdfTheme, label: string, desc?: string) {
+    const margins = new Setting(c).setName(label);
+    if (desc) margins.setDesc(desc);
+    margins.setClass("rhino-margins-row");
     for (const side of MARGIN_SIDES) {
       margins.addText((t) => {
         t.setPlaceholder(side);
@@ -341,26 +377,6 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
         });
       });
     }
-
-    new Setting(c).setName("Page breaks").setHeading();
-    c.createEl("p", {
-      text: "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected.",
-      cls: "setting-item-description",
-    });
-    this.addToggle(c, "Before heading 1", () => theme.pageBreakBeforeH1, (v) => { theme.pageBreakBeforeH1 = v; });
-    this.addToggle(c, "Before heading 2", () => theme.pageBreakBeforeH2, (v) => { theme.pageBreakBeforeH2 = v; });
-    this.addToggle(c, "Before heading 3", () => theme.pageBreakBeforeH3, (v) => { theme.pageBreakBeforeH3 = v; });
-  }
-
-  private renderTypographySection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Typography").setHeading();
-    this.addValidated(c, "Body font", () => theme.bodyFont, (v) => { theme.bodyFont = v; }, isFontStack, {
-      desc: "CSS font stack, e.g. 'Inter', sans-serif. Inter and JetBrains Mono are bundled.",
-    });
-    this.addValidated(c, "Code font", () => theme.codeFont, (v) => { theme.codeFont = v; }, isFontStack);
-    this.addLength(c, "Font size", () => theme.bodyFontSize, (v) => { theme.bodyFontSize = v; });
-
-    this.renderCustomFonts(c, theme);
   }
 
   /**
@@ -368,7 +384,7 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
    * whichever machine runs the export, and a missing one falls back silently.
    */
   private renderCustomFonts(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Embedded fonts").setHeading();
+    new Setting(c).setName(FIELDS.customFonts.ui.label).setHeading();
     c.createEl("p", {
       text:
         "Embed font files stored in your vault (woff2, woff, ttf, otf), so exports look the " +
@@ -524,114 +540,10 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     this.openThemeEditor(theme);
   }
 
-  private renderCoverSection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Cover and contents").setHeading();
-
-    this.addToggle(c, "Cover page", () => theme.showCover, (v) => { theme.showCover = v; });
-    this.addText(c, "Subtitle", () => theme.subtitle, (v) => { theme.subtitle = v; });
-    this.addText(
-      c,
-      "Cover info block",
-      () => theme.coverInfoFields.join(", "),
-      (v) => {
-        theme.coverInfoFields = v.split(",").map((s) => s.trim()).filter(Boolean);
-      },
-      {
-        desc: "Frontmatter keys listed on the cover by default, comma-separated (e.g. author, date)",
-        placeholder: "author, date",
-      }
-    );
-    this.addToggle(c, "Table of contents", () => theme.showToc, (v) => { theme.showToc = v; }, {
-      desc: "Auto-generated from h2/h3 headings, after the cover page",
-    });
-    this.addText(c, "Table of contents title", () => theme.tocTitle, (v) => { theme.tocTitle = v; });
-    this.addToggle(c, "Number headings", () => theme.numberHeadings, (v) => { theme.numberHeadings = v; }, {
-      desc: "Automatically number H2/H3 headings (1, 1.1, …), synced with the table of contents",
-    });
-  }
-
-  private renderHeaderFooterSection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Header and footer").setHeading();
-
-    const vars = "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}";
-
-    this.addToggle(c, "Header logo (page 2+)", () => theme.showHeaderLogo, (v) => { theme.showHeaderLogo = v; });
-    this.addLength(c, "Header logo height", () => theme.headerLogoHeight, (v) => { theme.headerLogoHeight = v; });
-    this.addText(c, "Header text", () => theme.headerText, (v) => { theme.headerText = v; }, {
-      desc: vars,
-      placeholder: "{title}",
-    });
-    this.addToggle(c, "Pagination", () => theme.showPagination, (v) => { theme.showPagination = v; });
-    this.addText(c, "Pagination format", () => theme.paginationFormat, (v) => { theme.paginationFormat = v; }, {
-      desc: 'Use {page} and {pages}, e.g. "{page} / {pages}" or "Page {page} of {pages}"',
-    });
-    this.addText(c, "Footer text", () => theme.footerText, (v) => { theme.footerText = v; }, { desc: vars });
-    this.addDropdown(
-      c,
-      "External links",
-      [["off", "Keep as links"], ["inline", "Show inline"], ["footnote", "As footnote"]],
-      () => theme.urlDisplay,
-      (v) => { theme.urlDisplay = v as PdfTheme["urlDisplay"]; },
-      { desc: "How to display the address of external links in the PDF" }
-    );
-  }
-
-  private renderWatermarkSection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Watermark").setHeading();
-
-    this.addText(c, "Watermark text", () => theme.watermarkText, (v) => { theme.watermarkText = v; }, {
-      desc: "Leave empty to disable",
-      placeholder: "DRAFT",
-    });
-    this.addColor(c, "Watermark color", () => theme.watermarkColor, (v) => { theme.watermarkColor = v; });
-    this.addSlider(
-      c,
-      "Watermark opacity",
-      () => theme.watermarkOpacity,
-      (v) => { theme.watermarkOpacity = v; },
-      { min: 0, max: 1, step: 0.01 }
-    );
-    this.addLength(c, "Watermark font size", () => theme.watermarkFontSize, (v) => { theme.watermarkFontSize = v; });
-    this.addSlider(
-      c,
-      "Watermark rotation",
-      () => theme.watermarkRotation,
-      (v) => { theme.watermarkRotation = v; },
-      { min: -90, max: 90, step: 1 },
-      { desc: "In degrees" }
-    );
-  }
-
-  private renderClassificationSection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Classification banner").setHeading();
-
-    this.addText(c, "Classification text", () => theme.classificationText, (v) => { theme.classificationText = v; }, {
-      desc: "Centered on every page (incl. cover). Leave empty to disable. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}.",
-      placeholder: "RESTRICTED",
-    });
-    this.addColor(c, "Classification color", () => theme.classificationColor, (v) => { theme.classificationColor = v; });
-  }
-
-  private renderLegalSection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Legal notice").setHeading();
-
-    this.addToggle(c, "Legal notice", () => theme.showLegal, (v) => { theme.showLegal = v; });
-    this.addText(c, "Legal notice title", () => theme.legalTitle, (v) => { theme.legalTitle = v; });
-    this.addTextArea(c, "Legal notice text", () => theme.legalText, (v) => { theme.legalText = v; });
-  }
-
-  private renderMetadataSection(c: HTMLElement, theme: PdfTheme) {
-    new Setting(c).setName("Document properties").setHeading();
-
-    this.addToggle(c, "PDF metadata", () => theme.includeMetadata, (v) => { theme.includeMetadata = v; }, {
-      desc: "Write title/author/subject/keywords into the PDF properties (from frontmatter)",
-    });
-  }
-
   // --- Import / export ------------------------------------------------------
 
   private exportThemeToJson(theme: PdfTheme) {
-    const exportData: Record<string, unknown> = { ...theme };
+    const exportData = storedTheme(theme) as Record<string, unknown>;
     delete exportData.builtin;
 
     const json = JSON.stringify(exportData, null, 2);
@@ -664,7 +576,8 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
           // A shared theme file is untrusted: every value is validated, and
           // an invalid one falls back to its default rather than failing the
           // whole import.
-          const { theme: imported, reset } = sanitizeTheme(data, createBlankTheme());
+          const migrated = migrateTheme(data);
+          const { theme: imported, reset } = sanitizeTheme(migrated.theme, createBlankTheme());
           imported.id = "custom-" + Date.now();
           delete imported.builtin;
 
@@ -672,9 +585,10 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
           void this.plugin.saveSettings().then(() => {
             this.refresh();
             new Notice(
-              reset.length > 0
+              (reset.length > 0
                 ? `Theme "${imported.name}" imported. Invalid values reset to default: ${reset.join(", ")}.`
-                : `Theme "${imported.name}" imported.`
+                : `Theme "${imported.name}" imported.`) +
+                (migrated.newer ? " It was exported by a newer version of the plugin: settings this version does not know were ignored." : "")
             );
           });
         } catch (err: unknown) {

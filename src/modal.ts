@@ -21,21 +21,13 @@ import {
   resolveTheme,
   validateDocConfig,
 } from "./frontmatter";
-import { createDocConfigState, renderDocConfigSection, type DocConfigState, type DocField } from "./doc-config-ui";
+import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
+import { MODAL_FIELDS } from "./schema";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import type { ElectronRemote } from "electron";
 import electron from "electron";
-
-/** Overrides worth changing right before a single-note export. */
-const MODAL_FIELDS: DocField[] = [
-  "subtitle",
-  "showCover",
-  "showToc",
-  "watermarkText",
-  "classificationText",
-];
 
 const PREVIEW_DEBOUNCE_MS = 250;
 

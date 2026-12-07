@@ -25,26 +25,13 @@ import {
   getVaultBasePath,
   renderNoteHtml,
 } from "./export";
-import { createDocConfigState, renderDocConfigSection, type DocConfigState, type DocField } from "./doc-config-ui";
+import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
+import { BATCH_FIELDS } from "./schema";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import type { ElectronRemote } from "electron";
 import electron from "electron";
-
-/**
- * Same overrides as the single-note modal, minus the cover info block: there is
- * no single note to read frontmatter keys from.
- */
-const BATCH_FIELDS: DocField[] = [
-  "subtitle",
-  "showCover",
-  "showToc",
-  "headerText",
-  "footerText",
-  "watermarkText",
-  "classificationText",
-];
 
 const EMPTY_DOC_CONFIG: DocConfig = { overrides: {}, ignoredKeys: [] };
 const PREVIEW_DEBOUNCE_MS = 250;

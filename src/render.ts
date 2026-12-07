@@ -1,6 +1,7 @@
 import type { PdfTheme, DocVars, PdfMetadata, InfoRow } from "./types";
 import { sanitizeTheme } from "./frontmatter";
 import { createBlankTheme } from "./themes";
+import { PAGE_DIMS } from "./schema";
 
 /**
  * Fonts vendored at build time as @font-face rules with the woff2 inlined.
@@ -31,20 +32,6 @@ export interface RenderAssets {
 }
 
 export const NO_ASSETS: RenderAssets = { logoDataUri: "", fontFaceCss: "" };
-
-/**
- * Page dimensions for the sizes `@page size` accepts, portrait.
- * Only used to size the off-screen host notes are rendered into; the PDF
- * geometry itself comes from the `@page` rule.
- */
-const PAGE_DIMS: Record<string, { w: string; h: string }> = {
-  A3: { w: "297mm", h: "420mm" },
-  A4: { w: "210mm", h: "297mm" },
-  A5: { w: "148mm", h: "210mm" },
-  Letter: { w: "8.5in", h: "11in" },
-  Legal: { w: "8.5in", h: "14in" },
-  Tabloid: { w: "11in", h: "17in" },
-};
 
 /**
  * The printable width of a page, as a CSS expression.

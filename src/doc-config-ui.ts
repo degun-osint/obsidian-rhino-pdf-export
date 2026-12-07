@@ -1,34 +1,10 @@
 import { App, Setting, TFile } from "obsidian";
 import type { DocConfig, PdfTheme } from "./types";
+import { FIELDS, type DocField } from "./schema";
 import { DOC_CONFIG_KEY, resolveCoverInfoKeys, resolveTheme } from "./frontmatter";
 import { frontmatterToString } from "./render";
 
-/** Theme fields the export modals let you override for a single document. */
-export type DocField =
-  | "subtitle"
-  | "showCover"
-  | "showToc"
-  | "headerText"
-  | "footerText"
-  | "watermarkText"
-  | "classificationText";
-
-interface FieldUI {
-  name: string;
-  desc?: string;
-  type: "text" | "toggle";
-}
-
-const FIELD_UI: Record<DocField, FieldUI> = {
-  subtitle: { name: "Subtitle", type: "text", desc: "Shown under the title on the cover" },
-  showCover: { name: "Cover page", type: "toggle" },
-  showToc: { name: "Table of contents", type: "toggle" },
-  headerText: { name: "Header text", type: "text", desc: "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}" },
-  footerText: { name: "Footer text", type: "text", desc: "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}" },
-  watermarkText: { name: "Watermark", type: "text", desc: "Leave empty to disable" },
-  classificationText: { name: "Classification banner", type: "text", desc: "Centered on every page. Leave empty to disable." },
-};
-
+export type { DocField } from "./schema";
 /**
  * Per-export overrides being edited in a modal.
  *
@@ -61,7 +37,7 @@ interface RenderOpts {
   baseTheme: PdfTheme;
   docConfig: DocConfig;
   state: DocConfigState;
-  fields: DocField[];
+  fields: readonly DocField[];
   onChange: () => void;
   /** Show the cover info block checkboxes (single-note export only). */
   showCoverInfo?: boolean;
@@ -91,11 +67,12 @@ export function renderDocConfigSection(opts: RenderOpts): void {
   const resolved = resolveTheme(baseTheme, docConfig, state.edits);
 
   for (const field of fields) {
-    const ui = FIELD_UI[field];
-    const setting = new Setting(body).setName(ui.name);
+    const def = FIELDS[field];
+    const ui: { label: string; desc?: string } = def.exportUi;
+    const setting = new Setting(body).setName(ui.label);
     if (ui.desc) setting.setDesc(ui.desc);
 
-    if (ui.type === "toggle") {
+    if (def.kind === "boolean") {
       setting.addToggle((t) => {
         t.setValue(resolved[field] as boolean).onChange((v) => {
           (state.edits as Record<string, unknown>)[field] = v;

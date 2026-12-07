@@ -6,6 +6,7 @@ import { ExportModal } from "./modal";
 import { BatchExportModal } from "./batch";
 import { BUILTIN_THEMES, createBlankTheme } from "./themes";
 import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme, sanitizeTheme } from "./frontmatter";
+import { migrateTheme, storedTheme } from "./schema";
 import { AssetCache, exportNoteToPdf, getVaultBasePath } from "./export";
 import * as path from "path";
 
@@ -155,13 +156,24 @@ export default class RhinoPdfExport extends Plugin {
     // Validate each custom theme. The file is hand-editable and themes get
     // shared, so nothing in it is trusted: an invalid value falls back to its
     // default. Missing fields (added in a later version) get theirs too.
+    // Older formats are migrated first (schema.ts).
+    const newer: string[] = [];
     this.settings.themes = this.settings.themes.map((t) => {
-      const { theme, reset } = sanitizeTheme(t, createBlankTheme());
+      const migrated = migrateTheme(t);
+      const { theme, reset } = sanitizeTheme(migrated.theme, createBlankTheme());
+      if (migrated.newer) newer.push(theme.name);
       if (reset.length > 0) {
         console.warn(`[Rhino PDF] Theme "${theme.name}": invalid values reset to default:`, reset);
       }
       return theme;
     });
+    if (newer.length > 0) {
+      new Notice(
+        `Rhino PDF: ${newer.length} theme(s) were saved by a newer version of the plugin (${newer.join(", ")}). ` +
+          `Settings this version does not know are ignored, and lost the next time the plugin saves (an export or a theme edit). Update the plugin.`,
+        0
+      );
+    }
   }
 
   /**
@@ -208,7 +220,7 @@ export default class RhinoPdfExport extends Plugin {
   private async saveThemesFile(themes: PdfTheme[]): Promise<void> {
     try {
       const adapter = this.app.vault.adapter;
-      await adapter.write(this.themesFilePath, JSON.stringify(themes, null, 2));
+      await adapter.write(this.themesFilePath, JSON.stringify(themes.map(storedTheme), null, 2));
     } catch (err: unknown) {
       console.error("[Rhino PDF] Failed to save themes file:", err);
     }
