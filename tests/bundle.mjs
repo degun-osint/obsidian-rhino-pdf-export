@@ -2,16 +2,34 @@
 // `define`s as the production build, into tests/out/. Returns the bundle path.
 import esbuild from "esbuild";
 import { mkdirSync } from "fs";
+import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { bundleDefines } from "../scripts/defines.mjs";
 
 export const testsDir = fileURLToPath(new URL(".", import.meta.url));
 export const outDir = testsDir + "out/";
+const repoSrc = resolve(testsDir, "../src") + "/";
 
-export async function bundle(entry) {
-  mkdirSync(outDir, { recursive: true });
+/**
+ * `opts.srcRoot` swaps the plugin sources for another copy (a checkout of a
+ * reference commit, see `--against` in render/run.mjs): the test entry stays
+ * the current one, only `src/` is replaced. `opts.defines` goes with it, since
+ * the build constants are those of that commit.
+ */
+export async function bundle(entry, { outdir = outDir, srcRoot, defines } = {}) {
+  mkdirSync(outdir, { recursive: true });
   const name = entry.replace(/^.*\//, "").replace(/\.ts$/, "");
-  const outfile = `${outDir}${name}.cjs`;
+  const outfile = `${outdir}${name}.cjs`;
+  const swapSrc = {
+    name: "swap-src",
+    setup(build) {
+      build.onResolve({ filter: /\/src\// }, (args) => {
+        const abs = resolve(args.resolveDir, args.path);
+        if (!abs.startsWith(repoSrc)) return undefined;
+        return build.resolve("./" + abs.slice(repoSrc.length), { resolveDir: srcRoot, kind: args.kind });
+      });
+    },
+  };
   await esbuild.build({
     entryPoints: [testsDir + entry],
     bundle: true,
@@ -21,7 +39,8 @@ export async function bundle(entry) {
     logLevel: "error",
     // The tested modules only use `obsidian` for types; nothing loads at runtime.
     external: ["obsidian", "electron"],
-    define: bundleDefines("test"),
+    define: defines ?? bundleDefines("test"),
+    plugins: srcRoot ? [swapSrc] : [],
   });
   return outfile;
 }

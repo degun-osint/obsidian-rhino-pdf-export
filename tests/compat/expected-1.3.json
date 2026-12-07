@@ -1,0 +1,736 @@
+{
+ "themes": [
+  {
+   "theme": {
+    "id": "loud",
+    "name": "Loud",
+    "primaryColor": "#0b6e4f",
+    "accentColor": "rgb(196, 92, 38)",
+    "logoPath": "assets/logo.png",
+    "showCover": true,
+    "showToc": true,
+    "tocTitle": "Sommaire",
+    "subtitle": "Sous-titre",
+    "coverInfoFields": [
+     "author",
+     "date"
+    ],
+    "showHeaderLogo": true,
+    "headerLogoHeight": "8mm",
+    "headerText": "{title} · {fm.client}",
+    "showPagination": true,
+    "paginationFormat": "Page {page} sur {pages}",
+    "footerText": "Réf. {fm.ref}",
+    "urlDisplay": "footnote",
+    "numberHeadings": true,
+    "showLegal": true,
+    "legalTitle": "Mentions",
+    "legalText": "Ligne 1\nLigne 2",
+    "bodyFont": "'Marianne', Georgia, serif",
+    "codeFont": "Menlo, monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Regular.woff2",
+      "weight": "400",
+      "style": "normal"
+     },
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Var.woff2",
+      "weight": "100 900",
+      "style": "italic"
+     }
+    ],
+    "pageSize": "Letter",
+    "orientation": "landscape",
+    "margins": {
+     "top": "25mm",
+     "right": "15mm",
+     "bottom": "1in",
+     "left": "30mm"
+    },
+    "pageBreakBeforeH1": true,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": true,
+    "includeMetadata": true,
+    "classificationText": "DIFFUSION RESTREINTE",
+    "classificationColor": "#8e44ad",
+    "watermarkText": "BROUILLON",
+    "watermarkColor": "#1f3a93",
+    "watermarkOpacity": 0.12,
+    "watermarkFontSize": "60pt",
+    "watermarkRotation": -30
+   },
+   "reset": []
+  },
+  {
+   "theme": {
+    "id": "broken",
+    "name": "Broken",
+    "primaryColor": "#333333",
+    "accentColor": "#666666",
+    "logoPath": "",
+    "showCover": true,
+    "showToc": true,
+    "tocTitle": "42",
+    "subtitle": "",
+    "coverInfoFields": [
+     "author",
+     "3"
+    ],
+    "showHeaderLogo": false,
+    "headerLogoHeight": "12mm",
+    "headerText": "",
+    "showPagination": true,
+    "paginationFormat": "{page} / {pages}",
+    "footerText": "",
+    "urlDisplay": "off",
+    "numberHeadings": false,
+    "showLegal": false,
+    "legalTitle": "",
+    "legalText": "",
+    "bodyFont": "'Inter', sans-serif",
+    "codeFont": "'JetBrains Mono', monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [
+     {
+      "family": "Ok",
+      "path": "f/ok.ttf",
+      "weight": "700",
+      "style": "normal"
+     },
+     {
+      "family": "Bad}",
+      "path": "f/bad.ttf",
+      "weight": "bold",
+      "style": "normal"
+     }
+    ],
+    "pageSize": "A4",
+    "orientation": "portrait",
+    "margins": {
+     "top": "25mm",
+     "right": "20mm",
+     "bottom": "25mm",
+     "left": "12mm"
+    },
+    "pageBreakBeforeH1": false,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": false,
+    "includeMetadata": false,
+    "classificationText": "",
+    "classificationColor": "#c0392b",
+    "watermarkText": "",
+    "watermarkColor": "#000000",
+    "watermarkOpacity": 0.5,
+    "watermarkFontSize": "80pt",
+    "watermarkRotation": 360
+   },
+   "reset": [
+    "primaryColor",
+    "accentColor",
+    "urlDisplay",
+    "numberHeadings",
+    "bodyFont",
+    "bodyFontSize",
+    "margins.top"
+   ]
+  },
+  {
+   "theme": {
+    "id": "old",
+    "name": "Thème 1.0",
+    "primaryColor": "#336699",
+    "accentColor": "#666666",
+    "logoPath": "",
+    "showCover": true,
+    "showToc": false,
+    "tocTitle": "Table of Contents",
+    "subtitle": "",
+    "coverInfoFields": [],
+    "showHeaderLogo": false,
+    "headerLogoHeight": "12mm",
+    "headerText": "",
+    "showPagination": true,
+    "paginationFormat": "{page} / {pages}",
+    "footerText": "",
+    "urlDisplay": "off",
+    "numberHeadings": false,
+    "showLegal": false,
+    "legalTitle": "",
+    "legalText": "",
+    "bodyFont": "'Inter', sans-serif",
+    "codeFont": "'JetBrains Mono', monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [],
+    "pageSize": "A4",
+    "orientation": "portrait",
+    "margins": {
+     "top": "25mm",
+     "right": "20mm",
+     "bottom": "25mm",
+     "left": "20mm"
+    },
+    "pageBreakBeforeH1": false,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": false,
+    "includeMetadata": false,
+    "classificationText": "",
+    "classificationColor": "#c0392b",
+    "watermarkText": "",
+    "watermarkColor": "#000000",
+    "watermarkOpacity": 0.08,
+    "watermarkFontSize": "80pt",
+    "watermarkRotation": -45
+   },
+   "reset": []
+  },
+  {
+   "theme": {
+    "id": "custom-<time>",
+    "name": "New theme",
+    "primaryColor": "#333333",
+    "accentColor": "#666666",
+    "logoPath": "",
+    "showCover": true,
+    "showToc": false,
+    "tocTitle": "Table of Contents",
+    "subtitle": "",
+    "coverInfoFields": [],
+    "showHeaderLogo": false,
+    "headerLogoHeight": "12mm",
+    "headerText": "",
+    "showPagination": true,
+    "paginationFormat": "{page} / {pages}",
+    "footerText": "",
+    "urlDisplay": "off",
+    "numberHeadings": false,
+    "showLegal": false,
+    "legalTitle": "",
+    "legalText": "",
+    "bodyFont": "'Inter', sans-serif",
+    "codeFont": "'JetBrains Mono', monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [],
+    "pageSize": "A4",
+    "orientation": "portrait",
+    "margins": {
+     "top": "25mm",
+     "right": "20mm",
+     "bottom": "25mm",
+     "left": "20mm"
+    },
+    "pageBreakBeforeH1": false,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": false,
+    "includeMetadata": false,
+    "classificationText": "",
+    "classificationColor": "#c0392b",
+    "watermarkText": "",
+    "watermarkColor": "#000000",
+    "watermarkOpacity": 0.08,
+    "watermarkFontSize": "80pt",
+    "watermarkRotation": -45
+   },
+   "reset": [
+    "name",
+    "margins",
+    "coverInfoFields",
+    "customFonts"
+   ]
+  },
+  {
+   "theme": {
+    "id": "custom-<time>",
+    "name": "New theme",
+    "primaryColor": "#333333",
+    "accentColor": "#666666",
+    "logoPath": "",
+    "showCover": true,
+    "showToc": false,
+    "tocTitle": "Table of Contents",
+    "subtitle": "",
+    "coverInfoFields": [],
+    "showHeaderLogo": false,
+    "headerLogoHeight": "12mm",
+    "headerText": "",
+    "showPagination": true,
+    "paginationFormat": "{page} / {pages}",
+    "footerText": "",
+    "urlDisplay": "off",
+    "numberHeadings": false,
+    "showLegal": false,
+    "legalTitle": "",
+    "legalText": "",
+    "bodyFont": "'Inter', sans-serif",
+    "codeFont": "'JetBrains Mono', monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [],
+    "pageSize": "A4",
+    "orientation": "portrait",
+    "margins": {
+     "top": "25mm",
+     "right": "20mm",
+     "bottom": "25mm",
+     "left": "20mm"
+    },
+    "pageBreakBeforeH1": false,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": false,
+    "includeMetadata": false,
+    "classificationText": "",
+    "classificationColor": "#c0392b",
+    "watermarkText": "",
+    "watermarkColor": "#000000",
+    "watermarkOpacity": 0.08,
+    "watermarkFontSize": "80pt",
+    "watermarkRotation": -45
+   },
+   "reset": [
+    "(not an object)"
+   ]
+  }
+ ],
+ "docs": [
+  {
+   "config": {
+    "overrides": {
+     "primaryColor": "#123456",
+     "margins": {
+      "top": "10mm"
+     },
+     "showToc": false,
+     "watermarkText": "",
+     "subtitle": "Spécifique"
+    },
+    "ignoredKeys": [],
+    "theme": "Loud",
+    "coverInfo": [
+     "author",
+     "date"
+    ],
+    "order": 3
+   },
+   "effective": {
+    "id": "loud",
+    "name": "Loud",
+    "primaryColor": "#123456",
+    "accentColor": "rgb(196, 92, 38)",
+    "logoPath": "assets/logo.png",
+    "showCover": true,
+    "showToc": false,
+    "tocTitle": "Sommaire",
+    "subtitle": "Spécifique",
+    "coverInfoFields": [
+     "author",
+     "date"
+    ],
+    "showHeaderLogo": true,
+    "headerLogoHeight": "8mm",
+    "headerText": "{title} · {fm.client}",
+    "showPagination": true,
+    "paginationFormat": "Page {page} sur {pages}",
+    "footerText": "Réf. {fm.ref}",
+    "urlDisplay": "footnote",
+    "numberHeadings": true,
+    "showLegal": true,
+    "legalTitle": "Mentions",
+    "legalText": "Ligne 1\nLigne 2",
+    "bodyFont": "'Marianne', Georgia, serif",
+    "codeFont": "Menlo, monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Regular.woff2",
+      "weight": "400",
+      "style": "normal"
+     },
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Var.woff2",
+      "weight": "100 900",
+      "style": "italic"
+     }
+    ],
+    "pageSize": "Letter",
+    "orientation": "landscape",
+    "margins": {
+     "top": "10mm",
+     "right": "15mm",
+     "bottom": "1in",
+     "left": "30mm"
+    },
+    "pageBreakBeforeH1": true,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": true,
+    "includeMetadata": true,
+    "classificationText": "DIFFUSION RESTREINTE",
+    "classificationColor": "#8e44ad",
+    "watermarkText": "",
+    "watermarkColor": "#1f3a93",
+    "watermarkOpacity": 0.12,
+    "watermarkFontSize": "60pt",
+    "watermarkRotation": -30
+   },
+   "diff": {
+    "primaryColor": "#123456",
+    "showToc": false,
+    "subtitle": "Spécifique",
+    "margins": {
+     "top": "10mm"
+    },
+    "watermarkText": ""
+   },
+   "block": {
+    "theme": "loud",
+    "primaryColor": "#123456",
+    "margins": {
+     "top": "10mm"
+    },
+    "coverInfo": [
+     "author",
+     "date"
+    ],
+    "order": "3",
+    "showToc": false,
+    "watermarkText": "",
+    "subtitle": "Spécifique"
+   }
+  },
+  {
+   "config": {
+    "overrides": {
+     "primaryColor": "nope",
+     "pageSize": "A3",
+     "bodyFont": "Inter",
+     "logoPath": "../../etc/passwd"
+    },
+    "ignoredKeys": [
+     "id",
+     "name",
+     "builtin",
+     "unknown",
+     "coverInfo",
+     "order"
+    ]
+   },
+   "effective": {
+    "id": "loud",
+    "name": "Loud",
+    "primaryColor": "nope",
+    "accentColor": "rgb(196, 92, 38)",
+    "logoPath": "../../etc/passwd",
+    "showCover": true,
+    "showToc": true,
+    "tocTitle": "Sommaire",
+    "subtitle": "Sous-titre",
+    "coverInfoFields": [
+     "author",
+     "date"
+    ],
+    "showHeaderLogo": true,
+    "headerLogoHeight": "8mm",
+    "headerText": "{title} · {fm.client}",
+    "showPagination": true,
+    "paginationFormat": "Page {page} sur {pages}",
+    "footerText": "Réf. {fm.ref}",
+    "urlDisplay": "footnote",
+    "numberHeadings": true,
+    "showLegal": true,
+    "legalTitle": "Mentions",
+    "legalText": "Ligne 1\nLigne 2",
+    "bodyFont": "Inter",
+    "codeFont": "Menlo, monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Regular.woff2",
+      "weight": "400",
+      "style": "normal"
+     },
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Var.woff2",
+      "weight": "100 900",
+      "style": "italic"
+     }
+    ],
+    "pageSize": "A3",
+    "orientation": "landscape",
+    "margins": {
+     "top": "25mm",
+     "right": "15mm",
+     "bottom": "1in",
+     "left": "30mm"
+    },
+    "pageBreakBeforeH1": true,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": true,
+    "includeMetadata": true,
+    "classificationText": "DIFFUSION RESTREINTE",
+    "classificationColor": "#8e44ad",
+    "watermarkText": "BROUILLON",
+    "watermarkColor": "#1f3a93",
+    "watermarkOpacity": 0.12,
+    "watermarkFontSize": "60pt",
+    "watermarkRotation": -30
+   },
+   "diff": {
+    "primaryColor": "nope",
+    "logoPath": "../../etc/passwd",
+    "bodyFont": "Inter",
+    "pageSize": "A3"
+   },
+   "block": {
+    "id": "hack",
+    "name": "x",
+    "builtin": true,
+    "primaryColor": "nope",
+    "unknown": 1,
+    "order": "abc",
+    "pageSize": "A3",
+    "bodyFont": "Inter",
+    "logoPath": "../../etc/passwd",
+    "theme": "loud"
+   }
+  },
+  {
+   "config": {
+    "overrides": {
+     "showCover": true,
+     "watermarkOpacity": 1,
+     "margins": {
+      "left": "2cm"
+     }
+    },
+    "ignoredKeys": [],
+    "coverInfo": []
+   },
+   "effective": {
+    "id": "loud",
+    "name": "Loud",
+    "primaryColor": "#0b6e4f",
+    "accentColor": "rgb(196, 92, 38)",
+    "logoPath": "assets/logo.png",
+    "showCover": true,
+    "showToc": true,
+    "tocTitle": "Sommaire",
+    "subtitle": "Sous-titre",
+    "coverInfoFields": [
+     "author",
+     "date"
+    ],
+    "showHeaderLogo": true,
+    "headerLogoHeight": "8mm",
+    "headerText": "{title} · {fm.client}",
+    "showPagination": true,
+    "paginationFormat": "Page {page} sur {pages}",
+    "footerText": "Réf. {fm.ref}",
+    "urlDisplay": "footnote",
+    "numberHeadings": true,
+    "showLegal": true,
+    "legalTitle": "Mentions",
+    "legalText": "Ligne 1\nLigne 2",
+    "bodyFont": "'Marianne', Georgia, serif",
+    "codeFont": "Menlo, monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Regular.woff2",
+      "weight": "400",
+      "style": "normal"
+     },
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Var.woff2",
+      "weight": "100 900",
+      "style": "italic"
+     }
+    ],
+    "pageSize": "Letter",
+    "orientation": "landscape",
+    "margins": {
+     "top": "25mm",
+     "right": "15mm",
+     "bottom": "1in",
+     "left": "2cm"
+    },
+    "pageBreakBeforeH1": true,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": true,
+    "includeMetadata": true,
+    "classificationText": "DIFFUSION RESTREINTE",
+    "classificationColor": "#8e44ad",
+    "watermarkText": "BROUILLON",
+    "watermarkColor": "#1f3a93",
+    "watermarkOpacity": 1,
+    "watermarkFontSize": "60pt",
+    "watermarkRotation": -30
+   },
+   "diff": {
+    "margins": {
+     "left": "2cm"
+    },
+    "watermarkOpacity": 1
+   },
+   "block": {
+    "watermarkOpacity": 1,
+    "margins": {
+     "left": "2cm"
+    },
+    "theme": "loud"
+   }
+  },
+  {
+   "config": {
+    "overrides": {},
+    "ignoredKeys": []
+   },
+   "effective": {
+    "id": "loud",
+    "name": "Loud",
+    "primaryColor": "#0b6e4f",
+    "accentColor": "rgb(196, 92, 38)",
+    "logoPath": "assets/logo.png",
+    "showCover": true,
+    "showToc": true,
+    "tocTitle": "Sommaire",
+    "subtitle": "Sous-titre",
+    "coverInfoFields": [
+     "author",
+     "date"
+    ],
+    "showHeaderLogo": true,
+    "headerLogoHeight": "8mm",
+    "headerText": "{title} · {fm.client}",
+    "showPagination": true,
+    "paginationFormat": "Page {page} sur {pages}",
+    "footerText": "Réf. {fm.ref}",
+    "urlDisplay": "footnote",
+    "numberHeadings": true,
+    "showLegal": true,
+    "legalTitle": "Mentions",
+    "legalText": "Ligne 1\nLigne 2",
+    "bodyFont": "'Marianne', Georgia, serif",
+    "codeFont": "Menlo, monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Regular.woff2",
+      "weight": "400",
+      "style": "normal"
+     },
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Var.woff2",
+      "weight": "100 900",
+      "style": "italic"
+     }
+    ],
+    "pageSize": "Letter",
+    "orientation": "landscape",
+    "margins": {
+     "top": "25mm",
+     "right": "15mm",
+     "bottom": "1in",
+     "left": "30mm"
+    },
+    "pageBreakBeforeH1": true,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": true,
+    "includeMetadata": true,
+    "classificationText": "DIFFUSION RESTREINTE",
+    "classificationColor": "#8e44ad",
+    "watermarkText": "BROUILLON",
+    "watermarkColor": "#1f3a93",
+    "watermarkOpacity": 0.12,
+    "watermarkFontSize": "60pt",
+    "watermarkRotation": -30
+   },
+   "diff": {},
+   "block": {
+    "theme": "loud"
+   }
+  },
+  {
+   "config": {
+    "overrides": {},
+    "ignoredKeys": [
+     "rhino-pdf"
+    ]
+   },
+   "effective": {
+    "id": "loud",
+    "name": "Loud",
+    "primaryColor": "#0b6e4f",
+    "accentColor": "rgb(196, 92, 38)",
+    "logoPath": "assets/logo.png",
+    "showCover": true,
+    "showToc": true,
+    "tocTitle": "Sommaire",
+    "subtitle": "Sous-titre",
+    "coverInfoFields": [
+     "author",
+     "date"
+    ],
+    "showHeaderLogo": true,
+    "headerLogoHeight": "8mm",
+    "headerText": "{title} · {fm.client}",
+    "showPagination": true,
+    "paginationFormat": "Page {page} sur {pages}",
+    "footerText": "Réf. {fm.ref}",
+    "urlDisplay": "footnote",
+    "numberHeadings": true,
+    "showLegal": true,
+    "legalTitle": "Mentions",
+    "legalText": "Ligne 1\nLigne 2",
+    "bodyFont": "'Marianne', Georgia, serif",
+    "codeFont": "Menlo, monospace",
+    "bodyFontSize": "10pt",
+    "customFonts": [
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Regular.woff2",
+      "weight": "400",
+      "style": "normal"
+     },
+     {
+      "family": "Marianne",
+      "path": "fonts/Marianne-Var.woff2",
+      "weight": "100 900",
+      "style": "italic"
+     }
+    ],
+    "pageSize": "Letter",
+    "orientation": "landscape",
+    "margins": {
+     "top": "25mm",
+     "right": "15mm",
+     "bottom": "1in",
+     "left": "30mm"
+    },
+    "pageBreakBeforeH1": true,
+    "pageBreakBeforeH2": false,
+    "pageBreakBeforeH3": true,
+    "includeMetadata": true,
+    "classificationText": "DIFFUSION RESTREINTE",
+    "classificationColor": "#8e44ad",
+    "watermarkText": "BROUILLON",
+    "watermarkColor": "#1f3a93",
+    "watermarkOpacity": 0.12,
+    "watermarkFontSize": "60pt",
+    "watermarkRotation": -30
+   },
+   "diff": {},
+   "block": {
+    "theme": "loud"
+   }
+  }
+ ]
+}

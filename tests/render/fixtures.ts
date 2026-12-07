@@ -69,3 +69,77 @@ write("csp", buildHtml(`
 <p><img id="handler" src="nope.png" onerror="window.__pwn2='handler'"></p>
 <script>window.__pwn='body script'</script>
 <p>END-MARKER</p>`, "T", { ...createBlankTheme(), showCover: false }, NO_ASSETS, vars));
+
+// Specimens for the phase 1 refactor ("same render"): every component the
+// stylesheet styles, in markup shaped like Obsidian's, under themes that turn
+// on everything and move every value off its default. Text baselines miss
+// colours, borders and backgrounds; `npm run test:render -- --against <ref>`
+// compares these pages pixel by pixel with a reference commit.
+const logo = "data:image/svg+xml;base64," + Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#0b6e4f"/><circle cx="20" cy="20" r="12" fill="#f2c14e"/></svg>').toString("base64");
+const icon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle></svg>';
+const callout2 = (type: string, title: string, inner: string, extra = "") =>
+  `<div data-callout-metadata="" data-callout-fold="" data-callout="${type}" class="callout"${extra}><div class="callout-title" dir="auto"><div class="callout-icon">${icon}</div><div class="callout-title-inner">${title}</div></div><div class="callout-content"><p dir="auto">${inner}</p></div></div>`;
+const CALLOUT_TYPES = ["note", "abstract", "tldr", "info", "todo", "tip", "important", "success", "done", "question", "faq", "warning", "attention", "failure", "missing", "danger", "error", "bug", "example", "quote", "cite"];
+const mermaidSvg = `<div class="mermaid"><svg xmlns="http://www.w3.org/2000/svg" width="300" height="120" viewBox="0 0 300 120"><rect x="5" y="40" width="110" height="40" fill="#ececff" stroke="#9370db"/><foreignObject x="5" y="48" width="110" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; text-align: center; width: 110px;"><span class="nodeLabel"><p>Collecte <em>OSINT</em></p></span></div></foreignObject><path d="M115 60 L185 60" stroke="#333"/><rect x="185" y="40" width="110" height="40" fill="#ececff" stroke="#9370db"/><foreignObject x="185" y="48" width="110" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; text-align: center; width: 110px;"><span class="nodeLabel"><p>Analyse</p></span></div></foreignObject></svg></div>`;
+const specimen = (n: string) => `
+<h1 data-heading="Specimen ${n}" dir="auto">Specimen ${n}</h1>
+<p dir="auto">Un paragraphe avec du <strong>gras</strong>, de l'<em>italique</em>, du <mark>surligné</mark>, du <del>barré</del>, du <code>code en ligne</code>, un <a data-href="Autre note" href="Autre note" class="internal-link" target="_blank" rel="noopener nofollow">lien interne</a>, un <a rel="noopener nofollow" class="external-link" href="https://example.org/rapport/${n}" target="_blank">lien externe</a>, une URL nue <a rel="noopener nofollow" class="external-link" href="https://example.com/x" target="_blank">https://example.com/x</a> et un tag <a href="#osint" class="tag" target="_blank" rel="noopener nofollow">#osint</a>.<sup data-footnote-id="fnref-1-${n}" class="footnote-ref" id="fnref-1-${n}"><a href="#fn-1-${n}" class="footnote-link">[1]</a></sup></p>
+${para}
+<h2 data-heading="Listes" dir="auto">Listes</h2>
+<ul><li dir="auto">Premier point<ul><li dir="auto">Sous-point A</li><li dir="auto">Sous-point B</li></ul></li><li dir="auto">Deuxième point</li></ul>
+<ol><li dir="auto">Étape un</li><li dir="auto">Étape deux<ol><li dir="auto">Détail</li></ol></li><li dir="auto">Étape trois</li></ol>
+<ul class="contains-task-list"><li data-task="" class="task-list-item" dir="auto"><input type="checkbox" class="task-list-item-checkbox">À faire</li><li data-task="x" class="task-list-item is-checked" dir="auto"><input type="checkbox" class="task-list-item-checkbox" checked="">Fait</li></ul>
+<h3 data-heading="Citation" dir="auto">Citation</h3>
+<blockquote dir="auto"><p dir="auto">Une citation avec un passage <strong>important</strong> et assez de texte pour tenir sur deux lignes dans la colonne de texte.</p></blockquote>
+<h2 data-heading="Tableau et code" dir="auto">Tableau et code</h2>
+<table><thead><tr><th dir="auto">Indicateur</th><th dir="auto" style="text-align: center;">Valeur</th><th dir="auto" style="text-align: right;">Source</th></tr></thead><tbody>${Array.from({ length: 6 }, (_, i) => `<tr><td dir="auto">Ligne ${i + 1}</td><td dir="auto" style="text-align: center;">${(i + 1) * 17}</td><td dir="auto" style="text-align: right;">[S${i + 1}]</td></tr>`).join("")}</tbody></table>
+<pre class="language-python"><code class="language-python is-loaded"><span class="token keyword">def</span> <span class="token function">collect</span><span class="token punctuation">(</span>target<span class="token punctuation">)</span><span class="token punctuation">:</span>
+    <span class="token keyword">return</span> <span class="token string">"ok"</span>  <span class="token comment"># commentaire</span></code><button class="copy-code-button">Copy</button></pre>
+<hr>
+<h3 data-heading="Image et diagramme" dir="auto">Image et diagramme</h3>
+<p dir="auto"><img alt="logo" src="${logo}" width="120"></p>
+${mermaidSvg}
+<div class="rhino-pagebreak"></div>
+<h2 data-heading="Callouts" dir="auto">Callouts</h2>
+${CALLOUT_TYPES.map((t) => callout2(t, t[0].toUpperCase() + t.slice(1), `Contenu du callout ${t}.`)).join("\n")}
+${callout2("custom", "Couleur personnalisée", "Callout coloré par style.", ' style="--callout-color: 120, 40, 200;"')}
+${callout2("custom", "Couleur hex", "Callout coloré en hex.", ' style="--callout-color: #7828c8;"')}
+<div data-callout-metadata="" data-callout-fold="-" data-callout="note" class="callout is-collapsible"><div class="callout-title" dir="auto"><div class="callout-icon">${icon}</div><div class="callout-title-inner">Imbriqué</div><div class="callout-fold">${icon}</div></div><div class="callout-content">${callout2("warning", "Intérieur", "Callout dans un callout.")}</div></div>
+<h4 data-heading="Niveau quatre" dir="auto">Niveau quatre</h4>
+<p dir="auto">Texte sous un titre de niveau quatre.</p>
+<section class="footnotes"><hr><ol><li id="fn-1-${n}" dir="auto"><p dir="auto">Une note de bas de page. <a href="#fnref-1-${n}" class="footnote-backref footnote-link">↩︎</a></p></li></ol></section>`;
+
+const loud: PdfTheme = {
+  ...createBlankTheme(),
+  bodyFont: "Georgia, serif", codeFont: "Menlo, monospace", bodyFontSize: "10pt",
+  primaryColor: "#0b6e4f", accentColor: "#c45c26",
+  showCover: true, showToc: true, numberHeadings: true, tocTitle: "Sommaire",
+  subtitle: "Sous-titre du rapport", coverInfoFields: ["author", "date"],
+  showHeaderLogo: true, headerLogoHeight: "8mm", headerText: "{title} · {fm.client}",
+  showPagination: true, paginationFormat: "Page {page} sur {pages}", footerText: "Réf. {fm.ref}",
+  urlDisplay: "footnote",
+  showLegal: true, legalTitle: "Mentions", legalText: "Document de test.\nDeuxième ligne.",
+  classificationText: "DIFFUSION RESTREINTE", classificationColor: "#8e44ad",
+  watermarkText: "BROUILLON", watermarkColor: "#1f3a93", watermarkOpacity: 0.12, watermarkFontSize: "60pt", watermarkRotation: -30,
+  pageBreakBeforeH2: true,
+};
+const loudVars = makeDocVars("Rapport spécimen", "specimen", { client: "ACME", ref: "R-42", author: "Analyste", date: "2026-12-07" });
+const loudAssets = { logoDataUri: logo, fontFaceCss: "" };
+write("s1", buildHtml(specimen("s1"), "Rapport spécimen", loud, loudAssets, loudVars,
+  [{ label: "Author", value: "Analyste" }, { label: "Date", value: "2026-12-07" }]));
+
+// s2: the other branches. Landscape Letter, uneven margins, no cover, inline URLs,
+// unnumbered, break before H3 only, header logo off.
+write("s2", buildHtml(specimen("s2"), "Spécimen paysage", {
+  ...loud, pageSize: "Letter", orientation: "landscape", margins: { top: "25mm", right: "15mm", bottom: "18mm", left: "30mm" },
+  showCover: false, numberHeadings: false, urlDisplay: "inline", showHeaderLogo: false,
+  pageBreakBeforeH2: false, pageBreakBeforeH3: true, classificationText: "", watermarkText: "",
+  primaryColor: "#7a1f3d", accentColor: "#2e86ab", paginationFormat: "{page}",
+}, loudAssets, loudVars));
+
+// s3: a merge with per-note page breaks (scoped rules) under the loud theme.
+write("s3", buildMergedHtml(
+  [{ title: "Note A", bodyHtml: specimen("s3a"), pageBreaks: { h1: false, h2: true, h3: false } },
+    { title: "Note B", bodyHtml: `<h2>Suite</h2>${para}<h3>Fin</h3>${para}` }],
+  "Dossier spécimen", { ...loud, urlDisplay: "inline" }, loudAssets, loudVars));

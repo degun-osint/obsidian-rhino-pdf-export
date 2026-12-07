@@ -1,7 +1,11 @@
-// npm test: bundle tests/unit.test.ts and run it. No browser needed.
+// npm test: bundle the Node test files and run them. No browser needed.
 import { spawnSync } from "child_process";
 import { bundle } from "./bundle.mjs";
 
-const file = await bundle("unit.test.ts");
-const { status } = spawnSync(process.execPath, [file], { stdio: "inherit" });
-process.exit(status ?? 1);
+let status = 0;
+for (const entry of ["unit.test.ts", "compat.test.ts"]) {
+  const file = await bundle(entry);
+  const r = spawnSync(process.execPath, [file], { stdio: "inherit" });
+  if (r.status !== 0) status = r.status ?? 1;
+}
+process.exit(status);

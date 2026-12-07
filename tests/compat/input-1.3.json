@@ -1,0 +1,41 @@
+{
+  "themes": [
+    {
+      "id": "loud", "name": "Loud",
+      "primaryColor": "#0b6e4f", "accentColor": "rgb(196, 92, 38)", "logoPath": "assets/logo.png",
+      "showCover": true, "showToc": true, "tocTitle": "Sommaire", "subtitle": "Sous-titre", "coverInfoFields": ["author", "date"],
+      "showHeaderLogo": true, "headerLogoHeight": "8mm", "headerText": "{title} · {fm.client}",
+      "showPagination": true, "paginationFormat": "Page {page} sur {pages}", "footerText": "Réf. {fm.ref}",
+      "urlDisplay": "footnote", "numberHeadings": true,
+      "showLegal": true, "legalTitle": "Mentions", "legalText": "Ligne 1\nLigne 2",
+      "bodyFont": "'Marianne', Georgia, serif", "codeFont": "Menlo, monospace", "bodyFontSize": "10pt",
+      "customFonts": [{ "family": "Marianne", "path": "fonts/Marianne-Regular.woff2", "weight": "400", "style": "normal" },
+                      { "family": "Marianne", "path": "fonts/Marianne-Var.woff2", "weight": "100 900", "style": "italic" }],
+      "pageSize": "Letter", "orientation": "landscape", "margins": { "top": "25mm", "right": "15mm", "bottom": "1in", "left": "30mm" },
+      "pageBreakBeforeH1": true, "pageBreakBeforeH2": false, "pageBreakBeforeH3": true, "includeMetadata": true,
+      "classificationText": "DIFFUSION RESTREINTE", "classificationColor": "#8e44ad",
+      "watermarkText": "BROUILLON", "watermarkColor": "#1f3a93", "watermarkOpacity": 0.12, "watermarkFontSize": "60pt", "watermarkRotation": -30
+    },
+    {
+      "id": "broken", "name": "Broken", "builtin": "yes", "foo": 1,
+      "primaryColor": "red}</style><script>x</script>", "accentColor": "", "bodyFontSize": 12,
+      "margins": { "top": "bogus", "left": "12mm" }, "watermarkOpacity": "0.5", "watermarkRotation": 999,
+      "urlDisplay": "sideways", "showToc": "true", "numberHeadings": 1, "bodyFont": "x; } body { color: red",
+      "coverInfoFields": ["author", 3, null], "tocTitle": 42,
+      "customFonts": [{ "family": "Ok", "path": "f/ok.ttf", "weight": "700", "style": "normal" },
+                      { "family": "Bad}", "path": "f/bad.ttf", "weight": "bold", "style": "oblique" }]
+    },
+    { "id": "old", "name": "Thème 1.0", "primaryColor": "#336699" },
+    { "name": "  ", "margins": "10mm", "customFonts": "none", "coverInfoFields": "author" },
+    "garbage"
+  ],
+  "docs": [
+    { "theme": "Loud", "primaryColor": "#123456", "margins": { "top": "10mm" }, "coverInfo": "author, date", "order": "3",
+      "showToc": false, "watermarkText": "", "subtitle": "Spécifique" },
+    { "id": "hack", "name": "x", "builtin": true, "primaryColor": "nope", "unknown": 1, "coverInfo": 5, "order": "abc",
+      "pageSize": "A3", "bodyFont": "Inter", "logoPath": "../../etc/passwd" },
+    { "coverInfo": [], "showCover": "yes", "watermarkOpacity": 2, "margins": { "left": "2cm", "right": "oops" } },
+    null,
+    "rhino"
+  ]
+}

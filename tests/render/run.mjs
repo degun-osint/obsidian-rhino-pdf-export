@@ -4,6 +4,8 @@
 //   npm run test:render                 # all fixtures
 //   npm run test:render -- d e0         # some of them
 //   npm run test:render -- --update     # rewrite baseline.json after an intended change
+//   npm run test:render -- --against 9ebaf94   # also compare every page, pixel by pixel,
+//                                              # with the same fixtures built from that src/
 //
 // Two kinds of checks:
 // - assertions written from the bugs fixed in 1.3.4 (content kept, page counts,
@@ -11,17 +13,39 @@
 // - baseline.json: the body text of every page. Any change in layout shows up
 //   here; review it, then --update if it is intended.
 //
+// --against <ref> renders each fixture twice in the same Chrome, once with the
+// current src/ and once with the src/ of <ref> (any git revision), and compares
+// the pages pixel by pixel (pdftoppm at 60 dpi). It is the check for "same
+// render": colours, borders and backgrounds are invisible to the baseline. Both
+// sides run on the same machine and the same Chrome, so the result does not
+// depend on either. Differing pages land in tests/out/render/diff/ as
+// reference | current | difference. The generated HTML is compared too, nonce
+// aside, and reported without failing (paged.js moving out of the HTML is
+// expected to change it); --same-html makes it a failure. The reference needs
+// scripts/defines.mjs, so 9ebaf94 or later: tag 1.3.4 predates it, and 9ebaf94
+// has the same src/.
+//
 // macOS only for the page counts and the baseline (Georgia, Menlo). Needs
 // Chrome (or CHROME_PATH), Node 22+, and pdftotext (poppler) for page totals.
 // PDFs land in tests/out/render/ for a look.
 import { spawnSync } from "child_process";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { pathToFileURL } from "url";
 import { bundle, outDir, testsDir } from "../bundle.mjs";
 import { withChrome } from "./chrome.mjs";
+import { diffPage, hasPdftoppm, rasterize, writeDiffPng } from "./pixels.mjs";
 
 const args = process.argv.slice(2);
 const update = args.includes("--update");
-const only = args.filter((a) => !a.startsWith("--"));
+const sameHtml = args.includes("--same-html");
+let against = null;
+const only = [];
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (a === "--against") against = args[++i];
+  else if (a.startsWith("--against=")) against = a.slice("--against=".length);
+  else if (!a.startsWith("--")) only.push(a);
+}
 const baselineFile = `${testsDir}render/baseline.json`;
 const dir = `${outDir}render`;
 
@@ -34,6 +58,43 @@ if (typeof WebSocket === "undefined") {
 const fixturesBundle = await bundle("render/fixtures.ts");
 const built = spawnSync(process.execPath, [fixturesBundle], { stdio: "inherit" });
 if (built.status !== 0) process.exit(1);
+
+// --against: the same fixtures, built from the reference commit's src/.
+let refDir = null;
+if (against) {
+  if (!hasPdftoppm()) {
+    console.error("--against needs pdftoppm (poppler).");
+    process.exit(1);
+  }
+  const rev = spawnSync("git", ["rev-parse", "--verify", "--short", `${against}^{commit}`], { encoding: "utf8" });
+  if (rev.status !== 0) {
+    console.error(`--against: unknown revision ${against}`);
+    process.exit(1);
+  }
+  const sha = rev.stdout.trim();
+  const root = `${outDir}ref-${sha}/`;
+  const tree = `${root}tree/`;
+  if (!existsSync(`${tree}scripts/defines.mjs`)) {
+    rmSync(root, { recursive: true, force: true });
+    mkdirSync(tree, { recursive: true });
+    const archive = spawnSync("git", ["archive", sha, "src", "scripts"], { maxBuffer: 1 << 28 });
+    if (archive.status !== 0) {
+      console.error(`--against: git archive failed (${sha} needs src/ and scripts/defines.mjs)\n${archive.stderr}`);
+      process.exit(1);
+    }
+    spawnSync("tar", ["-x", "-C", tree], { input: archive.stdout });
+  }
+  const { bundleDefines } = await import(pathToFileURL(`${tree}scripts/defines.mjs`).href);
+  const refBundle = await bundle("render/fixtures.ts", { outdir: root, srcRoot: `${tree}src`, defines: bundleDefines("test") });
+  const refBuilt = spawnSync(process.execPath, [refBundle], { stdio: "inherit" });
+  if (refBuilt.status !== 0) {
+    console.error(`--against: the fixtures do not build against ${sha}'s src/`);
+    process.exit(1);
+  }
+  refDir = `${root}render`;
+  rmSync(`${dir}/diff`, { recursive: true, force: true });
+  console.log(`Comparing against ${against} (${sha})\n`);
+}
 
 const hasPdftotext = spawnSync("pdftotext", ["-v"]).error === undefined;
 
@@ -110,7 +171,43 @@ const SPECS = {
       check(`f: page ${i + 1} starts with ${n}`, (r.pages[i]?.text ?? "").startsWith(n), r.pages[i]?.text.slice(0, 40)));
   },
   csp: (r) => check("csp: END-MARKER", all(r.pages).includes("END-MARKER")),
+  s1: (r) => specimenComplete("s1", r),
+  s2: (r) => specimenComplete("s2", r),
+  s3: (r) => specimenComplete("s3", r),
 };
+
+/** Every component of the specimen reached the PDF. */
+function specimenComplete(name, r) {
+  const t = all(r.pages);
+  const types = ["note", "abstract", "tldr", "info", "todo", "tip", "important", "success", "done", "question", "faq", "warning", "attention", "failure", "missing", "danger", "error", "bug", "example", "quote", "cite"];
+  const missing = types.filter((x) => !t.includes(`Contenu du callout ${x}.`));
+  check(`${name}: all ${types.length} callout types`, missing.length === 0, missing.join(","));
+  for (const m of ["Ligne 6", "commentaire", "Callout dans un callout.", "Texte sous un titre de niveau quatre.", "Une note de bas de page."]) check(`${name}: ${m}`, t.includes(m));
+}
+
+/** Pixel comparison of `name` with its reference build (--against). */
+async function compareWithRef(browser, name) {
+  const refHtml = `${refDir}/${name}.html`;
+  const strip = (f) => readFileSync(f, "utf8").replace(/nonce-[A-Za-z0-9+/=_-]+|nonce="[^"]*"/g, "nonce");
+  const htmlSame = strip(refHtml) === strip(`${dir}/${name}.html`);
+  if (sameHtml) check(`${name}: HTML identical to ref`, htmlSame);
+  else if (!htmlSame) console.log(`INFO  ${name}: HTML differs from ref`);
+
+  const ref = await browser.render(refHtml, { timeoutMs: STALLS[name] });
+  if (!ref.pdf) return check(`${name}: ref rendered`, false);
+  writeFileSync(`${refDir}/${name}.pdf`, ref.pdf);
+  const a = rasterize(`${refDir}/${name}.pdf`);
+  const b = rasterize(`${dir}/${name}.pdf`);
+  const bad = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = diffPage(a[i], b[i]);
+    if (!d) continue;
+    bad.push(d.size ? `p${i + 1} size/missing` : `p${i + 1} ${d.count}px in [${d.box.join(",")}]`);
+    mkdirSync(`${dir}/diff`, { recursive: true });
+    writeDiffPng(`${dir}/diff/${name}-p${i + 1}.png`, a[i], b[i]);
+  }
+  check(`${name}: pixels identical to ref (${a.length} -> ${b.length} pages)`, bad.length === 0, bad.join("; "));
+}
 
 /** C3: every page past the cover reads "k / N" in its footer, N the real total. */
 function footerTotals(name, r) {
@@ -135,7 +232,7 @@ function footerTotals(name, r) {
  */
 const STALLS = { x3: 8000 };
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -159,6 +256,7 @@ await withChrome(async (browser) => {
       continue;
     }
     const failuresBefore = failures;
+    if (refDir && r.pdf) await compareWithRef(browser, name);
 
     // Common checks: the render finishes cleanly, nothing is lost or blank,
     // and nothing from the document runs.
