@@ -4,6 +4,68 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.4] - 2026-12-07
+
+Fixes only. Every item below was reproduced, then checked after the fix, in
+Obsidian.
+
+### Fixed
+- **Long callouts were dropped.** A callout taller than a page vanished from
+  the PDF, title included, without a warning. Callouts now flow across pages.
+- **Heading numbering was wrong past page 1** (`1.`, `0.1`, `1.`, `0.1`), and
+  with numbering on, the footer read "2 / 0". Numbers are now written into the
+  document itself: body, table of contents and page total stay correct.
+- **Merged export put several notes on one page.** Each note starts a new page
+  again.
+- **PDF bookmarks were garbled** for typographic apostrophes, `€`, dashes and
+  any non-Latin script, and a title with an unbalanced `)` produced a broken
+  bookmark. Titles are now stored as Unicode.
+- **A multi-line watermark hung the export** for 150 seconds.
+- **A table of contents without a cover left page 1 blank.**
+- **Long tables and code blocks** were pushed whole to the next page, leaving
+  their heading alone on a near-empty one. They now split across pages; table
+  rows stay whole. (The table header is not repeated yet.)
+- `{title}` and the other header/footer variables now insert values literally:
+  a title containing `$&` or `$'` came out mangled.
+- Images whose file name contains `#` now load, and a raw `%` in an image path
+  no longer fails the export.
+- The document title could be taken from a `# comment` in the frontmatter or
+  in a code block. It now comes from Obsidian's own heading index.
+- Recursive batch export mirrors the folder tree: two notes with the same name
+  in different folders no longer overwrite each other.
+- Deleting every custom theme no longer brings old ones back from a past
+  migration at the next start. An unreadable themes file is copied aside
+  (`rhino-pdf-themes.json.broken`) before anything overwrites it.
+- Layout errors and notes left out of a merged export are now reported instead
+  of only logged to the console. Notices are in English throughout.
+
+### Security
+- Hardening of theme handling and of the export page. Theme values are
+  validated wherever they come from (themes file, JSON import, settings, note
+  frontmatter); an invalid value falls back to its default and an imported
+  theme reports which ones were reset. Updating is recommended.
+
+### Changed
+- **Document title:** a `title` key in the frontmatter now takes precedence
+  over the first H1, then the file name.
+- **Font stacks** (body and code font) must be plain family lists such as
+  `'Inter', sans-serif`. Anything else falls back to the default, and the
+  settings field is flagged as invalid.
+- Heading numbers now also appear in PDF bookmarks, and numbering works
+  without a table of contents. In a merged export, notes are numbered `1.`,
+  `2.` and their headings `1.1`, `1.1.1`.
+- README: exporting fetches nothing on its own; the only network requests are
+  web images the note links to, which Obsidian already loads to display it.
+
+## [1.3.3] - 2026-09-15
+
+### Fixed
+- Mermaid diagrams are rendered in exports instead of appearing as raw source.
+- A diagram taller than a page no longer truncates everything after it: it is
+  scaled down to fit.
+- Diagram labels keep the font they were measured with and stay inside their
+  shapes.
+
 ## [1.3.2] - 2026-07-10
 
 ### Changed
@@ -176,6 +238,11 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[1.3.4]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.4
+[1.3.3]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.3
+[1.3.2]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.2
+[1.3.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.1
+[1.3.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.0
 [1.2.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.2.0
 [1.1.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.1.1
 [1.1.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.1.0
