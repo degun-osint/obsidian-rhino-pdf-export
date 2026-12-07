@@ -9,7 +9,8 @@
  * theme editor (settings.ts) and the "This document" section (doc-config-ui.ts).
  *
  * Adding a field: an entry in FIELDS, its place in EDITOR_GROUPS, and the rule
- * that uses it in render.ts. Nothing else.
+ * that uses it in print.css (through its `css.var`). Nothing else, unless the
+ * field changes the markup (render.ts) or the @page rule (buildCss).
  *
  * Key order matters and is that of the stored data: it is the order of the
  * themes file, of an exported theme, and of the YAML written back into a note.
@@ -82,7 +83,27 @@ interface ExportUi {
   desc?: string;
 }
 
+/**
+ * What a change of the field does to a rendered document:
+ * - paint: only a CSS custom property changes; no repagination needed.
+ * - layout: the same HTML, but it has to be paginated again.
+ * - structure: the HTML itself changes.
+ * - export: nothing on the page (PDF properties).
+ */
+export type Effect = "paint" | "layout" | "structure" | "export";
+
+/**
+ * Custom property carrying the value into the static stylesheet (print.css),
+ * declared on :root by buildCss(). `unit` is appended to a number. Only kinds
+ * whose values are whitelisted can have one (see FieldDef): a free text in the
+ * stylesheet could carry a url() and make the export touch the network.
+ */
+interface CssVar {
+  css?: { var: `--rh-${string}`; unit?: string };
+}
+
 interface Common {
+  effect: Effect;
   /** A note can override it from its `rhino-pdf` block. */
   doc?: boolean;
   ui: EditorUi;
@@ -97,9 +118,10 @@ interface Common {
  */
 export type FieldDef = Common &
   (
-    | { kind: "text" | "color" | "length" | "font"; default: string }
+    | { kind: "text"; default: string }
+    | ({ kind: "color" | "length" | "font"; default: string } & CssVar)
     | { kind: "boolean"; default: boolean }
-    | { kind: "number"; default: number; min: number; max: number }
+    | ({ kind: "number"; default: number; min: number; max: number } & CssVar)
     | { kind: "enum"; default: string; values: readonly string[] }
     | { kind: "margins"; default: Margins }
     | { kind: "keyList"; default: readonly string[] }
@@ -107,32 +129,32 @@ export type FieldDef = Common &
   );
 
 export const FIELDS = {
-  primaryColor: { kind: "color", default: "#333333", doc: true, ui: { label: "Primary color" } },
-  accentColor: { kind: "color", default: "#666666", doc: true, ui: { label: "Accent color" } },
+  primaryColor: { kind: "color", effect: "paint", css: { var: "--rh-primary" }, default: "#333333", doc: true, ui: { label: "Primary color" } },
+  accentColor: { kind: "color", effect: "paint", css: { var: "--rh-accent" }, default: "#666666", doc: true, ui: { label: "Accent color" } },
   logoPath: {
-    kind: "text", default: "", doc: true,
+    kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Logo", desc: "Relative path in vault (e.g. assets/logo.png)", placeholder: "assets/logo.png", trim: true },
   },
 
   showCover: {
-    kind: "boolean", default: true, doc: true,
+    kind: "boolean", effect: "structure", default: true, doc: true,
     ui: { label: "Cover page" },
     exportUi: { label: "Cover page" },
   },
   showToc: {
-    kind: "boolean", default: false, doc: true,
+    kind: "boolean", effect: "structure", default: false, doc: true,
     ui: { label: "Table of contents", desc: "Auto-generated from h2/h3 headings, after the cover page" },
     exportUi: { label: "Table of contents" },
   },
-  tocTitle: { kind: "text", default: "Table of Contents", doc: true, ui: { label: "Table of contents title" } },
+  tocTitle: { kind: "text", effect: "structure", default: "Table of Contents", doc: true, ui: { label: "Table of contents title" } },
   subtitle: {
-    kind: "text", default: "", doc: true,
+    kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Subtitle" },
     exportUi: { label: "Subtitle", desc: "Shown under the title on the cover" },
   },
   // Not overridable: the document-level `coverInfo` key supersedes it.
   coverInfoFields: {
-    kind: "keyList", default: [],
+    kind: "keyList", effect: "structure", default: [],
     ui: {
       label: "Cover info block",
       desc: "Frontmatter keys listed on the cover by default, comma-separated (e.g. author, date)",
@@ -140,27 +162,27 @@ export const FIELDS = {
     },
   },
 
-  showHeaderLogo: { kind: "boolean", default: false, doc: true, ui: { label: "Header logo (page 2+)" } },
-  headerLogoHeight: { kind: "length", default: "12mm", doc: true, ui: { label: "Header logo height" } },
+  showHeaderLogo: { kind: "boolean", effect: "structure", default: false, doc: true, ui: { label: "Header logo (page 2+)" } },
+  headerLogoHeight: { kind: "length", effect: "paint", css: { var: "--rh-header-logo-height" }, default: "12mm", doc: true, ui: { label: "Header logo height" } },
   headerText: {
-    kind: "text", default: "", doc: true,
+    kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Header text", desc: `Variables: ${TEXT_VARIABLES}`, placeholder: "{title}" },
     exportUi: { label: "Header text", desc: `Variables: ${TEXT_VARIABLES}` },
   },
 
-  showPagination: { kind: "boolean", default: true, doc: true, ui: { label: "Pagination" } },
+  showPagination: { kind: "boolean", effect: "structure", default: true, doc: true, ui: { label: "Pagination" } },
   paginationFormat: {
-    kind: "text", default: "{page} / {pages}", doc: true,
+    kind: "text", effect: "structure", default: "{page} / {pages}", doc: true,
     ui: { label: "Pagination format", desc: 'Use {page} and {pages}, e.g. "{page} / {pages}" or "Page {page} of {pages}"' },
   },
   footerText: {
-    kind: "text", default: "", doc: true,
+    kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Footer text", desc: `Variables: ${TEXT_VARIABLES}` },
     exportUi: { label: "Footer text", desc: `Variables: ${TEXT_VARIABLES}` },
   },
 
   urlDisplay: {
-    kind: "enum", default: "off", values: ["off", "inline", "footnote"], doc: true,
+    kind: "enum", effect: "structure", default: "off", values: ["off", "inline", "footnote"], doc: true,
     ui: {
       label: "External links",
       desc: "How to display the address of external links in the PDF",
@@ -169,47 +191,47 @@ export const FIELDS = {
   },
 
   numberHeadings: {
-    kind: "boolean", default: false, doc: true,
+    kind: "boolean", effect: "structure", default: false, doc: true,
     ui: { label: "Number headings", desc: "Automatically number H2/H3 headings (1, 1.1, …), synced with the table of contents" },
   },
 
-  showLegal: { kind: "boolean", default: false, doc: true, ui: { label: "Legal notice" } },
-  legalTitle: { kind: "text", default: "", doc: true, ui: { label: "Legal notice title" } },
-  legalText: { kind: "text", default: "", doc: true, ui: { label: "Legal notice text", textarea: true } },
+  showLegal: { kind: "boolean", effect: "structure", default: false, doc: true, ui: { label: "Legal notice" } },
+  legalTitle: { kind: "text", effect: "structure", default: "", doc: true, ui: { label: "Legal notice title" } },
+  legalText: { kind: "text", effect: "structure", default: "", doc: true, ui: { label: "Legal notice text", textarea: true } },
 
   bodyFont: {
-    kind: "font", default: "'Inter', sans-serif", doc: true,
+    kind: "font", effect: "layout", css: { var: "--rh-font-body" }, default: "'Inter', sans-serif", doc: true,
     ui: { label: "Body font", desc: "CSS font stack, e.g. 'Inter', sans-serif. Inter and JetBrains Mono are bundled." },
   },
-  codeFont: { kind: "font", default: "'JetBrains Mono', monospace", doc: true, ui: { label: "Code font" } },
-  bodyFontSize: { kind: "length", default: "10pt", doc: true, ui: { label: "Font size" } },
+  codeFont: { kind: "font", effect: "layout", css: { var: "--rh-font-code" }, default: "'JetBrains Mono', monospace", doc: true, ui: { label: "Code font" } },
+  bodyFontSize: { kind: "length", effect: "layout", css: { var: "--rh-font-size" }, default: "10pt", doc: true, ui: { label: "Font size" } },
   // Not overridable: a note could point it at any file of the vault.
-  customFonts: { kind: "fonts", default: [], ui: { label: "Embedded fonts" } },
+  customFonts: { kind: "fonts", effect: "layout", default: [], ui: { label: "Embedded fonts" } },
 
   pageSize: {
-    kind: "enum", default: "A4", values: PAGE_SIZES, doc: true,
+    kind: "enum", effect: "layout", default: "A4", values: PAGE_SIZES, doc: true,
     ui: { label: "Page size" },
   },
   orientation: {
-    kind: "enum", default: "portrait", values: ["portrait", "landscape"], doc: true,
+    kind: "enum", effect: "layout", default: "portrait", values: ["portrait", "landscape"], doc: true,
     ui: { label: "Orientation", options: [["portrait", "Portrait"], ["landscape", "Landscape"]] },
   },
   margins: {
-    kind: "margins", default: { top: "25mm", right: "20mm", bottom: "25mm", left: "20mm" }, doc: true,
+    kind: "margins", effect: "layout", default: { top: "25mm", right: "20mm", bottom: "25mm", left: "20mm" }, doc: true,
     ui: { label: "Margins", desc: "Top, right, bottom, left, in CSS length units" },
   },
 
-  pageBreakBeforeH1: { kind: "boolean", default: false, doc: true, ui: { label: "Before heading 1" } },
-  pageBreakBeforeH2: { kind: "boolean", default: false, doc: true, ui: { label: "Before heading 2" } },
-  pageBreakBeforeH3: { kind: "boolean", default: false, doc: true, ui: { label: "Before heading 3" } },
+  pageBreakBeforeH1: { kind: "boolean", effect: "layout", default: false, doc: true, ui: { label: "Before heading 1" } },
+  pageBreakBeforeH2: { kind: "boolean", effect: "layout", default: false, doc: true, ui: { label: "Before heading 2" } },
+  pageBreakBeforeH3: { kind: "boolean", effect: "layout", default: false, doc: true, ui: { label: "Before heading 3" } },
 
   includeMetadata: {
-    kind: "boolean", default: false, doc: true,
+    kind: "boolean", effect: "export", default: false, doc: true,
     ui: { label: "PDF metadata", desc: "Write title/author/subject/keywords into the PDF properties (from frontmatter)" },
   },
 
   classificationText: {
-    kind: "text", default: "", doc: true,
+    kind: "text", effect: "structure", default: "", doc: true,
     ui: {
       label: "Classification text",
       desc: `Centered on every page (incl. cover). Leave empty to disable. Variables: ${TEXT_VARIABLES}.`,
@@ -217,21 +239,21 @@ export const FIELDS = {
     },
     exportUi: { label: "Classification banner", desc: "Centered on every page. Leave empty to disable." },
   },
-  classificationColor: { kind: "color", default: "#c0392b", doc: true, ui: { label: "Classification color" } },
+  classificationColor: { kind: "color", effect: "paint", css: { var: "--rh-classification" }, default: "#c0392b", doc: true, ui: { label: "Classification color" } },
 
   watermarkText: {
-    kind: "text", default: "", doc: true,
+    kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Watermark text", desc: "Leave empty to disable", placeholder: "DRAFT" },
     exportUi: { label: "Watermark", desc: "Leave empty to disable" },
   },
-  watermarkColor: { kind: "color", default: "#000000", doc: true, ui: { label: "Watermark color" } },
+  watermarkColor: { kind: "color", effect: "paint", css: { var: "--rh-watermark-color" }, default: "#000000", doc: true, ui: { label: "Watermark color" } },
   watermarkOpacity: {
-    kind: "number", default: 0.08, min: 0, max: 1, doc: true,
+    kind: "number", effect: "paint", css: { var: "--rh-watermark-opacity" }, default: 0.08, min: 0, max: 1, doc: true,
     ui: { label: "Watermark opacity", slider: { min: 0, max: 1, step: 0.01 } },
   },
-  watermarkFontSize: { kind: "length", default: "80pt", doc: true, ui: { label: "Watermark font size" } },
+  watermarkFontSize: { kind: "length", effect: "paint", css: { var: "--rh-watermark-size" }, default: "80pt", doc: true, ui: { label: "Watermark font size" } },
   watermarkRotation: {
-    kind: "number", default: -45, min: -360, max: 360, doc: true,
+    kind: "number", effect: "paint", css: { var: "--rh-watermark-rotation", unit: "deg" }, default: -45, min: -360, max: 360, doc: true,
     ui: { label: "Watermark rotation", desc: "In degrees", slider: { min: -90, max: 90, step: 1 } },
   },
 } as const satisfies Record<string, FieldDef>;

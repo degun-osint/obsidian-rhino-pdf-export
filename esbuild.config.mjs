@@ -33,6 +33,8 @@ const context = await esbuild.context({
   outfile: "main.js",
   banner: { js: banner },
   define: bundleDefines(manifest.version),
+  // The print stylesheet (src/print.css) is a string in the bundle.
+  loader: { ".css": "text" },
 });
 
 if (prod) {

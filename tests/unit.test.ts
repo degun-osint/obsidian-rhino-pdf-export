@@ -9,6 +9,8 @@ import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, 
 import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack } from "../src/frontmatter";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
+import { fieldDef, THEME_KEYS } from "../src/schema";
+import PRINT_CSS from "../src/print.css";
 
 // The renderer warns about every poisoned value it resets: expected here, and
 // hundreds of lines of noise.
@@ -245,6 +247,22 @@ const builtinCheck = BUILTIN_THEMES.map((t) => sanitizeTheme(t, createBlankTheme
 // sanitizeTheme() re-adds `builtin` last, hence the order-free comparison.
 check("schema: every built-in passes validation unchanged",
   builtinCheck.every((r, i) => r.reset.length === 0 && stable(r.theme) === stable(BUILTIN_THEMES[i])), stable(builtinCheck.map((r) => r.reset)));
+
+// 9. Print stylesheet (print.css): a misspelled custom property falls back in
+// silence, so every one used is declared, by the palette or by a theme field,
+// and every theme field's property is used.
+const declaredInSheet = new Set([...PRINT_CSS.matchAll(/(--rh-[a-z-]+)\s*:/g)].map((m) => m[1]));
+const fromTheme = new Set(THEME_KEYS.flatMap((k) => { const d = fieldDef(k); return "css" in d && d.css ? [d.css.var] : []; }));
+const used = new Set([...PRINT_CSS.matchAll(/var\((--rh-[a-z-]+)/g)].map((m) => m[1]));
+const undeclared = [...used].filter((v) => !declaredInSheet.has(v) && !fromTheme.has(v));
+check("print.css: every --rh-* it uses is declared", undeclared.length === 0, undeclared.join(", "));
+const unused = [...fromTheme].filter((v) => !used.has(v));
+check("print.css: every theme field's property is used", unused.length === 0, unused.join(", "));
+const overlap = [...fromTheme].filter((v) => declaredInSheet.has(v));
+check("print.css: no theme property also declared in the sheet", overlap.length === 0, overlap.join(", "));
+check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
+const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
+check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") && rootBlock.includes("--rh-watermark-rotation: -30deg;"), rootBlock);
 
 console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
 process.exitCode = failures === 0 ? 0 : 1;

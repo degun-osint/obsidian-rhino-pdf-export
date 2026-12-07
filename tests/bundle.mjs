@@ -42,6 +42,7 @@ export async function bundle(entry, { outdir = outDir, srcRoot, defines, mockObs
     external: mockObsidian ? ["electron"] : ["obsidian", "electron"],
     alias: mockObsidian ? { obsidian: testsDir + "mocks/obsidian.ts" } : {},
     define: defines ?? bundleDefines("test"),
+    loader: { ".css": "text" },
     plugins: srcRoot ? [swapSrc] : [],
   });
   return outfile;

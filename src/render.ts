@@ -1,7 +1,8 @@
 import type { PdfTheme, DocVars, PdfMetadata, InfoRow } from "./types";
 import { sanitizeTheme } from "./frontmatter";
 import { createBlankTheme } from "./themes";
-import { PAGE_DIMS } from "./schema";
+import { fieldDef, PAGE_DIMS, THEME_KEYS } from "./schema";
+import PRINT_CSS from "./print.css";
 
 /**
  * Fonts vendored at build time as @font-face rules with the woff2 inlined.
@@ -60,11 +61,27 @@ export function printableHeightCss(theme: PdfTheme): string {
 }
 
 /**
- * Build the CSS for PDF rendering from a theme.
+ * The theme's custom properties, from the registry's `css` declarations. Every
+ * value went through sanitizeTheme() (validTheme), whose whitelists keep it
+ * inside its declaration.
+ */
+function themeVariables(theme: PdfTheme): string {
+  const values = theme as unknown as Record<string, unknown>;
+  const decls = THEME_KEYS.flatMap((key) => {
+    const def = fieldDef(key);
+    const css = "css" in def ? def.css : undefined;
+    return css ? [`  ${css.var}: ${String(values[key])}${css.unit ?? ""};`] : [];
+  });
+  return `:root {\n${decls.join("\n")}\n}`;
+}
+
+/**
+ * Build the CSS for PDF rendering from a theme: the static stylesheet
+ * (print.css) fed with the theme's custom properties, plus what cannot be a
+ * custom property: @page, which paged.js reads itself, and the rules a theme
+ * option adds or removes.
  */
 function buildCss(theme: PdfTheme, fontFaceCss = ""): string {
-  const p = theme.primaryColor;
-  const a = theme.accentColor;
   const m = theme.margins;
 
   return `
@@ -96,198 +113,9 @@ ${fontFaceCss}
   @top-center { content: element(classification); }` : ""}
 }
 
-* { box-sizing: border-box; }
+${themeVariables(theme)}
 
-body {
-  font-family: ${theme.bodyFont};
-  font-size: ${theme.bodyFontSize};
-  line-height: 1.6;
-  color: #2c2c2c;
-  background: #ffffff;
-}
-
-/* --- Running header: text (left) --- */
-.running-header-text {
-  position: running(headertext);
-  font-family: ${theme.bodyFont};
-  font-size: 9px;
-  color: #999;
-}
-
-/* --- Running header: logo (right) --- */
-.running-header-logo {
-  position: running(headerlogo);
-}
-.running-header-logo img {
-  height: ${theme.headerLogoHeight};
-  opacity: 0.8;
-}
-
-/* --- Running footer: pagination --- */
-.running-footer {
-  position: running(footerblock);
-  font-family: ${theme.bodyFont};
-  font-size: 9px;
-  color: #999;
-  text-align: center;
-}
-.running-footer .page-num::after {
-  content: counter(page);
-}
-.running-footer .page-total::after {
-  content: counter(pages);
-}
-
-/* --- Classification banner (centered, every page) --- */
-.running-classification {
-  position: running(classification);
-  font-family: ${theme.bodyFont};
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  text-align: center;
-  color: ${theme.classificationColor};
-}
-
-/* --- Manual page break (<!-- pagebreak --> in the note) --- */
-.rhino-pagebreak {
-  break-after: page;
-  page-break-after: always;
-}
-
-/* --- External link rendering --- */
-.rhino-url {
-  color: #666;
-  font-size: 0.85em;
-  word-break: break-all;
-}
-.rhino-footnote {
-  float: footnote;
-  font-size: 8px;
-  color: #555;
-  word-break: break-all;
-}
-/* in-text call marker: small superscript with a little space before */
-.rhino-footnote[data-footnote-call] {
-  font-size: 0.7em;
-  vertical-align: super;
-  line-height: 0;
-  margin-left: 1.5px;
-  word-break: normal;
-  color: inherit;
-  text-decoration: none;
-}
-
-/* --- Cover page --- */
-.cover {
-  text-align: center;
-  padding: 20mm 0 10mm 0;
-  margin-bottom: 8mm;
-  border-bottom: 3px solid ${p};
-}
-.cover img {
-  width: 60mm;
-  margin-bottom: 8mm;
-}
-.cover h1 {
-  font-size: 22pt;
-  font-weight: 700;
-  color: ${p};
-  margin: 0;
-  padding: 0;
-}
-.cover .subtitle {
-  font-size: 11pt;
-  color: ${a};
-  font-weight: 600;
-  margin-top: 3mm;
-}
-.cover-info {
-  margin: 10mm auto 0 auto;
-  border-collapse: collapse;
-  font-size: 10pt;
-  text-align: left;
-}
-.cover-info th, .cover-info td {
-  padding: 1.5mm 5mm;
-  border-bottom: 1px solid #e0e0e0;
-  vertical-align: top;
-}
-.cover-info th {
-  color: ${p};
-  font-weight: 600;
-  white-space: nowrap;
-}
-.cover-info td {
-  color: #333;
-}
-
-/* --- Images --- */
-img {
-  max-width: 100%;
-  height: auto;
-}
-
-/* --- Mermaid diagrams --- */
-/* Obsidian sizes most diagram types in absolute px, against a window far larger
-   than a page. The height is capped in the markup by fitMermaidDiagrams(), not
-   here: a CSS max-height confuses paged.js as badly as no cap at all. */
-.mermaid {
-  margin: 4mm 0;
-  text-align: center;
-  page-break-inside: avoid;
-  break-inside: avoid;
-}
-.mermaid svg {
-  max-width: 100%;
-  height: auto;
-}
-/* Fallback only: renderNoteHtml() pins the family Obsidian measured with on
-   each diagram, and that inline value wins over this one. */
-:root { --font-mermaid: ${theme.bodyFont}; }
-/* A diagram carries its own stylesheet, and its labels are HTML inside
-   <foreignObject> boxes whose size mermaid already baked into the SVG. The
-   rules below are the document's own element styles, reaching into them:
-   "p { text-align: justify }" alone is enough to stretch every label into
-   nonsense. Neutralise them without touching what mermaid itself declares. */
-.mermaid foreignObject p,
-.mermaid foreignObject ul,
-.mermaid foreignObject ol,
-.mermaid foreignObject li {
-  margin: 0;
-  padding: 0;
-  text-align: inherit;
-}
-.mermaid foreignObject code,
-.mermaid foreignObject strong,
-.mermaid foreignObject em {
-  font-family: inherit;
-  font-size: inherit;
-  color: inherit;
-  background: none;
-  padding: 0;
-}
-
-/* --- Headings --- */
-h2 {
-  font-size: 14pt;
-  font-weight: 700;
-  color: ${p};
-  border-bottom: 2px solid ${a};
-  padding-bottom: 3mm;
-  margin-top: 10mm;
-  margin-bottom: 5mm;
-  page-break-after: avoid;
-}
-h3 {
-  font-size: 11pt;
-  font-weight: 600;
-  color: ${a};
-  margin-top: 7mm;
-  margin-bottom: 3mm;
-  page-break-after: avoid;
-}
+${PRINT_CSS}
 ${theme.pageBreakBeforeH1 || theme.pageBreakBeforeH2 || theme.pageBreakBeforeH3 ? `
 /* --- Automatic page breaks before headings --- */
 ${theme.pageBreakBeforeH1 ? "h1 { break-before: page; page-break-before: always; }" : ""}
@@ -296,286 +124,7 @@ ${theme.pageBreakBeforeH3 ? "h3 { break-before: page; page-break-before: always;
 /* never break before cover/TOC headings (avoids a blank first page) */
 .cover h1, .cover h2, .cover h3,
 .toc h1, .toc h2, .toc h3 { break-before: avoid; page-break-before: avoid; }
-` : ""}
-
-p { margin: 2mm 0; text-align: justify; }
-ul, ol { margin: 2mm 0 2mm 5mm; padding-left: 5mm; }
-li { margin-bottom: 1.5mm; }
-
-blockquote {
-  background: linear-gradient(135deg, #f0f4fa 0%, #e8f4f0 100%);
-  border-left: 4px solid ${a};
-  margin: 4mm 0;
-  padding: 3mm 5mm;
-  border-radius: 0 4px 4px 0;
-  font-size: 9.5pt;
-  color: #333;
-}
-blockquote strong { color: ${p}; }
-
-code {
-  font-family: ${theme.codeFont};
-  background: #f0f4fa;
-  color: ${p};
-  padding: 0.5mm 1.5mm;
-  border-radius: 3px;
-  font-size: 8.5pt;
-  font-weight: 500;
-}
-
-.copy-code-button, .code-block-flair {
-  display: none !important;
-}
-pre {
-  background: #1e2433;
-  color: #e0e6f0;
-  padding: 4mm 5mm;
-  border-radius: 5px;
-  font-size: 8.5pt;
-  line-height: 1.7;
-  margin: 3mm 0 5mm 0;
-  overflow-wrap: break-word;
-  white-space: pre-wrap;
-  border-left: 4px solid ${a};
-}
-pre code {
-  background: none;
-  color: #e0e6f0;
-  padding: 0;
-  font-size: 8.5pt;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 4mm 0;
-  font-size: 9pt;
-}
-/* Tables and code blocks may split: kept whole, a long one is pushed to the
-   next page and leaves its heading alone on a near-empty one. Rows stay whole. */
-tr { page-break-inside: avoid; break-inside: avoid; }
-thead { background: ${p}; color: white; }
-th { padding: 2.5mm 3mm; text-align: left; font-weight: 600; font-size: 9pt; }
-td { padding: 2mm 3mm; border-bottom: 1px solid #e0e0e0; }
-tr:nth-child(even) { background: #f7f9fc; }
-
-hr {
-  border: none;
-  height: 1px;
-  background: linear-gradient(to right, ${p}, ${a});
-  margin: 8mm 0;
-  opacity: 0.4;
-}
-
-strong { font-weight: 700; color: #1a1a1a; }
-
-/* --- Callouts (Obsidian built-in + Callout Manager) --- */
-.callout {
-  margin: 4mm 0;
-  padding: 0;
-  border-radius: 4px;
-  border: none;
-  border-left: 4px solid var(--callout-color, ${a});
-  background: var(--callout-bg, #f0f4fa);
-  font-size: 9.5pt;
-}
-.callout-title {
-  display: flex;
-  align-items: center;
-  gap: 2mm;
-  padding: 2.5mm 4mm;
-  font-weight: 600;
-  font-size: 9.5pt;
-  color: var(--callout-color, ${p});
-  background: var(--callout-title-bg, rgba(0,0,0,0.03));
-}
-.callout-title-inner { flex: 1; }
-.callout-icon { display: flex; align-items: center; width: 16px; height: 16px; flex-shrink: 0; }
-.callout-icon svg { display: none; }
-.callout-icon::before {
-  content: "";
-  display: block;
-  width: 16px;
-  height: 16px;
-  background-size: 16px 16px;
-  background-repeat: no-repeat;
-  background-position: center;
-  flex-shrink: 0;
-}
-
-/* Callout icons (Lucide SVG inlined) */
-.callout[data-callout="note"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23448aff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z'/%3E%3C/svg%3E");
-}
-.callout[data-callout="abstract"] .callout-icon::before,
-.callout[data-callout="summary"] .callout-icon::before,
-.callout[data-callout="tldr"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300b8d4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='2' width='8' height='4' rx='1' ry='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3Cpath d='M12 11h4'/%3E%3Cpath d='M12 16h4'/%3E%3Cpath d='M8 11h.01'/%3E%3Cpath d='M8 16h.01'/%3E%3C/svg%3E");
-}
-.callout[data-callout="info"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23448aff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
-}
-.callout[data-callout="tip"] .callout-icon::before,
-.callout[data-callout="hint"] .callout-icon::before,
-.callout[data-callout="important"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300bfa5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z'/%3E%3C/svg%3E");
-}
-.callout[data-callout="success"] .callout-icon::before,
-.callout[data-callout="check"] .callout-icon::before,
-.callout[data-callout="done"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300c853' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/%3E%3Cpath d='m9 11 3 3L22 4'/%3E%3C/svg%3E");
-}
-.callout[data-callout="question"] .callout-icon::before,
-.callout[data-callout="help"] .callout-icon::before,
-.callout[data-callout="faq"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ff9100' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
-}
-.callout[data-callout="warning"] .callout-icon::before,
-.callout[data-callout="caution"] .callout-icon::before,
-.callout[data-callout="attention"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ff9100' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
-}
-.callout[data-callout="failure"] .callout-icon::before,
-.callout[data-callout="fail"] .callout-icon::before,
-.callout[data-callout="missing"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ff5252' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
-}
-.callout[data-callout="danger"] .callout-icon::before,
-.callout[data-callout="error"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ff1744' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z'/%3E%3C/svg%3E");
-}
-.callout[data-callout="bug"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ff6d00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 2 1.88 1.88'/%3E%3Cpath d='M14.12 3.88 16 2'/%3E%3Cpath d='M9 7.13v-1a3.003 3.003 0 1 1 6 0v1'/%3E%3Cpath d='M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6'/%3E%3Cpath d='M12 20v-9'/%3E%3Cpath d='M6.53 9C4.6 8.8 3 7.1 3 5'/%3E%3Cpath d='M6 13H2'/%3E%3Cpath d='M3 21c0-2.1 1.7-3.9 3.8-4'/%3E%3Cpath d='M20.97 5c0 2.1-1.6 3.8-3.5 4'/%3E%3Cpath d='M22 13h-4'/%3E%3Cpath d='M17.2 17c2.1.1 3.8 1.9 3.8 4'/%3E%3C/svg%3E");
-}
-.callout[data-callout="example"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237c4dff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='8' x2='21' y1='6' y2='6'/%3E%3Cline x1='8' x2='21' y1='12' y2='12'/%3E%3Cline x1='8' x2='21' y1='18' y2='18'/%3E%3Cline x1='3' x2='3.01' y1='6' y2='6'/%3E%3Cline x1='3' x2='3.01' y1='12' y2='12'/%3E%3Cline x1='3' x2='3.01' y1='18' y2='18'/%3E%3C/svg%3E");
-}
-.callout[data-callout="quote"] .callout-icon::before,
-.callout[data-callout="cite"] .callout-icon::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239e9e9e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'/%3E%3Cpath d='M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'/%3E%3C/svg%3E");
-}
-.callout-fold { display: none; }
-.callout-content {
-  padding: 2mm 4mm 3mm 4mm;
-  color: #333;
-}
-.callout-content p:first-child { margin-top: 0; }
-.callout-content p:last-child { margin-bottom: 0; }
-
-/* Standard callout types */
-.callout[data-callout="note"] { --callout-color: #448aff; --callout-bg: #f0f4ff; --callout-title-bg: rgba(68,138,255,0.08); }
-.callout[data-callout="abstract"],
-.callout[data-callout="summary"],
-.callout[data-callout="tldr"] { --callout-color: #00b8d4; --callout-bg: #f0fbff; --callout-title-bg: rgba(0,184,212,0.08); }
-.callout[data-callout="info"] { --callout-color: #448aff; --callout-bg: #f0f4ff; --callout-title-bg: rgba(68,138,255,0.08); }
-.callout[data-callout="tip"],
-.callout[data-callout="hint"],
-.callout[data-callout="important"] { --callout-color: #00bfa5; --callout-bg: #f0faf8; --callout-title-bg: rgba(0,191,165,0.08); }
-.callout[data-callout="success"],
-.callout[data-callout="check"],
-.callout[data-callout="done"] { --callout-color: #00c853; --callout-bg: #f0faf0; --callout-title-bg: rgba(0,200,83,0.08); }
-.callout[data-callout="question"],
-.callout[data-callout="help"],
-.callout[data-callout="faq"] { --callout-color: #ff9100; --callout-bg: #fff8f0; --callout-title-bg: rgba(255,145,0,0.08); }
-.callout[data-callout="warning"],
-.callout[data-callout="caution"],
-.callout[data-callout="attention"] { --callout-color: #ff9100; --callout-bg: #fff8f0; --callout-title-bg: rgba(255,145,0,0.08); }
-.callout[data-callout="failure"],
-.callout[data-callout="fail"],
-.callout[data-callout="missing"] { --callout-color: #ff5252; --callout-bg: #fff0f0; --callout-title-bg: rgba(255,82,82,0.08); }
-.callout[data-callout="danger"],
-.callout[data-callout="error"] { --callout-color: #ff1744; --callout-bg: #fff0f0; --callout-title-bg: rgba(255,23,68,0.08); }
-.callout[data-callout="bug"] { --callout-color: #ff6d00; --callout-bg: #fff5f0; --callout-title-bg: rgba(255,109,0,0.08); }
-.callout[data-callout="example"] { --callout-color: #7c4dff; --callout-bg: #f5f0ff; --callout-title-bg: rgba(124,77,255,0.08); }
-.callout[data-callout="quote"],
-.callout[data-callout="cite"] { --callout-color: #9e9e9e; --callout-bg: #f5f5f5; --callout-title-bg: rgba(158,158,158,0.08); }
-
-/* Callout Manager custom callouts: pick up inline styles from data attributes */
-.callout[style*="--callout-color"] {
-  border-left-color: var(--callout-color);
-}
-
-/* Nested callouts */
-.callout .callout {
-  margin: 2mm 0;
-}
-
-/* --- Table of contents --- */
-.toc {
-  page-break-after: always;
-}
-/* Only a cover pushes the TOC to its own page: as the first element of the
-   document, a break before it would leave page 1 blank. */
-.cover + .toc {
-  page-break-before: always;
-}
-.toc h2 {
-  border-bottom: none;
-  margin-bottom: 8mm;
-}
-.toc ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.toc li {
-  margin: 0;
-  padding: 2mm 0;
-  border-bottom: 1px dotted #ddd;
-  font-size: 10pt;
-  color: #333;
-}
-.toc li.toc-h3 {
-  padding-left: 8mm;
-  font-size: 9pt;
-  color: #666;
-}
-.toc li a {
-  color: inherit;
-  text-decoration: none;
-}
-.toc li a::after {
-  content: target-counter(attr(href), page);
-  float: right;
-  color: ${a};
-  font-weight: 600;
-}
-
-/* --- Legal notice --- */
-.legal-footer {
-  margin-top: 15mm;
-  padding-top: 5mm;
-  border-top: 1px solid #ccc;
-  font-size: 7pt;
-  color: #888;
-  text-align: justify;
-  line-height: 1.5;
-}
-.legal-footer .legal-title {
-  font-weight: 700;
-  color: #666;
-  text-align: center;
-  margin-bottom: 2mm;
-}
-${theme.watermarkText ? `
-/* --- Watermark --- */
-.rhino-watermark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(${theme.watermarkRotation}deg);
-  font-size: ${theme.watermarkFontSize};
-  color: ${theme.watermarkColor};
-  opacity: ${theme.watermarkOpacity};
-  pointer-events: none;
-  z-index: 1000;
-  white-space: nowrap;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-` : ""}
-`;
+` : ""}`;
 }
 
 /**
