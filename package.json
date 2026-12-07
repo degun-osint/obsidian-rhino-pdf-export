@@ -5,7 +5,9 @@
   "license": "GPL-3.0-only",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "node esbuild.config.mjs production"
+    "build": "node esbuild.config.mjs production",
+    "test": "node tests/run-unit.mjs",
+    "test:render": "node tests/render/run.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.21.0",

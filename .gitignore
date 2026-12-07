@@ -4,6 +4,9 @@ main.js
 # Dependencies
 node_modules/
 
+# Test output (bundles, rendered HTML and PDF)
+tests/out/
+
 # IDE
 .idea/
 .vscode/

@@ -1,0 +1,234 @@
+// npm test: theme validation, HTML/CSS injection (C5, C6), watermark (C8),
+// template variables (C11), image paths (C12, L12), title scan (L1), CSP,
+// heading numbering (C2). Pure Node, no browser: every check prints PASS/FAIL
+// and the process exits 1 on any failure.
+//
+// The rendering bugs (long callouts, pagination, page totals) need paged.js in
+// a real browser: see tests/render/.
+import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1 } from "../src/render";
+import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack } from "../src/frontmatter";
+import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
+import type { PdfTheme } from "../src/types";
+
+// The renderer warns about every poisoned value it resets: expected here, and
+// hundreds of lines of noise.
+console.warn = () => {};
+
+let failures = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  if (!ok) failures++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !detail ? "" : `  -> ${detail}`}`);
+};
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b)))
+      : x
+  );
+
+const PAYLOAD = "x</style><script>window.__pwn='pwned'</script><style>";
+const vars = makeDocVars("T", "f", {});
+const body = "<p>contenu confidentiel</p>";
+const styleEnds = (html: string) => (html.match(/<\/style/gi) ?? []).length;
+// Outside the <style> element (raw text up to the first `</style`), the only
+// <script> tags must be the plugin's own two. Escaped text (&lt;script, \u003c)
+// does not count: it never becomes an element.
+const scriptTags = (html: string) => {
+  const open = html.indexOf("<style>");
+  const close = html.search(/<\/style/i);
+  const outside = html.slice(0, open) + html.slice(close);
+  return (outside.match(/<script/gi) ?? []).length;
+};
+const pwned = (html: string) => scriptTags(html) !== 2;
+const safe = (html: string) => styleEnds(html) === 1 && !pwned(html);
+
+// 1. Idempotence: valid themes come back unchanged.
+for (const t of [...BUILTIN_THEMES, createBlankTheme()]) {
+  const { theme, reset } = sanitizeTheme(t, createBlankTheme());
+  check(`idempotent: ${t.name}`, stable(theme) === stable(t) && reset.length === 0, stable(reset));
+}
+const custom: PdfTheme = {
+  ...createBlankTheme(),
+  bodyFont: `"Segoe UI", -apple-system, BlinkMacSystemFont, 'Inter', ui-sans-serif, sans-serif`,
+  margins: { top: "1in", right: "15.5mm", bottom: "0", left: "2cm" },
+  primaryColor: "rgb(10 20 30 / 50%)",
+  coverInfoFields: ["author", "date"],
+  customFonts: [{ family: "Marianne", path: "fonts/M.woff2", weight: "100 900", style: "italic" }],
+  watermarkText: "BROUILLON",
+  watermarkOpacity: 0.2,
+};
+check("idempotent: realistic custom theme", stable(sanitizeTheme(custom, createBlankTheme()).theme) === stable(custom));
+
+// 2. Font stacks.
+for (const ok of ["Georgia, serif", "'Inter', sans-serif", `"IBM Plex Sans", system-ui`, "ديوان ثلث, serif", "-apple-system"]) {
+  check(`font accepted: ${ok}`, isFontStack(ok));
+}
+for (const bad of [PAYLOAD, "Inter; color: red", "a\\3c /style", "Inter /* x", "url(x)", `"Inter`, "Inter, ", "x<y"]) {
+  check(`font rejected: ${JSON.stringify(bad)}`, !isFontStack(bad));
+}
+
+// 3. The payload in every theme key, through every entry point.
+const blank = createBlankTheme();
+const poisoned: { label: string; raw: Record<string, unknown> }[] = [];
+for (const key of Object.keys(blank)) {
+  if (key === "margins" || key === "customFonts" || key === "coverInfoFields") continue;
+  poisoned.push({ label: key, raw: { [key]: PAYLOAD } });
+}
+for (const side of ["top", "right", "bottom", "left"]) {
+  poisoned.push({ label: `margins.${side}`, raw: { margins: { [side]: PAYLOAD } } });
+}
+for (const field of ["family", "path", "weight", "style"]) {
+  poisoned.push({
+    label: `customFonts.${field}`,
+    raw: { customFonts: [{ family: "F", path: "f.woff2", weight: "400", style: "normal", [field]: PAYLOAD }] },
+  });
+}
+poisoned.push({ label: "coverInfoFields", raw: { coverInfoFields: [PAYLOAD] } });
+
+const base = { ...createBlankTheme(), showToc: true, showCover: true, watermarkText: "W", classificationText: "C" };
+const sections = [{ title: "A", bodyHtml: body }, { title: "B", bodyHtml: body }];
+for (const { label, raw } of poisoned) {
+  // Raw object handed to the renderer, as from a hand-edited themes file in memory.
+  const direct = { ...base, ...raw, margins: { ...base.margins, ...((raw.margins as object) ?? {}) } } as PdfTheme;
+  // Import / load path.
+  const imported = sanitizeTheme({ ...base, ...raw }, createBlankTheme()).theme;
+  // Frontmatter path.
+  const fromNote = resolveTheme(base, validateDocConfig(raw));
+  const outputs: [string, string][] = [
+    ["direct", buildHtml(body, "T", direct, NO_ASSETS, vars)],
+    ["merged", buildMergedHtml(sections, "M", direct, NO_ASSETS, vars)],
+    ["import", buildHtml(body, "T", imported, NO_ASSETS, vars)],
+    ["frontmatter", buildHtml(body, "T", fromNote, NO_ASSETS, vars)],
+  ];
+  const bad = outputs.filter(([, html]) => !safe(html)).map(([n, html]) => `${n}(</style x${styleEnds(html)}, <script x${scriptTags(html)})`);
+  check(`payload in ${label}`, bad.length === 0, bad.join(" "));
+}
+
+// 3b. CSS-level injection without `</`: the guard never sees it, only the
+// validator can stop it. Text fields legitimately land (escaped) in the body,
+// so only the stylesheet is inspected.
+const CSS_PAYLOAD = "red;}@import url(http://127.0.0.1:9/MARK);body{color:red";
+const styleBlock = (html: string) => html.slice(html.indexOf("<style>"), html.search(/<\/style/i));
+for (const { label, raw: p } of poisoned) {
+  const raw = JSON.parse(JSON.stringify(p).split(JSON.stringify(PAYLOAD).slice(1, -1)).join(CSS_PAYLOAD)) as Record<string, unknown>;
+  const direct = { ...base, ...raw, margins: { ...base.margins, ...((raw.margins as object) ?? {}) } } as PdfTheme;
+  const outputs: [string, string][] = [
+    ["direct", buildHtml(body, "T", direct, NO_ASSETS, vars)],
+    ["merged", buildMergedHtml(sections, "M", direct, NO_ASSETS, vars)],
+    ["import", buildHtml(body, "T", sanitizeTheme({ ...base, ...raw }, createBlankTheme()).theme, NO_ASSETS, vars)],
+    ["frontmatter", buildHtml(body, "T", resolveTheme(base, validateDocConfig(raw)), NO_ASSETS, vars)],
+  ];
+  const bad = outputs.filter(([, html]) => styleBlock(html).includes("MARK")).map(([n]) => n);
+  check(`css payload in ${label}`, bad.length === 0, bad.join(" "));
+}
+
+// 1b. Idempotence with every field away from its default, so a field missing
+// from the validator shows up as a reset instead of passing by coincidence.
+const blankT = createBlankTheme();
+const everyField: PdfTheme = {
+  id: "custom-1", name: "Everything", primaryColor: "#123456", accentColor: "teal", logoPath: "a/logo.png",
+  showCover: !blankT.showCover, showToc: !blankT.showToc, tocTitle: "Sommaire", subtitle: "Sous-titre",
+  coverInfoFields: ["author"], showHeaderLogo: !blankT.showHeaderLogo, headerLogoHeight: "9mm", headerText: "{title}",
+  showPagination: !blankT.showPagination, paginationFormat: "Page {page}", footerText: "pied", urlDisplay: "footnote",
+  numberHeadings: !blankT.numberHeadings, showLegal: !blankT.showLegal, legalTitle: "Légal", legalText: "texte",
+  bodyFont: "Georgia, serif", codeFont: "Menlo, monospace", bodyFontSize: "12pt",
+  customFonts: [{ family: "Marianne", path: "f/M.woff2", weight: "700", style: "italic" }],
+  pageSize: "Letter", orientation: "landscape", margins: { top: "1mm", right: "2mm", bottom: "3mm", left: "4mm" },
+  pageBreakBeforeH1: !blankT.pageBreakBeforeH1, pageBreakBeforeH2: !blankT.pageBreakBeforeH2,
+  pageBreakBeforeH3: !blankT.pageBreakBeforeH3, includeMetadata: !blankT.includeMetadata,
+  classificationText: "DR", classificationColor: "#ff0000", watermarkText: "COPIE", watermarkColor: "#00ff00",
+  watermarkOpacity: 0.5, watermarkFontSize: "40pt", watermarkRotation: 30,
+};
+const missing = Object.keys(blankT).filter((k) => !(k in everyField));
+check("every-field theme covers PdfTheme", missing.length === 0, missing.join(","));
+const ef = sanitizeTheme(everyField, createBlankTheme());
+check("idempotent: every field non-default", stable(ef.theme) === stable(everyField) && ef.reset.length === 0,
+  Object.keys(everyField).filter((k) => stable((ef.theme as any)[k]) !== stable((everyField as any)[k])).join(","));
+
+// 4. The guard alone: font-face CSS is not part of the theme, so validation
+// never sees it. Only assembleDocument() stands between it and the document.
+const viaAssets = buildHtml(body, "T", base, { logoDataUri: "", fontFaceCss: PAYLOAD }, vars);
+check("guard alone: payload in fontFaceCss", safe(viaAssets), `</style x${styleEnds(viaAssets)}`);
+
+// 5. Watermark: multi-line, quotes, backslashes, </script> all stay in a string.
+const wmText = "Ligne 1\nLigne 2 l'été \"x\" C:\\temp </script><script>window.__pwn=1</script>";
+const wmHtml = buildHtml(body, "T", { ...base, watermarkText: wmText }, NO_ASSETS, vars);
+const firstScript = wmHtml.match(/<script[^>]*>([\s\S]*?)<\/script>/)?.[1] ?? "";
+let parses = true;
+try {
+  new Function(firstScript);
+} catch {
+  parses = false;
+}
+check("watermark: script parses", parses);
+check("watermark: no breakout", !pwned(wmHtml));
+const literal = firstScript.match(/wm\.textContent = (".*");/)?.[1];
+check("watermark: text round-trips", literal !== undefined && JSON.parse(literal) === wmText);
+
+// 5b. C11: values are inserted literally, in a single pass.
+const header = (title: string, tpl: string, fm: Record<string, unknown> = {}) =>
+  buildHtml("<p>x</p>", "T", { ...base, headerText: tpl }, NO_ASSETS, makeDocVars(title, "f", fm))
+    .match(/running-header-text">([^<]*)</)?.[1];
+check("C11: $& and $' stay literal", header("Prix: $& et $'", "[{title}]") === "[Prix: $&amp; et $']");
+check("C11: no re-expansion of a title", header("{author}", "{title}/{author}", { author: "A" }) === "{author}/A");
+check("C11: {FM.key} case-insensitive", header("t", "{FM.client}", { client: "ACME" }) === "ACME");
+
+// 5c. C12 / L12: image paths.
+check("C12: # in an app:// file name stays encoded",
+  resolveImagePaths('<img src="app://local/Users/x/v/img%20%231.png?1700">', "/v") === '<img src="file:///Users/x/v/img%20%231.png?1700">');
+let l12 = "";
+try {
+  l12 = resolveImagePaths('<img src="100%.png">', "/v");
+} catch (e) {
+  l12 = `threw ${String(e)}`;
+}
+check("L12: raw % in a src does not throw", l12 === '<img src="file:///v/100%25.png">', l12);
+check("relative path with %20 still decoded once",
+  resolveImagePaths('<img src="a%20b.png">', "/v") === '<img src="file:///v/a%20b.png">');
+
+// 5d. L1: title fallback scan.
+const h1Cases: [string, string | null][] = [
+  ["---\n# yaml comment\ntags: [a]\n---\n# Vrai titre\n", "Vrai titre"],
+  ["```sh\n# shell comment\n```\n# Titre\n", "Titre"],
+  ["~~~~\n# a\n~~~\n# b\n~~~~\n# C\n", "C"],
+  ["#tag\n## H2\n# Titre fermé ##\n", "Titre fermé"],
+  ["pas de titre\n", null],
+];
+for (const [md, want] of h1Cases) check(`L1: firstH1 -> ${want}`, firstH1(md) === want, String(firstH1(md)));
+
+// 5e. CSP: nothing but the plugin's scripts; web images allowed on purpose.
+const csp = buildHtml(body, "T", base, NO_ASSETS, vars).match(/Content-Security-Policy" content="([^"]+)"/)?.[1] ?? "";
+check("CSP: default-src 'none'", csp.includes("default-src 'none'"));
+check("CSP: scripts by nonce only", /script-src 'nonce-[0-9a-f]{32}' 'unsafe-eval'/.test(csp) && !csp.includes("script-src 'unsafe-inline'"));
+check("CSP: web images allowed", csp.includes("img-src file: data: https: http:"));
+const nonces = new Set([0, 1, 2].map(() => buildHtml(body, "T", base, NO_ASSETS, vars).match(/nonce="([0-9a-f]+)"/)?.[1]));
+check("CSP: fresh nonce per document", nonces.size === 3);
+
+// 6. C2: heading numbers are written into the HTML, and the table of contents
+// carries the same number as the heading its link points to.
+const numbersById = (html: string) => {
+  const body = html.slice(html.indexOf("<body"));
+  const heads = [...body.matchAll(/<h[1-6] id="([^"]+)"[^>]*><span class="rhino-heading-num">([^<]+)<\/span>/g)];
+  const toc = [...body.matchAll(/<a href="#([^"]+)"><span class="rhino-heading-num">([^<]+)<\/span>/g)];
+  return { heads: heads.map((m) => [m[1], m[2].trim()]), toc: new Map(toc.map((m) => [m[1], m[2].trim()])) };
+};
+const numbered = { ...base, showCover: false, showToc: true, numberHeadings: true };
+const single = numbersById(buildHtml("<h2>Alpha</h2><h3>Alpha un</h3><h2>Beta</h2><h3>Beta un</h3>", "T", numbered, NO_ASSETS, vars));
+check("C2: single note numbered 1. 1.1 2. 2.1", stable(single.heads.map(([, n]) => n)) === stable(["1.", "1.1", "2.", "2.1"]), stable(single.heads));
+check("C2: single note TOC matches the body", single.heads.every(([id, n]) => single.toc.get(id) === n), stable([...single.toc]));
+const merged = numbersById(buildMergedHtml(
+  [{ title: "Note A", bodyHtml: "<h2>Intro</h2><h3>Sub</h3>" }, { title: "Note B", bodyHtml: "<h2>Suite</h2>" }],
+  "Dossier", numbered, NO_ASSETS, vars));
+check("C2: merged numbered 1. 1.1 1.1.1 2. 2.1", stable(merged.heads.map(([, n]) => n)) === stable(["1.", "1.1", "1.1.1", "2.", "2.1"]), stable(merged.heads));
+check("C2: merged TOC matches the body", merged.heads.every(([id, n]) => merged.toc.get(id) === n), stable([...merged.toc]));
+const plain = buildHtml("<h2>Alpha</h2>", "T", { ...numbered, numberHeadings: false }, NO_ASSETS, vars);
+check("C2: no numbers when numbering is off", !plain.includes("rhino-heading-num\">"));
+
+// 7. C4: paged.js ignores inline styles, so the page break between merged notes
+// must be a stylesheet rule.
+const mergedPlain = buildMergedHtml(sections, "M", { ...base, showToc: false }, NO_ASSETS, vars);
+check("C4: break between merged notes is a stylesheet rule", /\.merged-section \+ \.merged-section\s*\{[^}]*break-before:\s*page/.test(styleBlock(mergedPlain)));
+check("C4: no inline break on merged sections", !/class="merged-section"[^>]*style=/.test(mergedPlain));
+
+console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
+process.exitCode = failures === 0 ? 0 : 1;

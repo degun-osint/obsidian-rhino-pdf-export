@@ -1,5 +1,6 @@
 import esbuild from "esbuild";
 import { readFileSync } from "fs";
+import { bundleDefines } from "./scripts/defines.mjs";
 
 const prod = process.argv[2] === "production";
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
@@ -20,19 +21,6 @@ const banner = `/*!
  * Full license texts: THIRD_PARTY_NOTICES.md
  */`;
 
-/**
- * Read a vendored stylesheet, dropping its comments: the attribution header
- * carries the Google Fonts URL it was generated from, and that string has no
- * business appearing in a bundle that must not touch the network. Attribution
- * lives in the banner and in THIRD_PARTY_NOTICES.md.
- *
- * Safe against the embedded base64: its alphabet has no `*`, so no data URI can
- * contain a comment delimiter.
- */
-function readVendoredCss(path) {
-  return readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").trim();
-}
-
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
@@ -44,15 +32,7 @@ const context = await esbuild.context({
   treeShaking: true,
   outfile: "main.js",
   banner: { js: banner },
-  define: {
-    "process.env.PLUGIN_VERSION": JSON.stringify(manifest.version),
-    "process.env.PAGED_JS_B64": JSON.stringify(Buffer.from(readFileSync("src/vendor/paged.polyfill.txt", "utf8")).toString("base64")),
-    // Vendored @font-face rules with the woff2 embedded as data: URIs. Injected
-    // verbatim into a <style> block, so no base64 wrapper is needed — unlike
-    // paged.js, they contain no `</` sequence that would break HTML parsing.
-    "process.env.INTER_CSS": JSON.stringify(readVendoredCss("src/vendor/inter.css")),
-    "process.env.JETBRAINS_MONO_CSS": JSON.stringify(readVendoredCss("src/vendor/jetbrains-mono.css")),
-  },
+  define: bundleDefines(manifest.version),
 });
 
 if (prod) {
