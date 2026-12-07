@@ -148,6 +148,9 @@ const everyField: PdfTheme = {
   classificationText: "DR", classificationColor: "#ff0000", watermarkText: "COPIE", watermarkColor: "#00ff00",
   watermarkOpacity: 0.5, watermarkFontSize: "40pt", watermarkRotation: 30,
   titleHeadingInBody: true, bareFirstPage: true,
+  headerLeft: "{title}", headerCenter: "{classification}", headerRight: "{logo}", footerLeft: "{section}", footerCenter: "x",
+  footerRight: "{page} / {pages}", sectionLevel: "h3", runningFontSize: "7pt", runningColor: "#777777", runningCase: "uppercase",
+  runningLetterSpacing: "0.1em", headerRule: true, footerRule: true,
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
@@ -356,6 +359,13 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
   check("D2: no bare first page without a cover", !first({ ...base, showCover: false }));
   check("D2: a cover page stays bare", first({ ...base, showCover: true }));
   check("D2: bareFirstPage keeps page 1 bare (1.4 behavior)", first({ ...base, showCover: false, bareFirstPage: true }));
+  // paged.js hides every box that follows a "content: none" in the same @page
+  // block: the cover's classification must come before the boxes it clears.
+  const firstBlock = (styleBlock(buildHtml("<p>x</p>", "T", { ...base, showCover: true, classificationText: "C",
+    headerLeft: "a", footerRight: "{page}" }, NO_ASSETS, vars)).split("@page :first")[1] ?? "").split(/\n}/)[0];
+  const boxes = [...firstBlock.matchAll(/@([a-z-]+) \{ content: ([^;]+);/g)].map((m) => `${m[1]}=${m[2]}`);
+  check("cover classification: its box comes before any box set to none",
+    boxes[0] === "top-center=element(classification)" && boxes.slice(1).every((b) => b.endsWith("=none")) && boxes.length > 2, boxes.join(" "));
 }
 
 // 10. Session folder (session.ts): private, self-healing, removed on unload.

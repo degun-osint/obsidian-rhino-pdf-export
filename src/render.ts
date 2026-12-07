@@ -109,6 +109,8 @@ function variantAttributes(theme: PdfTheme): string {
  */
 function buildCss(theme: PdfTheme, fontFaceCss = ""): string {
   const m = theme.margins;
+  const bareFirst = theme.showCover || theme.bareFirstPage;
+  const boxes = ZONE_ORDER.map((zone) => [zone, zoneElement(theme, zone)] as const).filter(([, el]) => el);
 
   return `
 ${bundledFontFaces(theme)}
@@ -116,34 +118,31 @@ ${fontFaceCss}
 
 @page {
   size: ${theme.pageSize}${theme.orientation === "landscape" ? " landscape" : ""};
-  margin: ${m.top} ${m.right} ${m.bottom} ${m.left};
-  @top-left {
-    content: element(headertext);
-  }
-  @top-right {
-    content: element(headerlogo);
-  }${theme.classificationText ? `
-  @top-center {
-    content: element(classification);
-  }` : ""}
-  @bottom-center {
-    content: element(footerblock);
-  }
+  margin: ${m.top} ${m.right} ${m.bottom} ${m.left};${boxes.map(([zone, el]) => `
+  @${zone.box} {
+    content: element(${el});
+  }`).join("")}
 }
 
-${theme.showCover || theme.bareFirstPage ? `
+${bareFirst ? `
+/* The box with content goes first: paged.js 0.4.3 (addMarginaliaContent)
+   never resets its displayNone flag, so every box after a "content: none"
+   in the same @page block is hidden too. This hid the classification on
+   the cover until 1.5. */
 @page :first {
-  margin-top: 15mm;
-  @top-left { content: none; }
-  @top-right { content: none; }
-  @bottom-center { content: none; }${theme.classificationText ? `
-  @top-center { content: element(classification); }` : ""}
+  margin-top: 15mm;${theme.classificationText ? `
+  @top-center { content: element(classification); }` : boxes.some(([zone]) => zone.box === "top-center") ? `
+  @top-center { content: none; }` : ""}${boxes.filter(([zone]) => zone.box !== "top-center").map(([zone]) => `
+  @${zone.box} { content: none; }`).join("")}
 }` : ""}
 
 ${themeVariables(theme)}
 
 ${PRINT_CSS}
-${theme.pageBreakBeforeH1 || theme.pageBreakBeforeH2 || theme.pageBreakBeforeH3 ? `
+${usesSection(theme) ? `
+/* --- {section} in the header or footer --- */
+${theme.sectionLevel} { string-set: section content(text); }
+` : ""}${runningRules(theme, bareFirst)}${theme.pageBreakBeforeH1 || theme.pageBreakBeforeH2 || theme.pageBreakBeforeH3 ? `
 /* --- Automatic page breaks before headings --- */
 ${theme.pageBreakBeforeH1 ? "h1 { break-before: page; page-break-before: always; }" : ""}
 ${theme.pageBreakBeforeH2 ? "h2 { break-before: page; page-break-before: always; }" : ""}
@@ -155,30 +154,118 @@ ${theme.pageBreakBeforeH3 ? "h3 { break-before: page; page-break-before: always;
 }
 
 /**
- * Build the running header markup (text on the left, logo on the right).
+ * The six header and footer zones. A zone with a template of its own gets a
+ * running element of its own; an empty one keeps what 1.4 put in that margin
+ * box (`classic`), so a theme that sets none renders as before.
  */
-function buildRunningHeader(theme: PdfTheme, vars: DocVars, logoDataUri: string): string {
-  const logoImg = logoDataUri ? `<img src="${logoDataUri}" alt="Logo">` : "";
-  const headerLogo =
-    theme.showHeaderLogo && logoDataUri
-      ? `<div class="running-header-logo">${logoImg}</div>`
-      : "";
-  const headerText = theme.headerText
-    ? `<div class="running-header-text">${escapeHtml(resolveTextVariables(theme.headerText, vars))}</div>`
-    : "";
-  return `${headerText}\n  ${headerLogo}`;
+interface Zone {
+  key: "headerLeft" | "headerCenter" | "headerRight" | "footerLeft" | "footerCenter" | "footerRight";
+  box: "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
+  /** paged.js running element name (lower case: CSS identifiers here are case-folded). */
+  running: string;
+  classic: (theme: PdfTheme) => string | null;
+}
+
+/** In the order the 1.4 @page rule declared its boxes. */
+const ZONE_ORDER: readonly Zone[] = [
+  { key: "headerLeft", box: "top-left", running: "rhtopleft", classic: () => "headertext" },
+  { key: "headerRight", box: "top-right", running: "rhtopright", classic: () => "headerlogo" },
+  { key: "headerCenter", box: "top-center", running: "rhtopcenter", classic: (t) => (t.classificationText ? "classification" : null) },
+  { key: "footerCenter", box: "bottom-center", running: "rhbottomcenter", classic: () => "footerblock" },
+  { key: "footerLeft", box: "bottom-left", running: "rhbottomleft", classic: () => null },
+  { key: "footerRight", box: "bottom-right", running: "rhbottomright", classic: () => null },
+];
+
+/** The running element a margin box shows, or null for none. */
+function zoneElement(theme: PdfTheme, zone: Zone): string | null {
+  return theme[zone.key] ? zone.running : zone.classic(theme);
+}
+
+/** Tokens a header or footer text can hold besides the text variables. */
+const RUNNING_TOKEN = /(\{(?:page|pages|section|logo|classification)\})/i;
+const SECTION_TOKEN = /\{section\}/i;
+
+/** Whether some header or footer text shows {section}: only then is it tracked. */
+function usesSection(theme: PdfTheme): boolean {
+  return [theme.headerText, theme.footerText, ...ZONE_ORDER.map((z) => theme[z.key])].some((t) => SECTION_TOKEN.test(t));
+}
+
+/**
+ * A header or footer text as markup: the text variables resolved and escaped,
+ * the running tokens turned into the plugin's own elements (counters, the
+ * current section, the logo, the classification). Splitting first keeps a
+ * token that a variable's value happens to contain as plain text.
+ */
+function runningText(text: string, theme: PdfTheme, vars: DocVars, logoDataUri: string): string {
+  return text
+    .split(RUNNING_TOKEN)
+    .map((part, i) => {
+      if (i % 2 === 0) return escapeHtml(resolveTextVariables(part, vars));
+      switch (part.toLowerCase()) {
+        case "{page}": return '<span class="page-num"></span>';
+        case "{pages}": return '<span class="page-total"></span>';
+        case "{section}": return '<span class="rh-section"></span>';
+        case "{logo}": return logoDataUri ? `<img class="rh-logo" src="${logoDataUri}" alt="Logo">` : "";
+        default:
+          return theme.classificationText
+            ? `<span class="rh-classification">${escapeHtml(resolveTextVariables(theme.classificationText, vars))}</span>`
+            : "";
+      }
+    })
+    .join("");
+}
+
+/**
+ * Every running element of the document: those of the 1.4 layout still in
+ * use, then one per zone with a template of its own. The classification's is
+ * always there when set: a cover page shows it whatever the zones say.
+ */
+function buildRunningElements(theme: PdfTheme, vars: DocVars, logoDataUri: string): string {
+  const own = (key: Zone["key"]) => theme[key] !== "";
+  const out: string[] = [];
+  if (!own("headerLeft") && theme.headerText) {
+    out.push(`<div class="running-header-text">${runningText(theme.headerText, theme, vars, logoDataUri)}</div>`);
+  }
+  if (!own("headerRight") && theme.showHeaderLogo && logoDataUri) {
+    out.push(`<div class="running-header-logo"><img src="${logoDataUri}" alt="Logo"></div>`);
+  }
+  if (!own("footerCenter")) out.push(buildRunningFooter(theme, vars, logoDataUri));
+  if (theme.classificationText) {
+    out.push(`<div class="running-classification">${escapeHtml(resolveTextVariables(theme.classificationText, vars))}</div>`);
+  }
+  for (const zone of ZONE_ORDER) {
+    if (own(zone.key)) out.push(`<div class="rh-zone rh-zone-${zone.box}">${runningText(theme[zone.key], theme, vars, logoDataUri)}</div>`);
+  }
+  return out.filter(Boolean).join("\n  ");
+}
+
+/**
+ * The rules under the header and over the footer: on paged.js's margin row,
+ * which spans the text width even when a box is empty (empty boxes are
+ * hidden, a border on them would have gaps). The text then sits on the rule.
+ */
+function runningRules(theme: PdfTheme, bareFirst: boolean): string {
+  if (!theme.headerRule && !theme.footerRule) return "";
+  const page = `.pagedjs_page${bareFirst ? ":not(.pagedjs_first_page)" : ""}`;
+  return `
+/* --- Header and footer rules --- */${theme.headerRule ? `
+${page} .pagedjs_margin-top { border-bottom: 0.5pt solid var(--rh-rule); }
+${page} .pagedjs_margin-top > .pagedjs_margin { align-items: flex-end; padding-bottom: 1.5mm; }` : ""}${theme.footerRule ? `
+${page} .pagedjs_margin-bottom { border-top: 0.5pt solid var(--rh-rule); }
+${page} .pagedjs_margin-bottom > .pagedjs_margin { align-items: flex-start; padding-top: 1.5mm; }` : ""}
+`;
 }
 
 /**
  * Build the running footer markup (pagination counters + optional text).
  */
-function buildRunningFooter(theme: PdfTheme, vars: DocVars): string {
+function buildRunningFooter(theme: PdfTheme, vars: DocVars, logoDataUri: string): string {
   let footerContent = "";
   if (theme.showPagination) {
     footerContent = buildPagination(theme.paginationFormat);
   }
   if (theme.footerText) {
-    const resolvedFooter = escapeHtml(resolveTextVariables(theme.footerText, vars));
+    const resolvedFooter = runningText(theme.footerText, theme, vars, logoDataUri);
     footerContent += footerContent ? ` — ${resolvedFooter}` : resolvedFooter;
   }
   return footerContent ? `<div class="running-footer">${footerContent}</div>` : "";
@@ -230,13 +317,6 @@ function applyUrlDisplay(html: string, mode: PdfTheme["urlDisplay"]): string {
   return root.innerHTML;
 }
 
-/**
- * Build the classification banner markup (running element, every page).
- */
-function buildClassification(theme: PdfTheme, vars: DocVars): string {
-  if (!theme.classificationText) return "";
-  return `<div class="running-classification">${escapeHtml(resolveTextVariables(theme.classificationText, vars))}</div>`;
-}
 
 /**
  * Build the cover page markup (logo + title + subtitle + optional info block).
@@ -440,9 +520,7 @@ export function buildHtml(
   processedBody = applyUrlDisplay(processedBody, theme.urlDisplay);
 
   const body = [
-    buildRunningHeader(theme, vars, logoDataUri),
-    buildRunningFooter(theme, vars),
-    buildClassification(theme, vars),
+    buildRunningElements(theme, vars, logoDataUri),
     buildCover(theme, title, logoDataUri, coverInfo, coverBreak),
     toc,
     processedBody,
@@ -597,9 +675,7 @@ export function buildMergedHtml(
   }
 
   const body = [
-    buildRunningHeader(theme, vars, logoDataUri),
-    buildRunningFooter(theme, vars),
-    buildClassification(theme, vars),
+    buildRunningElements(theme, vars, logoDataUri),
     buildCover(theme, mergedTitle, logoDataUri),
     toc,
     sectionsHtml,

@@ -12,6 +12,8 @@
  *   --rh-h{1-4}-size, -weight, -color,
  *   -case, -tracking                   headings
  *   --rh-header-logo-height
+ *   --rh-running, --rh-running-size,
+ *   --rh-running-case, --rh-running-tracking   header and footer text
  *   --rh-classification                classification banner color
  *   --rh-watermark-color, --rh-watermark-opacity,
  *   --rh-watermark-size, --rh-watermark-rotation
@@ -37,7 +39,6 @@
   --rh-text-soft: #333;
   --rh-strong: #1a1a1a;
   --rh-background: #ffffff;
-  --rh-running: #999;
   --rh-url: #666;
   --rh-footnote: #555;
   --rh-quote-background: linear-gradient(135deg, #f0f4fa 0%, #e8f4f0 100%);
@@ -65,8 +66,10 @@ body {
 .running-header-text {
   position: running(headertext);
   font-family: var(--rh-font-body);
-  font-size: 9px;
+  font-size: var(--rh-running-size);
   color: var(--rh-running);
+  text-transform: var(--rh-running-case);
+  letter-spacing: var(--rh-running-tracking);
 }
 
 /* --- Running header: logo (right) --- */
@@ -82,8 +85,10 @@ body {
 .running-footer {
   position: running(footerblock);
   font-family: var(--rh-font-body);
-  font-size: 9px;
+  font-size: var(--rh-running-size);
   color: var(--rh-running);
+  text-transform: var(--rh-running-case);
+  letter-spacing: var(--rh-running-tracking);
   text-align: center;
 }
 .running-footer .page-num::after {
@@ -91,6 +96,37 @@ body {
 }
 .running-footer .page-total::after {
   content: counter(pages);
+}
+
+/* --- Header and footer zones (headerLeft... footerRight) --- */
+.rh-zone {
+  font-family: var(--rh-font-body);
+  font-size: var(--rh-running-size);
+  color: var(--rh-running);
+  text-transform: var(--rh-running-case);
+  letter-spacing: var(--rh-running-tracking);
+}
+.rh-zone-top-left { position: running(rhtopleft); }
+.rh-zone-top-center { position: running(rhtopcenter); }
+.rh-zone-top-right { position: running(rhtopright); }
+.rh-zone-bottom-left { position: running(rhbottomleft); }
+.rh-zone-bottom-center { position: running(rhbottomcenter); }
+.rh-zone-bottom-right { position: running(rhbottomright); }
+.rh-zone .page-num::after,
+.running-header-text .page-num::after { content: counter(page); }
+.rh-zone .page-total::after,
+.running-header-text .page-total::after { content: counter(pages); }
+/* paged.js turns string() into a custom property it sets on each page. */
+.rh-zone .rh-section::after,
+.running-header-text .rh-section::after,
+.running-footer .rh-section::after { content: string(section); }
+.rh-logo {
+  height: var(--rh-header-logo-height);
+  vertical-align: middle;
+}
+.rh-classification {
+  color: var(--rh-classification);
+  font-weight: 700;
 }
 
 /* --- Classification banner (centered, every page) --- */

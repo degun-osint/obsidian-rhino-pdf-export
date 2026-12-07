@@ -52,6 +52,8 @@ type Expand<T> = { [K in keyof T]: T[K] };
 
 type Added15 =
   | "textColor" | "mutedColor" | "surfaceColor" | "ruleColor" | "headingFont" | "titleHeadingInBody" | "bareFirstPage"
+  | `${"header" | "footer"}${"Left" | "Center" | "Right"}` | "sectionLevel" | "headerRule" | "footerRule"
+  | `running${"FontSize" | "Color" | "Case" | "LetterSpacing"}`
   | `h${1 | 2 | 3 | 4}${"Size" | "Weight" | "Color" | "Case" | "LetterSpacing" | "Decoration"}`;
 
 export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15>>, Expand<PdfTheme13>> = true;

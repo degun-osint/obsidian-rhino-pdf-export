@@ -61,6 +61,12 @@ const PAGE_SIZES = Object.keys(PAGE_DIMS) as PageSize[];
 
 /** Placeholders accepted by the header, footer and classification texts. */
 const TEXT_VARIABLES = "{title}, {filename}, {author}, {date}, {time}, {fm.key}";
+/** Also accepted by the header and footer, which are drawn on every page. */
+const RUNNING_VARIABLES = `${TEXT_VARIABLES}, {page}, {pages}, {section}, {logo}, {classification}`;
+const zoneUi = (label: string, classic: string) => ({
+  label,
+  desc: `Empty: ${classic}. Variables: ${RUNNING_VARIABLES}`,
+});
 
 /** Palette roles a heading can take its color from. */
 const COLOR_ROLES = ["primary", "accent", "text", "muted"] as const;
@@ -238,6 +244,36 @@ export const FIELDS = {
     kind: "boolean", effect: "layout", default: false, doc: true,
     ui: { label: "Bare first page", desc: "No header, footer or page number on page 1, even without a cover page. A cover page is always bare." },
   },
+  // 1.5: six zones. An empty one shows what 1.4 put there, so a theme or a
+  // note that sets none renders as before.
+  headerLeft: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Header left", "the header text") },
+  headerCenter: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Header center", "the classification") },
+  headerRight: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Header right", "the header logo") },
+  footerLeft: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Footer left", "nothing") },
+  footerCenter: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Footer center", "the page number and the footer text") },
+  footerRight: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Footer right", "nothing") },
+  sectionLevel: {
+    kind: "enum", effect: "layout", default: "h2", values: ["h1", "h2", "h3"], doc: true,
+    ui: { label: "Section heading", desc: "The heading level {section} shows: the last one met on the page or before it", options: [["h1", "Heading 1"], ["h2", "Heading 2"], ["h3", "Heading 3"]] },
+  },
+  runningFontSize: { kind: "length", effect: "paint", css: { var: "--rh-running-size" }, default: "9px", doc: true, ui: { label: "Header and footer size" } },
+  runningColor: { kind: "color", effect: "paint", css: { var: "--rh-running" }, default: "#999", doc: true, ui: { label: "Header and footer color" } },
+  runningCase: {
+    kind: "enum", effect: "paint", css: { var: "--rh-running-case", map: CASE_MAP }, default: "none", values: CASES, doc: true,
+    ui: { label: "Header and footer case", options: CASE_OPTIONS },
+  },
+  runningLetterSpacing: {
+    kind: "length", effect: "paint", css: { var: "--rh-running-tracking" }, default: "0", doc: true,
+    ui: { label: "Header and footer letter spacing", desc: "e.g. 0.1em" },
+  },
+  headerRule: {
+    kind: "boolean", effect: "layout", default: false, doc: true,
+    ui: { label: "Rule under the header", desc: "A line across the page under the header, in the rule color. The header sits on it." },
+  },
+  footerRule: {
+    kind: "boolean", effect: "layout", default: false, doc: true,
+    ui: { label: "Rule above the footer", desc: "A line across the page above the footer, in the rule color. The footer hangs from it." },
+  },
 
   urlDisplay: {
     kind: "enum", effect: "structure", default: "off", values: ["off", "inline", "footnote"], doc: true,
@@ -407,6 +443,14 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   {
     heading: "Header and footer",
     fields: ["showHeaderLogo", "headerLogoHeight", "headerText", "showPagination", "paginationFormat", "footerText", "bareFirstPage", "urlDisplay"],
+  },
+  {
+    heading: "Header and footer zones",
+    desc: "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there.",
+    fields: [
+      "headerLeft", "headerCenter", "headerRight", "footerLeft", "footerCenter", "footerRight", "sectionLevel",
+      "runningFontSize", "runningColor", "runningCase", "runningLetterSpacing", "headerRule", "footerRule",
+    ],
   },
   { heading: "Watermark", fields: ["watermarkText", "watermarkColor", "watermarkOpacity", "watermarkFontSize", "watermarkRotation"] },
   { heading: "Classification banner", fields: ["classificationText", "classificationColor"] },

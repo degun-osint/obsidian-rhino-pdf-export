@@ -118,6 +118,11 @@ const INSPECT = `(() => {
       cover: !!(c && c.querySelector(".cover")),
       text: norm(c && c.innerText),
       heads: [...(c ? c.querySelectorAll("h1,h2,h3,h4,h5,h6") : [])].map((h) => norm(h.innerText)),
+      // Margin boxes with content, by position, and the header/footer rules.
+      margins: Object.fromEntries([...p.querySelectorAll(".pagedjs_margin.hasContent")].map((m) =>
+        [m.className.match(/pagedjs_margin-([a-z-]+)/)[1], norm(m.innerText)])),
+      rules: [getComputedStyle(p.querySelector(".pagedjs_margin-top")).borderBottomWidth,
+        getComputedStyle(p.querySelector(".pagedjs_margin-bottom")).borderTopWidth],
     };
   });
   const toc = [...document.querySelectorAll(".toc li")].map((li) => norm(li.innerText));
@@ -194,6 +199,33 @@ const SPECS = {
       JSON.stringify(r.pages.map((p) => p.text.slice(0, 25))));
     check("m: a heading 1 not repeating the title stays", all(r.pages).includes("Partie B2"));
   },
+  z: (r) => {
+    if (!hasPdftotext) return skip("z: header and footer zones", "pdftotext not found, install poppler");
+    const n = r.pages.length;
+    const top = r.pages.map((_, i) => band("z", i + 1, "top"));
+    const bottom = r.pages.map((_, i) => band("z", i + 1, "bottom"));
+    check("z: cover page shows the classification only", top[0] === "SECRET" && bottom[0] === "", `${top[0]} | ${bottom[0]}`);
+    check("z: header zones, in order", top.slice(1).every((t) => t === "DOC · RAPPORT SECRET DGA / DID"), JSON.stringify(top));
+    // The section is the first h2 starting on the page, else the last one met before it.
+    let last = "";
+    const sections = r.pages.map((p) => {
+      const hs = p.heads.filter((x) => /^\d\./.test(x)).map((x) => x.toUpperCase());
+      const shown = hs[0] ?? last;
+      last = hs.at(-1) ?? last;
+      return shown;
+    });
+    const want = sections.map((s, i) => `${s} SECRET ${i + 1} / ${n}`).slice(1);
+    check("z: footer: current section, classification, page count", JSON.stringify(bottom.slice(1)) === JSON.stringify(want), `${JSON.stringify(bottom)} vs ${JSON.stringify(want)}`);
+    check("z: rules on every page but the cover", r.pages.every((p, i) => (i === 0) === (p.rules[0] === "0px" && p.rules[1] === "0px")), JSON.stringify(r.pages.map((p) => p.rules)));
+  },
+  z2: (r) => {
+    if (!hasPdftotext) return skip("z2: tokens in the classic texts", "pdftotext not found, install poppler");
+    const n = r.pages.length;
+    const top = r.pages.map((_, i) => band("z2", i + 1, "top"));
+    const bottom = r.pages.map((_, i) => band("z2", i + 1, "bottom"));
+    check("z2: {section} in the classic header text", top[0] === "Doc — Alpha" && top.at(-1) === "Doc — Beta", JSON.stringify(top));
+    check("z2: {page} in the classic footer text", bottom.every((b, i) => b === `${i + 1} / ${n} — page ${i + 1}`), JSON.stringify(bottom));
+  },
   // Next to another forced break, no page is left blank between cover and body.
   t2: (r) => coverThenBody("t2", r, ["Alpha", "Beta"]),
   t3: (r) => coverThenBody("t3", r, ["Partie 1", "Partie 2"]),
@@ -231,6 +263,18 @@ const SPECS = {
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
 };
+
+/**
+ * The text printed in the top or bottom margin of a page, read from the PDF:
+ * counters and string() are pseudo-element content, which innerText never
+ * sees. The fixtures using it are A4 portrait with 25 mm top and bottom
+ * margins (71 pt).
+ */
+function band(name, page, where) {
+  const y = where === "top" ? 0 : 842 - 71;
+  const out = spawnSync("pdftotext", ["-f", `${page}`, "-l", `${page}`, "-x", "0", "-y", `${y}`, "-W", "595", "-H", "71", "-layout", `${dir}/${name}.pdf`, "-"], { encoding: "utf8" });
+  return out.stdout.replace(/\s+/g, " ").trim();
+}
 
 /** Page 1 is the cover alone, then each page starts with the given text. */
 function coverThenBody(name, r, starts) {
@@ -308,7 +352,7 @@ const STALLS = { x3: 8000 };
 /** Fixtures expected to fail fast, with this error. Not compared with --against. */
 const FAILS = { nopaged: "paged.js failed to load" };
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

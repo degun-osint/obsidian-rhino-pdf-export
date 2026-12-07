@@ -1571,6 +1571,268 @@
    "setting": [
     [
      "name",
+     "Header and footer zones"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "el": "p",
+   "text": "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there.",
+   "cls": "setting-item-description"
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header left"
+    ],
+    [
+     "desc",
+     "Empty: the header text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header center"
+    ],
+    [
+     "desc",
+     "Empty: the classification. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header right"
+    ],
+    [
+     "desc",
+     "Empty: the header logo. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Footer left"
+    ],
+    [
+     "desc",
+     "Empty: nothing. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Footer center"
+    ],
+    [
+     "desc",
+     "Empty: the page number and the footer text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Footer right"
+    ],
+    [
+     "desc",
+     "Empty: nothing. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Section heading"
+    ],
+    [
+     "desc",
+     "The heading level {section} shows: the last one met on the page or before it"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "h1",
+       "Heading 1"
+      ],
+      [
+       "h2",
+       "Heading 2"
+      ],
+      [
+       "h3",
+       "Heading 3"
+      ]
+     ],
+     "value": "h2",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header and footer size"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "9px",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header and footer color"
+    ],
+    {
+     "kind": "text",
+     "value": "#999",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header and footer case"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "As written"
+      ],
+      [
+       "uppercase",
+       "Uppercase"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Header and footer letter spacing"
+    ],
+    [
+     "desc",
+     "e.g. 0.1em"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "CSS length",
+     "value": "0",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Rule under the header"
+    ],
+    [
+     "desc",
+     "A line across the page under the header, in the rule color. The header sits on it."
+    ],
+    {
+     "kind": "toggle",
+     "value": false,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Rule above the footer"
+    ],
+    [
+     "desc",
+     "A line across the page above the footer, in the rule color. The footer hangs from it."
+    ],
+    {
+     "kind": "toggle",
+     "value": false,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Watermark"
     ],
     "heading"
@@ -3555,6 +3817,311 @@
    ]
   },
   {
+   "control": "text Header left",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "headerLeft": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "headerLeft": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Header center",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "headerCenter": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "headerCenter": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Header right",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "headerRight": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "headerRight": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Footer left",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "footerLeft": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "footerLeft": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Footer center",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "footerCenter": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "footerCenter": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Footer right",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "footerRight": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "footerRight": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Section heading",
+   "effects": [
+    {
+     "value": "h3",
+     "wrote": {
+      "sectionLevel": "h3"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Header and footer size",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "runningFontSize": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Header and footer color",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "runningColor": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "runningColor": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "runningColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Header and footer case",
+   "effects": [
+    {
+     "value": "uppercase",
+     "wrote": {
+      "runningCase": "uppercase"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Header and footer letter spacing",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "runningLetterSpacing": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "toggle Rule under the header",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "headerRule": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Rule above the footer",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "footerRule": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "text Watermark text",
    "effects": [
     {
@@ -4389,6 +4956,19 @@
    "paginationFormat": "{page} / {pages}",
    "footerText": "",
    "bareFirstPage": false,
+   "headerLeft": "",
+   "headerCenter": "",
+   "headerRight": "",
+   "footerLeft": "",
+   "footerCenter": "",
+   "footerRight": "",
+   "sectionLevel": "h2",
+   "runningFontSize": "9px",
+   "runningColor": "#999",
+   "runningCase": "none",
+   "runningLetterSpacing": "0",
+   "headerRule": false,
+   "footerRule": false,
    "urlDisplay": "off",
    "numberHeadings": false,
    "showLegal": false,
@@ -4467,6 +5047,19 @@
   "paginationFormat": "{page} / {pages}",
   "footerText": "",
   "bareFirstPage": false,
+  "headerLeft": "",
+  "headerCenter": "",
+  "headerRight": "",
+  "footerLeft": "",
+  "footerCenter": "",
+  "footerRight": "",
+  "sectionLevel": "h2",
+  "runningFontSize": "9px",
+  "runningColor": "#999",
+  "runningCase": "none",
+  "runningLetterSpacing": "0",
+  "headerRule": false,
+  "footerRule": false,
   "urlDisplay": "off",
   "numberHeadings": false,
   "showLegal": false,
@@ -4541,6 +5134,19 @@
   "paginationFormat",
   "footerText",
   "bareFirstPage",
+  "headerLeft",
+  "headerCenter",
+  "headerRight",
+  "footerLeft",
+  "footerCenter",
+  "footerRight",
+  "sectionLevel",
+  "runningFontSize",
+  "runningColor",
+  "runningCase",
+  "runningLetterSpacing",
+  "headerRule",
+  "footerRule",
   "urlDisplay",
   "numberHeadings",
   "showLegal",

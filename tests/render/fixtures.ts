@@ -192,6 +192,20 @@ write("m", buildMergedHtml(
     { title: "Note B", bodyHtml: `<h1>Note B</h1><p>TEXTE-B</p>${para}<h1>Partie B2</h1>${para}` }],
   "Dossier", { ...base, showToc: true }, A, vars));
 
+// z. Header and footer zones, laid out like the reference report: title and
+// classification at the top, current section, classification and page count
+// at the bottom, rules, uppercase tracked text. The cover shows the
+// classification only. z2: the tokens in the classic header and footer texts.
+write("z", buildHtml(`<h2>Alpha</h2>${filler}<h2>Beta</h2>${para}<h2>Gamma</h2>${filler}`, "Doc", {
+  ...base, showCover: true, showToc: false, numberHeadings: true, classificationText: "Secret",
+  headerLeft: "{title} · Rapport", headerCenter: "{classification}", headerRight: "DGA / DID",
+  footerLeft: "{section}", footerCenter: "{classification}", footerRight: "{page} / {pages}",
+  runningCase: "uppercase", runningLetterSpacing: "0.1em", runningFontSize: "7pt", runningColor: "#0c3b5c",
+  headerRule: true, footerRule: true, ruleColor: "#bbbbbb",
+}, A, vars));
+write("z2", buildHtml(`<h2>Alpha</h2>${filler}<h2>Beta</h2>${para}`, "Doc",
+  { ...base, headerText: "{title} — {section}", footerText: "page {page}" }, A, vars));
+
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.
