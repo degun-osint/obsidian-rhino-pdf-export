@@ -350,7 +350,6 @@ pre {
   overflow-wrap: break-word;
   white-space: pre-wrap;
   border-left: 4px solid ${a};
-  page-break-inside: avoid;
 }
 pre code {
   background: none;
@@ -364,8 +363,10 @@ table {
   border-collapse: collapse;
   margin: 4mm 0;
   font-size: 9pt;
-  page-break-inside: avoid;
 }
+/* Tables and code blocks may split: kept whole, a long one is pushed to the
+   next page and leaves its heading alone on a near-empty one. Rows stay whole. */
+tr { page-break-inside: avoid; break-inside: avoid; }
 thead { background: ${p}; color: white; }
 th { padding: 2.5mm 3mm; text-align: left; font-weight: 600; font-size: 9pt; }
 td { padding: 2mm 3mm; border-bottom: 1px solid #e0e0e0; }
@@ -514,8 +515,12 @@ strong { font-weight: 700; color: #1a1a1a; }
 
 /* --- Table of contents --- */
 .toc {
-  page-break-before: always;
   page-break-after: always;
+}
+/* Only a cover pushes the TOC to its own page: as the first element of the
+   document, a break before it would leave page 1 blank. */
+.cover + .toc {
+  page-break-before: always;
 }
 .toc h2 {
   border-bottom: none;
@@ -1026,15 +1031,19 @@ export function resolveImagePaths(html: string, vaultBasePath: string): string {
     if (src.startsWith("app://")) {
       // app://local/<absolute-path> or app://obsidian.md/<absolute-path>
       const appMatch = src.match(/^app:\/\/[^/]+(\/.+)$/);
-      if (appMatch) {
-        resolvedPath = decodeURIComponent(appMatch[1]);
-        return `<img${before} src="file://${resolvedPath}"${after}>`;
-      }
+      // Already percent-encoded, as a file:// URL needs to be: decoding it
+      // would turn a "#" in a file name into a URL fragment.
+      if (appMatch) return `<img${before} src="file://${appMatch[1]}"${after}>`;
     }
 
     // Relative path — resolve from vault root
-    // Decode percent-encoded characters
-    resolvedPath = decodeURIComponent(resolvedPath);
+    // Decode percent-encoded characters. A raw "%" (src="100%.png" written in
+    // HTML) is not an escape: keep the path as is rather than fail the export.
+    try {
+      resolvedPath = decodeURIComponent(resolvedPath);
+    } catch {
+      // malformed escape: the path is literal
+    }
     // Remove leading ./
     if (resolvedPath.startsWith("./")) {
       resolvedPath = resolvedPath.substring(2);
@@ -1132,15 +1141,26 @@ function fmValue(vars: DocVars, key: string): string {
  * Replace placeholders in header/footer/classification text:
  * {title} {filename} {author} {date} {time} and {fm.KEY} for any frontmatter key.
  */
+/**
+ * One pass with a replacer function: a value is inserted literally. Chained
+ * `.replace(re, string)` calls read `$&` or `$'` in a title as replacement
+ * patterns, and re-expanded a `{author}` that came from the title itself.
+ */
 function resolveTextVariables(text: string, vars: DocVars): string {
   const now = new Date();
-  return text
-    .replace(/\{title\}/gi, vars.title)
-    .replace(/\{filename\}/gi, vars.filename)
-    .replace(/\{author\}/gi, fmValue(vars, "author"))
-    .replace(/\{date\}/gi, now.toLocaleDateString())
-    .replace(/\{time\}/gi, now.toLocaleTimeString())
-    .replace(/\{fm\.([a-zA-Z0-9_-]+)\}/gi, (_m, key: string) => fmValue(vars, key));
+  return text.replace(
+    /\{(title|filename|author|date|time|fm\.([a-zA-Z0-9_-]+))\}/gi,
+    (_m, name: string, fmKey: string | undefined) => {
+      if (fmKey !== undefined) return fmValue(vars, fmKey);
+      switch (name.toLowerCase()) {
+        case "title": return vars.title;
+        case "filename": return vars.filename;
+        case "author": return fmValue(vars, "author");
+        case "date": return now.toLocaleDateString();
+        default: return now.toLocaleTimeString();
+      }
+    }
+  );
 }
 
 /**

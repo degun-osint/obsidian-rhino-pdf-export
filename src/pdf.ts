@@ -4,7 +4,7 @@ import * as path from "path";
 import * as os from "os";
 import type { ElectronRemote, WebContents } from "electron";
 import electron from "electron";
-import { PDFDocument, PDFDict, PDFName, PDFString, PDFArray, PDFNumber } from "pdf-lib";
+import { PDFDocument, PDFDict, PDFName, PDFHexString, PDFArray, PDFNumber } from "pdf-lib";
 import type { PdfMetadata } from "./types";
 
 function getElectronRemote(): ElectronRemote {
@@ -178,7 +178,10 @@ function applyPdfBookmarks(
     const ref = context.nextRef();
     const dict = context.obj({});
 
-    dict.set(PDFName.of("Title"), PDFString.of(node.entry.title));
+    // A hex string encoded as UTF-16BE: PDFString.of() keeps one byte per
+    // character and escapes nothing, so "’", "€" or CJK came out garbled and an
+    // unbalanced ")" produced an object pdf-lib could not read back.
+    dict.set(PDFName.of("Title"), PDFHexString.fromText(node.entry.title));
     dict.set(PDFName.of("Parent"), parentRef);
 
     // Destination: page + fit
