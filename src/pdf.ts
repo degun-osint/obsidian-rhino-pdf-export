@@ -1,17 +1,12 @@
 import { Notice } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
-import type { ElectronRemote, WebContents } from "electron";
-import electron from "electron";
+import type { WebContents } from "electron";
 import { PDFDocument, PDFDict, PDFName, PDFHexString, PDFArray, PDFNumber } from "pdf-lib";
 import type { PdfMetadata } from "./types";
 import { sessionFile } from "./session";
-
-function getElectronRemote(): ElectronRemote {
-  const remote = electron.remote;
-  if (remote) return remote;
-  return electron as unknown as ElectronRemote;
-}
+import { getElectronRemote } from "./remote";
+import { raceCancel, throwIfCancelled, waitForLayout, type ExportProgress } from "./layout";
 
 interface OutlineEntry {
   title: string;
@@ -30,15 +25,24 @@ interface RenderError {
 // pdf-lib internal types not fully exported
 type PDFRef = ReturnType<PDFDocument["context"]["nextRef"]>;
 
+export interface GenerateOptions {
+  meta?: PdfMetadata;
+  /** Aborting stops the export at its next step: no file is written. */
+  signal?: AbortSignal;
+  onProgress?: (p: ExportProgress) => void;
+}
+
 /**
  * Generate a PDF from HTML using an Electron BrowserWindow + paged.js.
- * The HTML must include paged.js and signal render completion via document.title = "PAGED_READY".
+ * The HTML must include paged.js and publish its state on window.__rhinoState.
  */
 export async function generatePdf(
   html: string,
   outputPath: string,
-  meta?: PdfMetadata
+  opts: GenerateOptions = {}
 ): Promise<void> {
+  const { meta, signal, onProgress } = opts;
+  throwIfCancelled(signal);
   // Next to paged.js, in the session's private folder.
   const tempFile = sessionFile(`export-${Date.now()}.html`);
   fs.writeFileSync(tempFile, html, "utf-8");
@@ -54,15 +58,19 @@ export async function generatePdf(
       contextIsolation: true,
     },
   });
+  const js = <T>(code: string) => raceCancel(win.webContents.executeJavaScript<T>(code), signal);
 
   try {
-    await win.loadFile(tempFile);
+    await raceCancel(win.loadFile(tempFile), signal);
 
     // Wait for paged.js to finish and report its state (status + page count).
-    const state = await waitForPagedJs(win.webContents);
-    const errors = await win.webContents.executeJavaScript<RenderError[]>(
-      "window.__rhinoErrors || []"
-    );
+    onProgress?.({ phase: "layout", pages: 0 });
+    const state = await waitForLayout({
+      exec: (code) => win.webContents.executeJavaScript(code),
+      signal,
+      onPages: (pages) => onProgress?.({ phase: "layout", pages }),
+    });
+    const errors = await js<RenderError[]>("window.__rhinoErrors || []");
     if (errors.length > 0) console.warn("[Rhino PDF] Errors during layout:", errors);
     if (state.status !== "done") {
       const cause = errors.length > 0 ? ` First error: ${String(errors[0].msg)}.` : "";
@@ -75,23 +83,22 @@ export async function generatePdf(
 
     // Short safety margin only — the heavy paint wait (fonts + two animation
     // frames) already happened in-page before PAGED_READY was signalled.
-    await sleep(150);
+    await raceCancel(sleep(150), signal);
 
     // Collect outline data from the DOM
-    const outline = await win.webContents.executeJavaScript<OutlineEntry[]>(
-      "window.__rhinoOutline || []"
-    );
+    const outline = await js<OutlineEntry[]>("window.__rhinoOutline || []");
 
     const expectedPages = state.pages || 0;
+    onProgress?.({ phase: "print" });
 
     // Render to PDF. If the captured page count comes back short of what
     // paged.js laid out, the paint wasn't complete — retry once with a longer
     // wait before giving up (truncation guard).
-    let pdfBytes = await printPdf(win.webContents);
+    let pdfBytes = await raceCancel(printPdf(win.webContents), signal);
     let pdfDoc = await PDFDocument.load(pdfBytes);
     if (expectedPages > 0 && pdfDoc.getPageCount() < expectedPages) {
-      await sleep(1500);
-      pdfBytes = await printPdf(win.webContents);
+      await raceCancel(sleep(1500), signal);
+      pdfBytes = await raceCancel(printPdf(win.webContents), signal);
       pdfDoc = await PDFDocument.load(pdfBytes);
     }
 
@@ -117,6 +124,8 @@ export async function generatePdf(
       pdfBytes = Buffer.from(await pdfDoc.save());
     }
 
+    // Last chance: from here on the file is written in one synchronous go.
+    throwIfCancelled(signal);
     const dir = path.dirname(outputPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -257,33 +266,6 @@ function applyPdfBookmarks(
 
   // Set outline on catalog
   pdfDoc.catalog.set(PDFName.of("Outlines"), outlineRef);
-}
-
-interface PagedState {
-  status: "done" | "timeout" | "error" | "timeout-node";
-  pages: number;
-}
-
-/**
- * Poll the render window until paged.js reports its state on window.__rhinoState.
- * The state distinguishes a clean finish ("done") from a fallback timeout, so the
- * caller can warn instead of silently shipping a truncated PDF.
- *
- * maxMs (180s) sits above the in-page fallback (150s) so that, on a genuine hang,
- * paged.js's own fallback fires first and still reports a page count.
- */
-async function waitForPagedJs(webContents: WebContents, maxMs = 180000): Promise<PagedState> {
-  const start = Date.now();
-  while (Date.now() - start < maxMs) {
-    const state = await webContents.executeJavaScript<PagedState | null>(
-      "window.__rhinoState || null"
-    );
-    if (state) {
-      return state;
-    }
-    await sleep(150);
-  }
-  return { status: "timeout-node", pages: 0 };
 }
 
 function sleep(ms: number): Promise<void> {

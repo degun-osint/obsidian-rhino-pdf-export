@@ -14,6 +14,7 @@ import {
 } from "./render";
 import { isFontFamily, isFontWeight } from "./frontmatter";
 import { generatePdf } from "./pdf";
+import { throwIfCancelled, type ExportProgress } from "./layout";
 import { pagedJsUrl } from "./session";
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -274,6 +275,9 @@ export interface ExportRequest {
   coverInfoKeys: string[];
   outputPath: string;
   assets: RenderAssets;
+  /** Aborting stops the export at its next step: no file is written. */
+  signal?: AbortSignal;
+  onProgress?: (p: ExportProgress) => void;
 }
 
 /**
@@ -281,11 +285,14 @@ export interface ExportRequest {
  * dialog-less quick-export command, so both produce identical output.
  */
 export async function exportNoteToPdf(req: ExportRequest): Promise<void> {
-  const { app, file, theme, coverInfoKeys, outputPath, assets } = req;
+  const { app, file, theme, coverInfoKeys, outputPath, assets, signal, onProgress } = req;
 
+  throwIfCancelled(signal);
+  onProgress?.({ phase: "render" });
   const mdContent = await app.vault.cachedRead(file);
   const title = extractTitle(app, file, mdContent);
   const bodyHtml = await renderNoteHtml(app, mdContent, file.path, theme);
+  throwIfCancelled(signal);
 
   const fm = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
   const vars = makeDocVars(title, file.basename, fm);
@@ -293,5 +300,5 @@ export async function exportNoteToPdf(req: ExportRequest): Promise<void> {
   const html = buildHtml(bodyHtml, title, theme, assets, vars, coverInfo);
 
   const meta = theme.includeMetadata ? makePdfMetadata(title, fm) : undefined;
-  await generatePdf(html, outputPath, meta);
+  await generatePdf(html, outputPath, { meta, signal, onProgress });
 }

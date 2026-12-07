@@ -13,6 +13,7 @@ import type { PdfTheme } from "../src/types";
 import { fieldDef, THEME_KEYS } from "../src/schema";
 import PRINT_CSS from "../src/print.css";
 import { pagedJsUrl, removeSessionDir, sessionFile } from "../src/session";
+import { ExportCancelled, isCancelled, progressLabel, raceCancel, waitForLayout, type PagedState } from "../src/layout";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -244,21 +245,21 @@ const arrow = buildHtml('<h2 data-heading="A > B" dir="auto">A &gt; B</h2><p>x</
 // Serializers differ on ">" in attributes (escaped since the 2025 HTML spec,
 // bare before, and in jsdom 26): accept both.
 const gt = (html: string) => html.replace(/&gt;/g, ">");
-check("L4: '>' in a heading attribute keeps it intact", gt(arrow).includes('<h2 data-heading="A > B" dir="auto" id="toc-0">'), arrow.match(/<h2[^\n]*?<\/h2>/)?.[0]);
-check("L4: TOC entry of that heading is its text", arrow.includes('<a href="#toc-0">A &gt; B</a>'), arrow.match(/<a href="#toc-0">.*?<\/a>/)?.[0]);
+check("lot 4: '>' in a heading attribute keeps it intact", gt(arrow).includes('<h2 data-heading="A > B" dir="auto" id="toc-0">'), arrow.match(/<h2[^\n]*?<\/h2>/)?.[0]);
+check("lot 4: TOC entry of that heading is its text", arrow.includes('<a href="#toc-0">A &gt; B</a>'), arrow.match(/<a href="#toc-0">.*?<\/a>/)?.[0]);
 const ownId = buildHtml('<h2 id="mine">Titre</h2>', "T", { ...base, showCover: false }, NO_ASSETS, vars);
-check("L4: an existing heading id is reused", ownId.includes('<h2 id="mine">') && ownId.includes('href="#mine"') && !ownId.includes("toc-0"));
+check("lot 4: an existing heading id is reused", ownId.includes('<h2 id="mine">') && ownId.includes('href="#mine"') && !ownId.includes("toc-0"));
 const amp = '<p><a href="https://ex.com/?a=1&amp;b=2" class="external-link">lien</a></p>';
 const ampInline = buildHtml(amp, "T", { ...base, urlDisplay: "inline" }, NO_ASSETS, vars);
-check("L4: '&' of an inline URL shown once escaped", ampInline.includes('</a> <span class="rhino-url">(https://ex.com/?a=1&amp;b=2)</span>'), ampInline.match(/rhino-url">[^<]*/)?.[0]);
+check("lot 4: '&' of an inline URL shown once escaped", ampInline.includes('</a> <span class="rhino-url">(https://ex.com/?a=1&amp;b=2)</span>'), ampInline.match(/rhino-url">[^<]*/)?.[0]);
 const ampNote = buildHtml(amp, "T", { ...base, urlDisplay: "footnote" }, NO_ASSETS, vars);
-check("L4: '&' of a footnote URL shown once escaped", ampNote.includes('</a><span class="rhino-footnote">https://ex.com/?a=1&amp;b=2</span>'), ampNote.match(/rhino-footnote">[^<]*/)?.[0]);
+check("lot 4: '&' of a footnote URL shown once escaped", ampNote.includes('</a><span class="rhino-footnote">https://ex.com/?a=1&amp;b=2</span>'), ampNote.match(/rhino-footnote">[^<]*/)?.[0]);
 const injected = buildHtml('<p><a href="https://ex.com/&quot;&gt;&lt;img src=x&gt;">l</a></p>', "T", { ...base, urlDisplay: "inline" }, NO_ASSETS, vars);
 // The href attribute may keep "<" and ">" bare, depending on the serializer;
 // harmless inside quotes. Only the copy shown as text matters here.
-check("L4: markup in a URL stays text", injected.includes('<span class="rhino-url">(https://ex.com/"&gt;&lt;img src=x&gt;)</span>'), injected.match(/rhino-url">[^<]*/)?.[0]);
-check("L4: internal links get no URL", !buildHtml('<p><a href="#x">l</a><a href="Note">n</a></p>', "T", { ...base, urlDisplay: "inline" }, NO_ASSETS, vars).includes('class="rhino-url"'));
-check("L4: '>' in an image alt does not hide its src",
+check("lot 4: markup in a URL stays text", injected.includes('<span class="rhino-url">(https://ex.com/"&gt;&lt;img src=x&gt;)</span>'), injected.match(/rhino-url">[^<]*/)?.[0]);
+check("lot 4: internal links get no URL", !buildHtml('<p><a href="#x">l</a><a href="Note">n</a></p>', "T", { ...base, urlDisplay: "inline" }, NO_ASSETS, vars).includes('class="rhino-url"'));
+check("lot 4: '>' in an image alt does not hide its src",
   gt(resolveImagePaths('<img alt="a > b" src="img/x.png">', "/v")) === '<img alt="a > b" src="file:///v/img/x.png">');
 
 // 7. C4: paged.js ignores inline styles, so the page break between merged notes
@@ -324,5 +325,88 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
   check("session: sweep leaves the new folder alone", !fs.existsSync(path.dirname(fileURLToPath(url3))));
 }
 
-console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
-process.exitCode = failures === 0 ? 0 : 1;
+// 11. Lot 5: waiting for paged.js, progress, cancel (layout.ts), with a fake
+// document instead of Electron.
+async function layoutTests() {
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+  const done: PagedState = { status: "done", pages: 3 };
+  /** A document that lays out one page per poll and is done at `total`. */
+  const fakeDoc = (total: number, href = "file:///a.html") => {
+    let pages = 0;
+    return async () => {
+      pages = Math.min(pages + 1, total);
+      return { href, state: pages === total ? { status: "done", pages } : null, pages };
+    };
+  };
+
+  const seen: number[] = [];
+  const st = await waitForLayout({ exec: fakeDoc(3), sleep: tick, onPages: (n) => seen.push(n) });
+  check("lot 5: wait returns paged.js's state", st.status === "done" && st.pages === 3, JSON.stringify(st));
+  check("lot 5: progress reported on each new page count", seen.join(",") === "1,2,3", seen.join(","));
+
+  const other = await waitForLayout({ exec: fakeDoc(3, "file:///old.html"), href: "file:///a.html", sleep: tick, maxMs: 30 });
+  check("lot 5: a previous document's state does not count", other.status === "timeout-node", JSON.stringify(other));
+
+  let calls = 0;
+  const flaky = async () => {
+    if (++calls < 3) throw new Error("not ready (dom-ready)");
+    return { href: "x", state: done, pages: 3 };
+  };
+  const tolerated = await waitForLayout({ exec: flaky, sleep: tick, tolerateErrors: true });
+  check("lot 5: errors before dom-ready tolerated when asked", tolerated.status === "done" && calls === 3);
+  calls = 0;
+  let thrown = "";
+  try {
+    await waitForLayout({ exec: flaky, sleep: tick });
+  } catch (e) {
+    thrown = String(e);
+  }
+  check("lot 5: errors propagate by default (export window)", thrown.includes("not ready"), thrown);
+
+  // Cancel while the document never answers: must not wait for it.
+  const never = () => new Promise<unknown>(() => { /* hung renderer */ });
+  const ctrl = new AbortController();
+  const pending = waitForLayout({ exec: never, signal: ctrl.signal, sleep: tick });
+  setTimeout(() => ctrl.abort(), 5);
+  const t0 = Date.now();
+  let cancelled: unknown = null;
+  try {
+    await pending;
+  } catch (e) {
+    cancelled = e;
+  }
+  check("lot 5: abort rejects a pending wait with ExportCancelled", isCancelled(cancelled) && Date.now() - t0 < 1000, String(cancelled));
+
+  const pre = new AbortController();
+  pre.abort();
+  let early: unknown = null;
+  try {
+    await waitForLayout({ exec: fakeDoc(1), signal: pre.signal, sleep: tick });
+  } catch (e) {
+    early = e;
+  }
+  check("lot 5: an already aborted signal stops before the first poll", isCancelled(early));
+
+  let raced: unknown = null;
+  const c2 = new AbortController();
+  const r = raceCancel(new Promise((res) => setTimeout(() => res("late"), 50)), c2.signal).catch((e: unknown) => (raced = e));
+  c2.abort();
+  await r;
+  check("lot 5: raceCancel rejects on abort", raced instanceof ExportCancelled);
+  check("lot 5: raceCancel passes values through", (await raceCancel(Promise.resolve(7), new AbortController().signal)) === 7);
+  check("lot 5: raceCancel keeps the original error",
+    await raceCancel(Promise.reject(new Error("boom")), new AbortController().signal).then(() => "", (e: unknown) => String(e)) === "Error: boom");
+  check("lot 5: other errors are not cancellations", !isCancelled(new Error("cancelled")));
+
+  check("lot 5: progress labels",
+    progressLabel({ phase: "layout", pages: 0 }) === "Laying out…" &&
+      progressLabel({ phase: "layout", pages: 1 }) === "Laying out… 1 page" &&
+      progressLabel({ phase: "layout", pages: 12 }) === "Laying out… 12 pages");
+}
+
+void layoutTests()
+  .catch((e: unknown) => check("lot 5: layout tests ran", false, String(e)))
+  .then(() => {
+    console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
+    process.exitCode = failures === 0 ? 0 : 1;
+  });

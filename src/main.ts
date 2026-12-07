@@ -9,6 +9,7 @@ import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme, sa
 import { migrateTheme, storedTheme } from "./schema";
 import { removeSessionDir } from "./session";
 import { AssetCache, exportNoteToPdf, getVaultBasePath } from "./export";
+import { isCancelled, progressLabel } from "./layout";
 import * as path from "path";
 
 export default class RhinoPdfExport extends Plugin {
@@ -107,7 +108,21 @@ export default class RhinoPdfExport extends Plugin {
       path.join(getVaultBasePath(this.app), file.parent?.path ?? "");
     const outputPath = path.join(outputDir, file.basename + ".pdf");
 
-    const notice = new Notice(`Exporting ${file.basename}…`, 0);
+    const run = new AbortController();
+    const label = `Exporting ${file.basename}…`;
+    let textEl: HTMLElement | null = null;
+    const notice = new Notice(
+      createFragment((f) => {
+        textEl = f.createDiv({ text: label });
+        const btn = f.createEl("button", { text: "Cancel", cls: "rhino-notice-cancel" });
+        btn.addEventListener("click", (e) => {
+          // A click on the notice itself dismisses it; the export would go on.
+          e.stopPropagation();
+          run.abort();
+        });
+      }),
+      0
+    );
     try {
       const theme = resolveTheme(base, docConfig);
       await exportNoteToPdf({
@@ -117,11 +132,13 @@ export default class RhinoPdfExport extends Plugin {
         coverInfoKeys: resolveCoverInfoKeys(base, docConfig),
         outputPath,
         assets: await new AssetCache(this.app).get(theme),
+        signal: run.signal,
+        onProgress: (p) => textEl?.setText(`${label} ${progressLabel(p)}`),
       });
       new Notice(`PDF exported → ${outputPath}`);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      new Notice(`Export error: ${message}`);
+      if (isCancelled(err)) new Notice("Export cancelled, no file written.");
+      else new Notice(`Export error: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       notice.hide();
     }

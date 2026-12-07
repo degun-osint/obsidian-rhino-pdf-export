@@ -23,19 +23,10 @@ import {
 } from "./frontmatter";
 import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
 import { MODAL_FIELDS } from "./schema";
-import { sessionFile } from "./session";
-import * as fs from "fs";
+import { PreviewController } from "./preview";
+import { ExportCancelled, isCancelled, progressLabel, type ExportProgress } from "./layout";
+import { getElectronRemote } from "./remote";
 import * as path from "path";
-import type { ElectronRemote } from "electron";
-import electron from "electron";
-
-const PREVIEW_DEBOUNCE_MS = 250;
-
-function getElectronRemote(): ElectronRemote {
-  const remote = electron.remote;
-  if (remote) return remote;
-  return electron as unknown as ElectronRemote;
-}
 
 export class ExportModal extends Modal {
   private settings: PluginSettings;
@@ -48,11 +39,7 @@ export class ExportModal extends Modal {
   private themePinChanged = false;
   private docConfigEl: HTMLElement | null = null;
   private docConfigOpen = false;
-  private previewWebview: HTMLElement | null = null;
-  private previewTempFile: string | null = null;
-  private previewTimer: number | null = null;
-  /** Guards against a slow preview run overwriting a newer one. */
-  private previewGen = 0;
+  private preview: PreviewController | null = null;
   private cachedBodyHtml: string | null = null;
   private cachedTitle: string | null = null;
   private assetCache: AssetCache;
@@ -111,7 +98,7 @@ export class ExportModal extends Modal {
           this.themePinChanged = true;
           // Values shown in "This document" resolve against the base theme.
           this.renderDocConfig();
-          this.schedulePreview();
+          this.preview?.schedule();
         });
       });
 
@@ -125,23 +112,40 @@ export class ExportModal extends Modal {
     });
 
     const previewContainer = contentEl.createDiv("pdf-preview-container");
-    previewContainer.createDiv("pdf-preview-loading").textContent = "Loading preview…";
+
+    // Shown only while an export runs.
+    let cancelRun: AbortController | null = null;
+    let cancelBtn: HTMLElement | null = null;
 
     new Setting(contentEl)
       .addButton((btn) => {
         btn.setButtonText("Export").setCta().onClick(async () => {
+          const run = new AbortController();
+          cancelRun = run;
           btn.setDisabled(true);
           btn.setButtonText("Exporting…");
+          cancelBtn?.show();
           try {
-            await this.doExport();
+            await this.doExport(run.signal, (p) => { btn.setButtonText(progressLabel(p)); });
             this.close();
           } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : String(err);
-            if (message !== "cancelled") new Notice(`Export error: ${message}`);
+            // The save dialog's Cancel says nothing; the Cancel button confirms.
+            if (run.signal.aborted) new Notice("Export cancelled, no file written.");
+            else if (!isCancelled(err)) {
+              new Notice(`Export error: ${err instanceof Error ? err.message : String(err)}`);
+            }
             btn.setDisabled(false);
             btn.setButtonText("Export");
+          } finally {
+            cancelRun = null;
+            cancelBtn?.hide();
           }
         });
+      })
+      .addButton((btn) => {
+        btn.setButtonText("Cancel").onClick(() => cancelRun?.abort());
+        cancelBtn = btn.buttonEl;
+        cancelBtn.hide();
       })
       .addButton((btn) => {
         btn
@@ -156,17 +160,26 @@ export class ExportModal extends Modal {
           .onClick(() => void this.saveAsThemeDefault());
       });
 
-    void this.initPreview(previewContainer);
+    this.preview = new PreviewController({
+      container: previewContainer,
+      build: () => this.buildPreview(),
+      prefix: "preview",
+      placeholder: "Loading preview…",
+      empty: "Nothing to preview.",
+    });
+    void this.preview.refresh();
   }
 
   onClose() {
-    this.cleanupPreview();
+    this.preview?.destroy();
+    this.preview = null;
     this.contentEl.empty();
   }
 
   /** Rebuild the whole modal in place, keeping the rendered markdown cache. */
   private rerender() {
-    this.cleanupPreview();
+    this.preview?.destroy();
+    this.preview = null;
     this.contentEl.empty();
     this.onOpen();
   }
@@ -186,7 +199,7 @@ export class ExportModal extends Modal {
       showCoverInfo: true,
       open: this.docConfigOpen,
       onToggle: (open) => { this.docConfigOpen = open; },
-      onChange: () => this.schedulePreview(),
+      onChange: () => this.preview?.schedule(),
     });
   }
 
@@ -334,18 +347,6 @@ export class ExportModal extends Modal {
     this.rerender();
   }
 
-  private async initPreview(container: HTMLElement) {
-    await this.prepareContent();
-    // createEl has no key for Electron's <webview>; it is an HTMLElement at runtime.
-    const webview = createEl("webview" as "div");
-    webview.addClass("rhino-webview");
-    webview.setAttribute("webpreferences", "javascript=yes");
-    this.previewWebview = webview;
-    container.empty();
-    container.appendChild(webview);
-    await this.updatePreview();
-  }
-
   private async prepareContent() {
     if (this.cachedBodyHtml !== null) return;
 
@@ -360,60 +361,18 @@ export class ExportModal extends Modal {
     );
   }
 
-  /** Coalesce keystrokes: each one used to rerun paged.js on a fresh webview. */
-  private schedulePreview() {
-    if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
-    this.previewTimer = window.setTimeout(() => {
-      this.previewTimer = null;
-      void this.updatePreview();
-    }, PREVIEW_DEBOUNCE_MS);
-  }
-
-  private async updatePreview() {
-    if (!this.previewWebview || this.cachedBodyHtml === null || this.cachedTitle === null) return;
-
-    const gen = ++this.previewGen;
+  /** The preview document: the cached note body under the current settings. */
+  private async buildPreview(): Promise<string | null> {
+    await this.prepareContent();
+    if (this.cachedBodyHtml === null || this.cachedTitle === null) return null;
     const theme = this.getEffectiveTheme();
     const assets = await this.assetCache.get(theme);
-    if (gen !== this.previewGen) return;
-
     const vars = makeDocVars(this.cachedTitle, this.file.basename, this.cachedFrontmatter);
     const coverInfo = coverInfoRows(this.cachedFrontmatter, this.getCoverInfoKeys());
-    const html = buildHtml(this.cachedBodyHtml, this.cachedTitle, theme, assets, vars, coverInfo);
-
-    const tempFile = sessionFile(`preview-${gen}-${Date.now()}.html`);
-    fs.writeFileSync(tempFile, html, "utf-8");
-
-    // A newer run started while we were writing: drop this one rather than let
-    // it clobber the newer preview, and clean up after ourselves.
-    if (gen !== this.previewGen) {
-      try { fs.unlinkSync(tempFile); } catch { /* cleanup non-critical */ }
-      return;
-    }
-
-    this.cleanupPreviewFile();
-    this.previewTempFile = tempFile;
-    this.previewWebview.setAttribute("src", `file://${tempFile}`);
+    return buildHtml(this.cachedBodyHtml, this.cachedTitle, theme, assets, vars, coverInfo);
   }
 
-  private cleanupPreviewFile() {
-    if (this.previewTempFile) {
-      try { fs.unlinkSync(this.previewTempFile); } catch { /* cleanup non-critical */ }
-      this.previewTempFile = null;
-    }
-  }
-
-  private cleanupPreview() {
-    if (this.previewTimer !== null) {
-      window.clearTimeout(this.previewTimer);
-      this.previewTimer = null;
-    }
-    this.previewGen++;
-    this.cleanupPreviewFile();
-    this.previewWebview = null;
-  }
-
-  private async doExport() {
+  private async doExport(signal: AbortSignal, onProgress: (p: ExportProgress) => void) {
     this.settings.lastUsedThemeId = this.selectedTheme.id;
 
     // Keep proposing the note's own folder; lastOutputDir only feeds the
@@ -426,7 +385,7 @@ export class ExportModal extends Modal {
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
 
-    if (result.canceled || !result.filePath) throw new Error("cancelled");
+    if (result.canceled || !result.filePath) throw new ExportCancelled();
 
     this.settings.lastOutputDir = path.dirname(result.filePath);
     await this.saveSettings();
@@ -439,6 +398,8 @@ export class ExportModal extends Modal {
       coverInfoKeys: this.getCoverInfoKeys(),
       outputPath: result.filePath,
       assets: await this.assetCache.get(theme),
+      signal,
+      onProgress,
     });
     new Notice(`PDF exported → ${path.basename(result.filePath)}`);
   }

@@ -176,3 +176,22 @@
 .rhino-render-probe {
   height: var(--rhino-render-height);
 }
+
+/* Preview status: layout progress, page count, errors */
+.rhino-preview-status {
+  min-height: 1.4em;
+  margin: -8px 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.rhino-preview-status.is-error {
+  color: var(--text-error);
+  text-align: left;
+}
+
+/* Cancel button of the quick-export notice */
+.rhino-notice-cancel {
+  margin-top: 6px;
+}

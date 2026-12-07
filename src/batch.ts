@@ -27,19 +27,21 @@ import {
 } from "./export";
 import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
 import { BATCH_FIELDS } from "./schema";
-import { sessionFile } from "./session";
-import * as fs from "fs";
+import { PreviewController } from "./preview";
+import { isCancelled, progressLabel, throwIfCancelled, type ExportProgress } from "./layout";
+import { getElectronRemote } from "./remote";
 import * as path from "path";
-import type { ElectronRemote } from "electron";
-import electron from "electron";
 
 const EMPTY_DOC_CONFIG: DocConfig = { overrides: {}, ignoredKeys: [] };
-const PREVIEW_DEBOUNCE_MS = 250;
 
-function getElectronRemote(): ElectronRemote {
-  const remote = electron.remote;
-  if (remote) return remote;
-  return electron as unknown as ElectronRemote;
+/** The progress widgets of the modal, and the run's cancel signal. */
+interface BatchRun {
+  signal: AbortSignal;
+  bar: HTMLProgressElement;
+  /** "3/12 — note name", then what that note is at. */
+  step: (i: number, total: number, name: string) => void;
+  detail: (p: ExportProgress) => void;
+  text: (t: string) => void;
 }
 
 export class BatchExportModal extends Modal {
@@ -52,10 +54,7 @@ export class BatchExportModal extends Modal {
   private recursive = false;
   private docConfigEl: HTMLElement | null = null;
   private docConfigOpen = false;
-  private previewWebview: HTMLElement | null = null;
-  private previewTempFile: string | null = null;
-  private previewTimer: number | null = null;
-  private previewGen = 0;
+  private preview: PreviewController | null = null;
   private assetCache: AssetCache;
 
   constructor(
@@ -102,7 +101,7 @@ export class BatchExportModal extends Modal {
         dd.onChange((val) => {
           this.selectedTheme = allThemes.find((t) => t.id === val) || allThemes[0];
           this.renderDocConfig();
-          this.schedulePreview();
+          this.preview?.schedule();
         });
       });
 
@@ -122,7 +121,7 @@ export class BatchExportModal extends Modal {
         toggle.setValue(this.recursive).onChange((val) => {
           this.recursive = val;
           descEl.textContent = this.fileCountLabel(this.getMdFiles().length);
-          this.schedulePreview();
+          this.preview?.schedule();
         });
       });
 
@@ -131,39 +130,82 @@ export class BatchExportModal extends Modal {
 
     const previewContainer = contentEl.createDiv("pdf-preview-container");
     previewContainer.addClass("is-short");
-    previewContainer.createDiv("pdf-preview-loading").textContent = "Loading preview (1st note)…";
 
     const progressEl = contentEl.createDiv("batch-progress");
     const progressBar = progressEl.createEl("progress");
     const progressText = progressEl.createDiv("batch-progress-text");
 
-    new Setting(contentEl).addButton((btn) => {
-      btn.setButtonText(`Export ${mdFiles.length} notes`).setCta().onClick(async () => {
-        const currentFiles = this.getMdFiles();
-        if (currentFiles.length === 0) {
-          new Notice("No .md files in this folder.");
-          return;
-        }
+    let cancelRun: AbortController | null = null;
+    let cancelBtn: HTMLElement | null = null;
 
-        btn.setDisabled(true);
-        this.settings.lastUsedThemeId = this.selectedTheme.id;
-        await this.saveSettings();
+    new Setting(contentEl)
+      .addButton((btn) => {
+        btn.setButtonText(`Export ${mdFiles.length} notes`).setCta().onClick(async () => {
+          const currentFiles = this.getMdFiles();
+          if (currentFiles.length === 0) {
+            new Notice("No .md files in this folder.");
+            return;
+          }
 
-        if (this.mergeMode) {
-          await this.exportMerged(currentFiles, progressEl, progressBar, progressText);
-        } else {
-          await this.exportSeparate(currentFiles, progressEl, progressBar, progressText);
-        }
+          const ctrl = new AbortController();
+          cancelRun = ctrl;
+          btn.setDisabled(true);
+          cancelBtn?.show();
+          this.settings.lastUsedThemeId = this.selectedTheme.id;
 
-        this.close();
+          let stepLabel = "";
+          const run: BatchRun = {
+            signal: ctrl.signal,
+            bar: progressBar,
+            step: (i, total, name) => {
+              progressBar.value = i;
+              stepLabel = `${i + 1}/${total} — ${name}`;
+              progressText.textContent = stepLabel;
+            },
+            detail: (p) => { progressText.textContent = `${stepLabel} · ${progressLabel(p)}`; },
+            text: (t) => { progressText.textContent = t; },
+          };
+
+          let done = false;
+          try {
+            await this.saveSettings();
+            done = this.mergeMode
+              ? await this.exportMerged(currentFiles, progressEl, run)
+              : await this.exportSeparate(currentFiles, progressEl, run);
+          } catch (err: unknown) {
+            console.error("Rhino PDF: batch export error:", err);
+            new Notice(`Export error: ${err instanceof Error ? err.message : String(err)}`, 0);
+          } finally {
+            cancelRun = null;
+            cancelBtn?.hide();
+          }
+          // Stay open after a cancelled dialog or run, to adjust and retry.
+          if (done) this.close();
+          else {
+            btn.setDisabled(false);
+            progressEl.removeClass("is-active");
+          }
+        });
+      })
+      .addButton((btn) => {
+        btn.setButtonText("Cancel").onClick(() => cancelRun?.abort());
+        cancelBtn = btn.buttonEl;
+        cancelBtn.hide();
       });
-    });
 
-    void this.initPreview(previewContainer);
+    this.preview = new PreviewController({
+      container: previewContainer,
+      build: () => this.buildPreview(),
+      prefix: "batch-preview",
+      placeholder: "Loading preview (1st note)…",
+      empty: "No note to preview.",
+    });
+    void this.preview.refresh();
   }
 
   onClose() {
-    this.cleanupPreview();
+    this.preview?.destroy();
+    this.preview = null;
     this.contentEl.empty();
   }
 
@@ -184,7 +226,7 @@ export class BatchExportModal extends Modal {
       fields: BATCH_FIELDS,
       open: this.docConfigOpen,
       onToggle: (open) => { this.docConfigOpen = open; },
-      onChange: () => this.schedulePreview(),
+      onChange: () => this.preview?.schedule(),
     });
   }
 
@@ -204,130 +246,71 @@ export class BatchExportModal extends Modal {
     return { theme: resolveTheme(base, docConfig, this.state.edits), docConfig };
   }
 
-  private async initPreview(container: HTMLElement) {
-    const mdFiles = this.getMdFiles();
-    if (mdFiles.length === 0) return;
-
-    // createEl has no key for Electron's <webview>; it is an HTMLElement at runtime.
-    const webview = createEl("webview" as "div");
-    webview.addClass("rhino-webview");
-    webview.setAttribute("webpreferences", "javascript=yes");
-    this.previewWebview = webview;
-    container.empty();
-    container.appendChild(webview);
-    await this.updatePreview();
-  }
-
-  private schedulePreview() {
-    if (this.previewTimer !== null) window.clearTimeout(this.previewTimer);
-    this.previewTimer = window.setTimeout(() => {
-      this.previewTimer = null;
-      void this.updatePreview();
-    }, PREVIEW_DEBOUNCE_MS);
-  }
-
-  private async updatePreview() {
-    if (!this.previewWebview) return;
+  /** The preview document: the first note, rendered again on each change. */
+  private async buildPreview(): Promise<string | null> {
     const files = this.getMdFiles();
-    if (files.length === 0) return;
+    if (files.length === 0) return null;
 
-    const gen = ++this.previewGen;
     const firstFile = files[0];
     const { theme, docConfig } = this.resolveForFile(firstFile);
-
     const mdContent = await this.app.vault.cachedRead(firstFile);
-    if (gen !== this.previewGen) return;
-
     const title = extractTitle(this.app, firstFile, mdContent);
     const bodyHtml = await renderNoteHtml(this.app, mdContent, firstFile.path, theme);
     const assets = await this.assetCache.get(theme, false);
-    if (gen !== this.previewGen) return;
 
     const fm = this.app.metadataCache.getFileCache(firstFile)?.frontmatter ?? {};
     const vars = makeDocVars(title, firstFile.basename, fm);
     const coverInfo = coverInfoRows(fm, resolveCoverInfoKeys(theme, docConfig));
-    const html = buildHtml(bodyHtml, title, theme, assets, vars, coverInfo);
-
-    const tempFile = sessionFile(`batch-preview-${gen}-${Date.now()}.html`);
-    fs.writeFileSync(tempFile, html, "utf-8");
-
-    if (gen !== this.previewGen) {
-      try { fs.unlinkSync(tempFile); } catch { /* cleanup non-critical */ }
-      return;
-    }
-
-    this.cleanupPreviewFile();
-    this.previewTempFile = tempFile;
-    this.previewWebview.setAttribute("src", `file://${tempFile}`);
+    return buildHtml(bodyHtml, title, theme, assets, vars, coverInfo);
   }
 
-  private cleanupPreviewFile() {
-    if (this.previewTempFile) {
-      try { fs.unlinkSync(this.previewTempFile); } catch { /* cleanup non-critical */ }
-      this.previewTempFile = null;
-    }
-  }
-
-  private cleanupPreview() {
-    if (this.previewTimer !== null) {
-      window.clearTimeout(this.previewTimer);
-      this.previewTimer = null;
-    }
-    this.previewGen++;
-    this.cleanupPreviewFile();
-    this.previewWebview = null;
-  }
-
-  private async exportSeparate(
-    mdFiles: TFile[],
-    progressEl: HTMLElement,
-    progressBar: HTMLProgressElement,
-    progressText: HTMLElement
-  ) {
+  /** False when nothing was exported: dialog dismissed or run cancelled. */
+  private async exportSeparate(mdFiles: TFile[], progressEl: HTMLElement, run: BatchRun): Promise<boolean> {
     const result = await getElectronRemote().dialog.showOpenDialog({
       defaultPath: this.settings.lastOutputDir || getVaultBasePath(this.app),
       properties: ["openDirectory", "createDirectory"],
       title: "Choose output folder for PDFs",
     });
-    if (result.canceled || !result.filePaths.length) return;
+    if (result.canceled || !result.filePaths.length) return false;
     const outputDir = result.filePaths[0];
 
     this.settings.lastOutputDir = outputDir;
     await this.saveSettings();
 
     progressEl.addClass("is-active");
-    progressBar.max = mdFiles.length;
+    run.bar.max = mdFiles.length;
 
     let success = 0;
     let errors = 0;
 
     for (let i = 0; i < mdFiles.length; i++) {
+      if (run.signal.aborted) break;
       const file = mdFiles[i];
-      progressBar.value = i;
-      progressText.textContent = `${i + 1}/${mdFiles.length} — ${file.basename}`;
+      run.step(i, mdFiles.length, file.basename);
 
       try {
-        await this.exportFile(file, outputDir);
+        await this.exportFile(file, outputDir, run);
         success++;
       } catch (err: unknown) {
+        // The note being exported when Cancel was hit is not an error.
+        if (isCancelled(err)) break;
         errors++;
         console.error(`Rhino PDF: export error ${file.path}:`, err);
       }
     }
 
-    progressBar.value = mdFiles.length;
-    new Notice(
-      `Batch export done: ${success} PDF${success > 1 ? "s" : ""} generated` +
-      (errors > 0 ? `, ${errors} error${errors > 1 ? "s" : ""}` : "")
-    );
+    const errorPart = errors > 0 ? `, ${errors} error${errors > 1 ? "s" : ""}` : "";
+    if (run.signal.aborted) {
+      new Notice(`Batch export cancelled: ${success} of ${mdFiles.length} PDFs generated${errorPart}.`, 0);
+      return false;
+    }
+    run.bar.value = mdFiles.length;
+    new Notice(`Batch export done: ${success} PDF${success > 1 ? "s" : ""} generated${errorPart}`);
+    return true;
   }
 
-  private async exportMerged(
-    mdFiles: TFile[],
-    progressEl: HTMLElement,
-    progressBar: HTMLProgressElement,
-    progressText: HTMLElement
-  ) {
+  /** False when nothing was exported: dialog dismissed or run cancelled. */
+  private async exportMerged(mdFiles: TFile[], progressEl: HTMLElement, run: BatchRun): Promise<boolean> {
     const folderName = this.folder.name || "vault";
     const defaultPath = path.join(
       this.settings.lastOutputDir || getVaultBasePath(this.app),
@@ -337,13 +320,13 @@ export class BatchExportModal extends Modal {
       defaultPath,
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
-    if (result.canceled || !result.filePath) return;
+    if (result.canceled || !result.filePath) return false;
 
     this.settings.lastOutputDir = path.dirname(result.filePath);
     await this.saveSettings();
 
     progressEl.addClass("is-active");
-    progressBar.max = mdFiles.length;
+    run.bar.max = mdFiles.length;
 
     const theme = this.getEffectiveTheme();
     const assets = await this.assetCache.get(theme);
@@ -352,9 +335,9 @@ export class BatchExportModal extends Modal {
     const failed: string[] = [];
 
     for (let i = 0; i < mdFiles.length; i++) {
+      if (run.signal.aborted) break;
       const file = mdFiles[i];
-      progressBar.value = i;
-      progressText.textContent = `${i + 1}/${mdFiles.length} — ${file.basename}`;
+      run.step(i, mdFiles.length, file.basename);
 
       try {
         const mdContent = await this.app.vault.cachedRead(file);
@@ -379,20 +362,34 @@ export class BatchExportModal extends Modal {
       }
     }
 
+    if (run.signal.aborted) {
+      new Notice("Merged export cancelled, no file written.");
+      return false;
+    }
     if (sections.length === 0) {
       new Notice(`Merged export cancelled: none of the ${mdFiles.length} notes could be rendered. Details in the developer console.`, 0);
-      return;
+      return false;
     }
 
-    progressText.textContent = "Generating merged PDF…";
+    run.bar.value = mdFiles.length;
+    run.text("Generating merged PDF…");
 
     const mergedTitle = folderName;
     const vars = makeDocVars(mergedTitle, folderName, {});
     const html = buildMergedHtml(sections, mergedTitle, theme, assets, vars);
     const meta = theme.includeMetadata ? makePdfMetadata(mergedTitle, {}) : undefined;
-    await generatePdf(html, result.filePath, meta);
+    try {
+      await generatePdf(html, result.filePath, {
+        meta,
+        signal: run.signal,
+        onProgress: (p) => run.text(`Generating merged PDF… ${progressLabel(p)}`),
+      });
+    } catch (err: unknown) {
+      if (!isCancelled(err)) throw err;
+      new Notice("Merged export cancelled, no file written.");
+      return false;
+    }
 
-    progressBar.value = mdFiles.length;
     if (failed.length > 0) {
       // A merged PDF missing a note looks complete: say which ones, and keep
       // the notice until it is dismissed.
@@ -404,6 +401,7 @@ export class BatchExportModal extends Modal {
     } else {
       new Notice(`Merged PDF exported → ${path.basename(result.filePath)} (${sections.length} notes)`);
     }
+    return true;
   }
 
   /**
@@ -443,7 +441,8 @@ export class BatchExportModal extends Modal {
     return path.dirname(rel);
   }
 
-  private async exportFile(file: TFile, outputDir: string) {
+  private async exportFile(file: TFile, outputDir: string, run: BatchRun) {
+    throwIfCancelled(run.signal);
     const { theme, docConfig } = this.resolveForFile(file);
     await exportNoteToPdf({
       app: this.app,
@@ -456,6 +455,8 @@ export class BatchExportModal extends Modal {
       // Cached per logo+font configuration, so a folder of notes sharing a
       // theme reads each font file once and warns at most once.
       assets: await this.assetCache.get(theme),
+      signal: run.signal,
+      onProgress: run.detail,
     });
   }
 }
