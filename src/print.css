@@ -120,6 +120,17 @@ body {
 .rh-zone .rh-section::after,
 .running-header-text .rh-section::after,
 .running-footer .rh-section::after { content: string(section); }
+/* Two lines at most per zone, cut with an ellipsis: a margin box grows with
+   its text (a long {section}) and would reach the body. On an inner element:
+   paged.js sets the display of the running element itself (none on a bare
+   first page). Not nowrap: paged.js sizes the boxes from their content, one
+   long line would push the other boxes off the page. */
+.rh-zone-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .rh-logo {
   height: var(--rh-header-logo-height);
   vertical-align: middle;

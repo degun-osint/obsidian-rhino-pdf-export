@@ -226,6 +226,20 @@ const SPECS = {
     check("z2: {section} in the classic header text", top[0] === "Doc — Alpha" && top.at(-1) === "Doc — Beta", JSON.stringify(top));
     check("z2: {page} in the classic footer text", bottom.every((b, i) => b === `${i + 1} / ${n} — page ${i + 1}`), JSON.stringify(bottom));
   },
+  // {section} never shows the TOC title nor the cover title.
+  z3: (r) => sectionTops("z3", r, "Alpha"),
+  z4: (r) => sectionTops("z4", r, "Un"),
+  z5: (r) => {
+    if (!hasPdftotext) return skip("z5: zones in a merge", "pdftotext not found, install poppler");
+    const top = r.pages.map((_, i) => band("z5", i + 1, "top"));
+    const bottom = r.pages.map((_, i) => band("z5", i + 1, "bottom"));
+    const n = r.pages.length;
+    const b = r.pages.findIndex((p) => p.text.includes("TEXTE-B"));
+    const want = top.map((_, i) => (i === 0 ? "" : i === 1 ? "Dossier ·" : i < b ? "Dossier · Note A" : "Dossier · Note B"));
+    check("z5: {title} is the dossier's, {section} the note's", b > 2 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
+    // pdftotext drops the spaces around the slash at this size.
+    check("z5: one page number per page", bottom.every((t, i) => t.replace(/\s/g, "") === (i === 0 ? "" : `${i + 1}/${n}`)), JSON.stringify(bottom));
+  },
   // Next to another forced break, no page is left blank between cover and body.
   t2: (r) => coverThenBody("t2", r, ["Alpha", "Beta"]),
   t3: (r) => coverThenBody("t3", r, ["Partie 1", "Partie 2"]),
@@ -352,7 +366,16 @@ const STALLS = { x3: 8000 };
 /** Fixtures expected to fail fast, with this error. Not compared with --against. */
 const FAILS = { nopaged: "paged.js failed to load" };
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "nopaged"];
+/** Pages 2+ of a cover + TOC document: "[]" until the page holding `heading`, "[heading]" from there. */
+function sectionTops(name, r, heading) {
+  if (!hasPdftotext) return skip(`${name}: {section} ignores cover and TOC titles`, "pdftotext not found, install poppler");
+  const top = r.pages.map((_, i) => band(name, i + 1, "top"));
+  const from = r.pages.findIndex((p, i) => i > 1 && p.text.includes(heading));
+  const want = top.map((_, i) => (i === 0 ? "" : i < from ? "[]" : `[${heading}]`));
+  check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
+}
+
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

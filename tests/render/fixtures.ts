@@ -206,6 +206,20 @@ write("z", buildHtml(`<h2>Alpha</h2>${filler}<h2>Beta</h2>${para}<h2>Gamma</h2>$
 write("z2", buildHtml(`<h2>Alpha</h2>${filler}<h2>Beta</h2>${para}`, "Doc",
   { ...base, headerText: "{title} — {section}", footerText: "page {page}" }, A, vars));
 
+// z3: {section} ignores the plugin's own headings: the TOC title (an h2) and
+// the cover title (an h1). Intro text before the first section heading.
+write("z3", buildHtml(`${filler}<h2>Alpha</h2>${para}`, "Doc",
+  { ...base, showCover: true, showToc: true, headerLeft: "[{section}]" }, A, vars));
+write("z4", buildHtml(`<h1>Un</h1>${filler}<h2>Sous</h2>${para}`, "Doc",
+  { ...base, showCover: true, showToc: true, sectionLevel: "h1", headerLeft: "[{section}]" }, A, vars));
+
+// z5: zones in a merge. {title} is the dossier's, {section} the note title
+// (the merged section titles are h2), one page number only.
+write("z5", buildMergedHtml(
+  [{ title: "Note A", bodyHtml: `<p>TEXTE-A</p>${filler}` }, { title: "Note B", bodyHtml: `<p>TEXTE-B</p>${para}` }],
+  "Dossier", { ...base, showCover: true, showToc: true, headerLeft: "{title} · {section}", footerRight: "{page} / {pages}" }, A,
+  makeDocVars("Dossier", "Dossier", {}))); // as batch.ts builds them
+
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.

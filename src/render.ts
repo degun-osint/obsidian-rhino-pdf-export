@@ -140,8 +140,9 @@ ${themeVariables(theme)}
 
 ${PRINT_CSS}
 ${usesSection(theme) ? `
-/* --- {section} in the header or footer --- */
-${theme.sectionLevel} { string-set: section content(text); }
+/* --- {section} in the header or footer: body headings only, not the cover
+   title nor the TOC's (paged.js runs this selector through querySelectorAll) --- */
+${theme.sectionLevel}:not(.cover ${theme.sectionLevel}):not(.toc ${theme.sectionLevel}) { string-set: section content(text); }
 ` : ""}${runningRules(theme, bareFirst)}${theme.pageBreakBeforeH1 || theme.pageBreakBeforeH2 || theme.pageBreakBeforeH3 ? `
 /* --- Automatic page breaks before headings --- */
 ${theme.pageBreakBeforeH1 ? "h1 { break-before: page; page-break-before: always; }" : ""}
@@ -241,7 +242,7 @@ function buildRunningElements(theme: PdfTheme, vars: DocVars, logoDataUri: strin
     out.push(`<div class="running-classification">${escapeHtml(resolveTextVariables(theme.classificationText, vars))}</div>`);
   }
   for (const zone of ZONE_ORDER) {
-    if (own(zone.key)) out.push(`<div class="rh-zone rh-zone-${zone.box}">${runningText(theme[zone.key], theme, vars, logoDataUri)}</div>`);
+    if (own(zone.key)) out.push(`<div class="rh-zone rh-zone-${zone.box}"><span class="rh-zone-text">${runningText(theme[zone.key], theme, vars, logoDataUri)}</span></div>`);
   }
   return out.filter(Boolean).join("\n  ");
 }
