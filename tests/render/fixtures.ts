@@ -171,6 +171,19 @@ ${Array.from({ length: 12 }, (_, i) => `<p>${sentence.repeat(3 + i * 4)}</p><h4>
   h2Decoration: "none", h2Color: "muted", h3Decoration: "rule", h3Weight: 400, h4Decoration: "bar", h4Size: "12pt",
 }, A, vars));
 
+// t. D1 with page breaks before headings 1 and no table of contents: the title
+// heading leaves the body, the break it carried stays, so the cover keeps a
+// page of its own.
+write("t", buildHtml(`<h1 data-heading="Doc" dir="auto">Doc</h1><p>INTRO-MARKER</p>${para}<h1>Annexe</h1>${para}`, "Doc",
+  { ...base, showCover: true, showToc: false, pageBreakBeforeH1: true }, A, vars));
+
+// t2, t3, t4: the same, next to another forced break: a break before h2 too,
+// a second h1 right after the title one, a table of contents.
+const titled = { ...base, showCover: true, showToc: false, pageBreakBeforeH1: true };
+write("t2", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${para}<h2>Beta</h2>${para}`, "Doc", { ...titled, pageBreakBeforeH2: true }, A, vars));
+write("t3", buildHtml(`<h1>Doc</h1><h1>Partie 1</h1>${para}<h1>Partie 2</h1>${para}`, "Doc", titled, A, vars));
+write("t4", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${para}<h1>Partie 2</h1>${para}`, "Doc", { ...titled, showToc: true }, A, vars));
+
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.

@@ -183,6 +183,12 @@ export const FIELDS = {
     ui: { label: "Cover page" },
     exportUi: { label: "Cover page" },
   },
+  // 1.5 (D1): with a cover, the first heading 1 that repeats the title is
+  // removed from the body. On: the 1.4 behavior, the title printed twice.
+  titleHeadingInBody: {
+    kind: "boolean", effect: "structure", default: false, doc: true,
+    ui: { label: "Keep the title heading in the body", desc: "With a cover page, the first heading 1 repeating the title is left out of the body. Turn on to keep it." },
+  },
   showToc: {
     kind: "boolean", effect: "structure", default: false, doc: true,
     ui: { label: "Table of contents", desc: "Auto-generated from h2/h3 headings, after the cover page" },
@@ -204,7 +210,7 @@ export const FIELDS = {
     },
   },
 
-  showHeaderLogo: { kind: "boolean", effect: "structure", default: false, doc: true, ui: { label: "Header logo (page 2+)" } },
+  showHeaderLogo: { kind: "boolean", effect: "structure", default: false, doc: true, ui: { label: "Header logo" } },
   headerLogoHeight: { kind: "length", effect: "paint", css: { var: "--rh-header-logo-height" }, default: "12mm", doc: true, ui: { label: "Header logo height" } },
   headerText: {
     kind: "text", effect: "structure", default: "", doc: true,
@@ -221,6 +227,12 @@ export const FIELDS = {
     kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Footer text", desc: `Variables: ${TEXT_VARIABLES}` },
     exportUi: { label: "Footer text", desc: `Variables: ${TEXT_VARIABLES}` },
+  },
+  // 1.5 (D2): page 1 is bare only when it is a cover. On: the 1.4 behavior,
+  // page 1 bare whatever it holds.
+  bareFirstPage: {
+    kind: "boolean", effect: "layout", default: false, doc: true,
+    ui: { label: "Bare first page", desc: "No header, footer or page number on page 1, even without a cover page. A cover page is always bare." },
   },
 
   urlDisplay: {
@@ -254,11 +266,11 @@ export const FIELDS = {
   // Not overridable: a note could point it at any file of the vault.
   customFonts: { kind: "fonts", effect: "layout", default: [], ui: { label: "Embedded fonts" } },
 
-  // Headings. h1 and h4 had no rule before 1.5: their defaults are the
-  // browser's own (2em and 1em, bold, text color).
-  h1Size: { kind: "length", effect: "layout", css: { var: "--rh-h1-size" }, default: "2em", doc: true, ui: { label: "Size" } },
+  // Headings. h4 had no rule before 1.5: its defaults are the browser's own
+  // (1em, bold, text color). h1 neither, and was given a style in 1.5 (D1).
+  h1Size: { kind: "length", effect: "layout", css: { var: "--rh-h1-size" }, default: "20pt", doc: true, ui: { label: "Size" } },
   h1Weight: { kind: "number", effect: "layout", css: { var: "--rh-h1-weight" }, default: 700, min: 100, max: 900, doc: true, ui: { label: "Weight", slider: WEIGHT_SLIDER } },
-  h1Color: { kind: "enum", effect: "paint", css: { var: "--rh-h1-color", map: COLOR_ROLE_MAP }, default: "text", values: COLOR_ROLES, doc: true, ui: { label: "Color", options: COLOR_ROLE_OPTIONS } },
+  h1Color: { kind: "enum", effect: "paint", css: { var: "--rh-h1-color", map: COLOR_ROLE_MAP }, default: "primary", values: COLOR_ROLES, doc: true, ui: { label: "Color", options: COLOR_ROLE_OPTIONS } },
   h1Case: { kind: "enum", effect: "layout", css: { var: "--rh-h1-case", map: CASE_MAP }, default: "none", values: CASES, doc: true, ui: { label: "Case", options: CASE_OPTIONS } },
   h1LetterSpacing: { kind: "length", effect: "layout", css: { var: "--rh-h1-tracking" }, default: "0", doc: true, ui: { label: "Letter spacing", desc: "e.g. 0.05em" } },
   h1Decoration: { kind: "enum", effect: "layout", variant: "h1-deco", default: "none", values: DECORATIONS, doc: true, ui: { label: "Decoration", options: DECORATION_OPTIONS } },
@@ -387,10 +399,10 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   { heading: "Heading 2", fields: ["h2Size", "h2Weight", "h2Color", "h2Case", "h2LetterSpacing", "h2Decoration"] },
   { heading: "Heading 3", fields: ["h3Size", "h3Weight", "h3Color", "h3Case", "h3LetterSpacing", "h3Decoration"] },
   { heading: "Heading 4", fields: ["h4Size", "h4Weight", "h4Color", "h4Case", "h4LetterSpacing", "h4Decoration"] },
-  { heading: "Cover and contents", fields: ["showCover", "subtitle", "coverInfoFields", "showToc", "tocTitle", "numberHeadings"] },
+  { heading: "Cover and contents", fields: ["showCover", "titleHeadingInBody", "subtitle", "coverInfoFields", "showToc", "tocTitle", "numberHeadings"] },
   {
     heading: "Header and footer",
-    fields: ["showHeaderLogo", "headerLogoHeight", "headerText", "showPagination", "paginationFormat", "footerText", "urlDisplay"],
+    fields: ["showHeaderLogo", "headerLogoHeight", "headerText", "showPagination", "paginationFormat", "footerText", "bareFirstPage", "urlDisplay"],
   },
   { heading: "Watermark", fields: ["watermarkText", "watermarkColor", "watermarkOpacity", "watermarkFontSize", "watermarkRotation"] },
   { heading: "Classification banner", fields: ["classificationText", "classificationColor"] },

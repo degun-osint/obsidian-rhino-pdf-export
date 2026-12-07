@@ -238,6 +238,9 @@ h1 {
   color: var(--rh-h1-color);
   text-transform: var(--rh-h1-case);
   letter-spacing: var(--rh-h1-tracking);
+  margin-top: 12mm;
+  margin-bottom: 6mm;
+  page-break-after: avoid;
 }
 h2 {
   font-family: var(--rh-font-heading);
@@ -268,6 +271,18 @@ h4 {
   color: var(--rh-h4-color);
   text-transform: var(--rh-h4-case);
   letter-spacing: var(--rh-h4-tracking);
+  page-break-after: avoid;
+}
+h5, h6 { page-break-after: avoid; }
+/* The body's title heading was dropped (D1) and carried a page break: the
+   cover takes it over. After the heading rules, on purpose: paged.js applies
+   break rules in stylesheet order, not by the cascade, each one marking the
+   element that follows. The cover title, last in the cover, gets h1's
+   "avoid", which lands on the first body element; declared earlier, this
+   rule would be overwritten by it. */
+.cover.rhino-cover-break {
+  break-after: page;
+  page-break-after: always;
 }
 /* Decorations. The bar is drawn in the heading's own bottom padding: an
    absolutely placed pseudo-element, which paged.js keeps with its heading. */

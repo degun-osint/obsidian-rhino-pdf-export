@@ -51,7 +51,7 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ?
 type Expand<T> = { [K in keyof T]: T[K] };
 
 type Added15 =
-  | "textColor" | "mutedColor" | "surfaceColor" | "ruleColor" | "headingFont"
+  | "textColor" | "mutedColor" | "surfaceColor" | "ruleColor" | "headingFont" | "titleHeadingInBody" | "bareFirstPage"
   | `h${1 | 2 | 3 | 4}${"Size" | "Weight" | "Color" | "Case" | "LetterSpacing" | "Decoration"}`;
 
 export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15>>, Expand<PdfTheme13>> = true;

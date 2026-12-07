@@ -6,7 +6,7 @@
 // The rendering bugs (long callouts, pagination, page totals) need paged.js in
 // a real browser: see tests/render/.
 import "./dom-setup.mjs";
-import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1 } from "../src/render";
+import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading } from "../src/render";
 import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack } from "../src/frontmatter";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
@@ -147,6 +147,7 @@ const everyField: PdfTheme = {
   pageBreakBeforeH3: !blankT.pageBreakBeforeH3, includeMetadata: !blankT.includeMetadata,
   classificationText: "DR", classificationColor: "#ff0000", watermarkText: "COPIE", watermarkColor: "#00ff00",
   watermarkOpacity: 0.5, watermarkFontSize: "40pt", watermarkRotation: 30,
+  titleHeadingInBody: true, bareFirstPage: true,
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
@@ -304,6 +305,45 @@ check("print.css: no theme property also declared in the sheet", overlap.length 
 check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
 const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
 check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") && rootBlock.includes("--rh-watermark-rotation: -30deg;"), rootBlock);
+
+// 9b. 1.5, D1: with a cover, the body's first heading 1 is dropped when it
+// repeats the title. D2: page 1 is bare only when it is a cover.
+{
+  const h1s = (html: string) => [...html.matchAll(/<h1[^>]*>(.*?)<\/h1>/g)].map((m) => m[1]);
+  const bodyOf = (html: string) => html.slice(html.indexOf("<body>"));
+  const cover = { ...base, showCover: true, showToc: false };
+  const doc = '<h1 data-heading="Rapport" dir="auto">Rapport</h1><p>x</p><h1>Annexe</h1>';
+  check("D1: the title heading leaves the body, the cover keeps the title",
+    JSON.stringify(h1s(bodyOf(buildHtml(doc, "Rapport", cover, NO_ASSETS, vars)))) === JSON.stringify(["Rapport", "Annexe"]),
+    JSON.stringify(h1s(bodyOf(buildHtml(doc, "Rapport", cover, NO_ASSETS, vars)))));
+  check("D1: only the first heading 1, the others stay",
+    stripTitleHeading('<h1>Rapport</h1><h1>Rapport</h1>', "Rapport") === "<h1>Rapport</h1>");
+  check("D1: a heading 1 after some text still repeats the title",
+    stripTitleHeading('<p>intro</p><h1>Rapport</h1>', "Rapport") === "<p>intro</p>");
+  check("D1: a frontmatter title set apart from the heading keeps it",
+    stripTitleHeading('<h1>Rapport</h1>', "Titre du frontmatter") === "<h1>Rapport</h1>");
+  check("D1: the first heading 1 differs, nothing dropped",
+    stripTitleHeading('<h1>Autre</h1><h1>Rapport</h1>', "Rapport") === "<h1>Autre</h1><h1>Rapport</h1>");
+  check("D1: no heading 1, body untouched", stripTitleHeading('<h2>Rapport</h2>', "Rapport") === "<h2>Rapport</h2>");
+  check("D1: title from the metadata cache, markup in the heading",
+    stripTitleHeading('<h1><strong>Opération</strong> Deepthreats <a class="internal-link">fiche</a></h1><p>x</p>', "**Opération** Deepthreats [[Fiches/F|fiche]]") === "<p>x</p>");
+  check("D1: whitespace does not matter", stripTitleHeading('<h1> Mon\n  titre </h1>', "Mon titre") === "");
+  const coverDiv = (t: PdfTheme, b = doc) => /<div class="cover[^"]*"/.exec(buildHtml(b, "Rapport", t, NO_ASSETS, vars))?.[0];
+  check("D1: with page breaks before headings 1, the cover takes over the dropped heading's break",
+    coverDiv({ ...cover, pageBreakBeforeH1: true }) === '<div class="cover rhino-cover-break"');
+  check("D1: no cover break without breaks before h1, with a table of contents, or with nothing dropped",
+    [coverDiv(cover), coverDiv({ ...cover, pageBreakBeforeH1: true, showToc: true }), coverDiv({ ...cover, pageBreakBeforeH1: true }, "<p>x</p>")]
+      .every((d) => d === '<div class="cover"'));
+  check("D1: without a cover, the heading stays",
+    h1s(bodyOf(buildHtml(doc, "Rapport", { ...cover, showCover: false }, NO_ASSETS, vars))).length === 2);
+  check("D1: titleHeadingInBody keeps it (1.4 behavior)",
+    h1s(bodyOf(buildHtml(doc, "Rapport", { ...cover, titleHeadingInBody: true }, NO_ASSETS, vars))).length === 3);
+  check("D1: a merge is left alone", buildMergedHtml([{ title: "Rapport", bodyHtml: doc }], "Rapport", cover, NO_ASSETS, vars).includes(">Rapport</h1>"));
+  const first = (t: PdfTheme) => styleBlock(buildHtml("<p>x</p>", "T", t, NO_ASSETS, vars)).includes("@page :first");
+  check("D2: no bare first page without a cover", !first({ ...base, showCover: false }));
+  check("D2: a cover page stays bare", first({ ...base, showCover: true }));
+  check("D2: bareFirstPage keeps page 1 bare (1.4 behavior)", first({ ...base, showCover: false, bareFirstPage: true }));
+}
 
 // 10. Session folder (session.ts): private, self-healing, removed on unload.
 {

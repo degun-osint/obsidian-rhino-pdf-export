@@ -716,7 +716,7 @@
     {
      "kind": "text",
      "placeholder": "CSS length",
-     "value": "2em",
+     "value": "20pt",
      "inputType": "text",
      "cls": []
     }
@@ -768,7 +768,7 @@
        "Muted text"
       ]
      ],
-     "value": "text",
+     "value": "primary",
      "inputType": "text",
      "cls": []
     }
@@ -1313,6 +1313,24 @@
    "setting": [
     [
      "name",
+     "Keep the title heading in the body"
+    ],
+    [
+     "desc",
+     "With a cover page, the first heading 1 repeating the title is left out of the body. Turn on to keep it."
+    ],
+    {
+     "kind": "toggle",
+     "value": false,
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Subtitle"
     ],
     {
@@ -1405,7 +1423,7 @@
    "setting": [
     [
      "name",
-     "Header logo (page 2+)"
+     "Header logo"
     ],
     {
      "kind": "toggle",
@@ -1494,6 +1512,24 @@
     {
      "kind": "text",
      "value": "Réf. {fm.ref}",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Bare first page"
+    ],
+    [
+     "desc",
+     "No header, footer or page number on page 1, even without a cover page. A cover page is always bare."
+    ],
+    {
+     "kind": "toggle",
+     "value": false,
      "inputType": "text",
      "cls": []
     }
@@ -3191,6 +3227,25 @@
    ]
   },
   {
+   "control": "toggle Keep the title heading in the body",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "titleHeadingInBody": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "text Subtitle",
    "effects": [
     {
@@ -3320,7 +3375,7 @@
    ]
   },
   {
-   "control": "toggle Header logo (page 2+)",
+   "control": "toggle Header logo",
    "effects": [
     {
      "value": true,
@@ -3464,6 +3519,25 @@
      "wrote": {
       "footerText": ""
      },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "toggle Bare first page",
+   "effects": [
+    {
+     "value": true,
+     "wrote": {
+      "bareFirstPage": true
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": false,
+     "wrote": {},
      "saved": 1,
      "invalid": false
     }
@@ -4303,6 +4377,7 @@
    "ruleColor": "#e0e0e0",
    "logoPath": "",
    "showCover": false,
+   "titleHeadingInBody": false,
    "showToc": false,
    "tocTitle": "Table of Contents",
    "subtitle": "",
@@ -4313,6 +4388,7 @@
    "showPagination": true,
    "paginationFormat": "{page} / {pages}",
    "footerText": "",
+   "bareFirstPage": false,
    "urlDisplay": "off",
    "numberHeadings": false,
    "showLegal": false,
@@ -4323,9 +4399,9 @@
    "codeFont": "'SF Mono', 'Fira Code', monospace",
    "bodyFontSize": "11pt",
    "customFonts": [],
-   "h1Size": "2em",
+   "h1Size": "20pt",
    "h1Weight": 700,
-   "h1Color": "text",
+   "h1Color": "primary",
    "h1Case": "none",
    "h1LetterSpacing": "0",
    "h1Decoration": "none",
@@ -4379,6 +4455,7 @@
   "ruleColor": "#e0e0e0",
   "logoPath": "",
   "showCover": true,
+  "titleHeadingInBody": false,
   "showToc": false,
   "tocTitle": "Table of Contents",
   "subtitle": "",
@@ -4389,6 +4466,7 @@
   "showPagination": true,
   "paginationFormat": "{page} / {pages}",
   "footerText": "",
+  "bareFirstPage": false,
   "urlDisplay": "off",
   "numberHeadings": false,
   "showLegal": false,
@@ -4399,9 +4477,9 @@
   "codeFont": "'JetBrains Mono', monospace",
   "bodyFontSize": "10pt",
   "customFonts": [],
-  "h1Size": "2em",
+  "h1Size": "20pt",
   "h1Weight": 700,
-  "h1Color": "text",
+  "h1Color": "primary",
   "h1Case": "none",
   "h1LetterSpacing": "0",
   "h1Decoration": "none",
@@ -4452,6 +4530,7 @@
   "ruleColor",
   "logoPath",
   "showCover",
+  "titleHeadingInBody",
   "showToc",
   "tocTitle",
   "subtitle",
@@ -4461,6 +4540,7 @@
   "showPagination",
   "paginationFormat",
   "footerText",
+  "bareFirstPage",
   "urlDisplay",
   "numberHeadings",
   "showLegal",

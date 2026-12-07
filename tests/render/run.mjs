@@ -144,7 +144,7 @@ const INSPECT = `(() => {
     probes.tocTitle = { border: getComputedStyle(e).borderBottomWidth, after: after.content };
   }
   // A heading with nothing after it on its page: left alone at the bottom.
-  const stranded = all("h1,h2,h3,h4,h5,h6").filter((h) => {
+  const stranded = all("h1,h2,h3,h4,h5,h6").filter((h) => !h.closest(".cover")).filter((h) => {
     for (let e = h; e && !e.classList.contains("pagedjs_page_content"); e = e.parentElement) if (e.nextElementSibling) return false;
     return true;
   }).map((h) => norm(h.innerText));
@@ -158,6 +158,7 @@ const bodyHeads = (pages) => pages.flatMap((p) => p.heads).filter((h) => !/^Tabl
 /** Fixture name -> its own checks, beyond the common ones. */
 const SPECS = {
   a: (r) => {
+    footerTotals("a", r, 1); // no cover: page 1 has its footer (D2)
     const t = all(r.pages);
     check("a: 11 pages", r.pages.length === 11, `${r.pages.length}`);
     check("a: 80 of 80 table rows", distinct(t, /Evénement numéro (\d+) /g) === 80, `${distinct(t, /Evénement numéro (\d+) /g)}`);
@@ -180,6 +181,16 @@ const SPECS = {
     footerTotals("d", r);
   },
   d2: (r) => footerTotals("d2", r),
+  t: (r) => {
+    check("t: the cover alone on page 1", r.pages[0]?.cover && r.pages[0]?.text === "Doc", r.pages[0]?.text);
+    check("t: the body starts page 2, without the title heading", (r.pages[1]?.text ?? "").startsWith("INTRO-MARKER"), r.pages[1]?.text.slice(0, 40));
+    check("t: the other heading 1 keeps its break", (r.pages[2]?.text ?? "").startsWith("Annexe"), r.pages[2]?.text.slice(0, 40));
+    footerTotals("t", r);
+  },
+  // Next to another forced break, no page is left blank between cover and body.
+  t2: (r) => coverThenBody("t2", r, ["Alpha", "Beta"]),
+  t3: (r) => coverThenBody("t3", r, ["Partie 1", "Partie 2"]),
+  t4: (r) => coverThenBody("t4", r, ["Table of Contents", "Alpha", "Partie 2"]),
   e0: (r) => {
     const t = all(r.pages);
     check("e0: 60 of 60 callout paragraphs", distinct(t, /Paragraphe (\d+) du callout/g) === 60, `${distinct(t, /Paragraphe (\d+) du callout/g)}`);
@@ -213,6 +224,13 @@ const SPECS = {
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
 };
+
+/** Page 1 is the cover alone, then each page starts with the given text. */
+function coverThenBody(name, r, starts) {
+  check(`${name}: ${starts.length + 1} pages`, r.pages.length === starts.length + 1, `${r.pages.length}`);
+  check(`${name}: the cover alone on page 1`, r.pages[0]?.cover && r.pages[0]?.text === "Doc", r.pages[0]?.text.slice(0, 40));
+  starts.forEach((s, i) => check(`${name}: page ${i + 2} starts with ${s}`, (r.pages[i + 1]?.text ?? "").startsWith(s), r.pages[i + 1]?.text.slice(0, 40)));
+}
 
 /** Every component of the specimen reached the PDF. */
 function specimenComplete(name, r) {
@@ -258,7 +276,7 @@ async function compareWithRef(browser, name, current) {
 }
 
 /** C3: every page past the cover reads "k / N" in its footer, N the real total. */
-function footerTotals(name, r) {
+function footerTotals(name, r, from = 2) {
   if (!hasPdftotext) return skip(`${name}: footer page totals`, "pdftotext not found, install poppler");
   const out = spawnSync("pdftotext", ["-layout", `${dir}/${name}.pdf`, "-"], { encoding: "utf8" });
   const pdfPages = out.stdout.split("\f").filter((_, i, a) => i < a.length - 1 || a[i].trim());
@@ -266,8 +284,8 @@ function footerTotals(name, r) {
   check(`${name}: PDF has ${n} pages`, pdfPages.length === n, `${pdfPages.length}`);
   const wrong = [];
   // pdftotext drops the spaces of the small footer font: "2/6".
-  for (let k = 2; k <= n; k++) if (!new RegExp(`\\b${k}\\s*/\\s*${n}\\b`).test(pdfPages[k - 1] ?? "")) wrong.push(k);
-  check(`${name}: footer reads "k / ${n}" on pages 2 to ${n}`, wrong.length === 0, `wrong on pages ${wrong.join(",")}`);
+  for (let k = from; k <= n; k++) if (!new RegExp(`\\b${k}\\s*/\\s*${n}\\b`).test(pdfPages[k - 1] ?? "")) wrong.push(k);
+  check(`${name}: footer reads "k / ${n}" on pages ${from} to ${n}`, wrong.length === 0, `wrong on pages ${wrong.join(",")}`);
 }
 
 /**
@@ -283,7 +301,7 @@ const STALLS = { x3: 8000 };
 /** Fixtures expected to fail fast, with this error. Not compared with --against. */
 const FAILS = { nopaged: "paged.js failed to load" };
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -324,6 +342,7 @@ await withChrome(async (browser) => {
     check(`${name}: no blank page`, blank.length === 0, `pages ${blank.join(",")}`);
     const titleOnly = pages.flatMap((p, i) => (!p.cover && p.heads.length && p.text === p.heads.join(" ") ? [i + 1] : []));
     check(`${name}: no page holding a heading alone`, titleOnly.length === 0, `pages ${titleOnly.join(",")}`);
+    check(`${name}: no heading left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
     check(`${name}: no injected script ran`, res.pwn === null && res.pwn2 === null, `__pwn=${res.pwn} __pwn2=${res.pwn2}`);
 
     SPECS[name]?.(res);

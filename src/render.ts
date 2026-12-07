@@ -131,13 +131,14 @@ ${fontFaceCss}
   }
 }
 
+${theme.showCover || theme.bareFirstPage ? `
 @page :first {
   margin-top: 15mm;
   @top-left { content: none; }
   @top-right { content: none; }
   @bottom-center { content: none; }${theme.classificationText ? `
   @top-center { content: element(classification); }` : ""}
-}
+}` : ""}
 
 ${themeVariables(theme)}
 
@@ -244,7 +245,8 @@ function buildCover(
   theme: PdfTheme,
   title: string,
   logoDataUri: string,
-  coverInfo: InfoRow[] = []
+  coverInfo: InfoRow[] = [],
+  breakAfter = false
 ): string {
   if (!theme.showCover) return "";
   const coverLogo = logoDataUri ? `<img src="${logoDataUri}" alt="Logo">` : "";
@@ -260,7 +262,7 @@ function buildCover(
       </table>`;
   }
   return `
-    <div class="cover">
+    <div class="cover${breakAfter ? " rhino-cover-break" : ""}">
       ${coverLogo}
       <h1>${escapeHtml(title)}</h1>
       ${subtitle}
@@ -423,9 +425,15 @@ export function buildHtml(
 
   // Table of contents and numbering (anchor IDs and numbers written into the body)
   let toc = "";
-  let processedBody = bodyHtml;
+  let processedBody = theme.showCover && !theme.titleHeadingInBody ? stripTitleHeading(bodyHtml, title) : bodyHtml;
+  // The dropped heading carried the break before headings 1: the cover takes
+  // it over, so the body still starts a page. Not on an empty marker left in
+  // its place: next to another forced break (an h2 or h1 right after), paged.js
+  // gives the marker a page of its own, blank. A table of contents already
+  // starts its own page.
+  const coverBreak = processedBody !== bodyHtml && theme.pageBreakBeforeH1 && !theme.showToc;
   if (theme.showToc || theme.numberHeadings) {
-    const extracted = extractHeadings(bodyHtml, { numbered: theme.numberHeadings });
+    const extracted = extractHeadings(processedBody, { numbered: theme.numberHeadings });
     processedBody = extracted.html;
     if (theme.showToc) toc = buildTocHtml(extracted.headings, theme.tocTitle || "Table of Contents");
   }
@@ -435,13 +443,48 @@ export function buildHtml(
     buildRunningHeader(theme, vars, logoDataUri),
     buildRunningFooter(theme, vars),
     buildClassification(theme, vars),
-    buildCover(theme, title, logoDataUri, coverInfo),
+    buildCover(theme, title, logoDataUri, coverInfo, coverBreak),
     toc,
     processedBody,
     buildLegal(theme),
   ].join("\n  ");
 
   return assembleDocument(css, theme, body, assets.pagedJsUrl);
+}
+
+const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/**
+ * The text a heading's markdown displays: what Obsidian's metadata cache gives
+ * as a heading (`**A** [[b|c]]`) against what the rendered h1 reads (`A c`).
+ */
+function headingPlainText(md: string): string {
+  return squash(
+    md
+      .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, "$1")
+      .replace(/\[\[([^\]]*)\]\]/g, "$1")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/[*_~=`]/g, "")
+  );
+}
+
+/**
+ * D1: with a cover, the note's title would print twice, on the cover and as
+ * the first heading 1 of the body. Drop that heading when it repeats the
+ * title; a heading 1 that says something else (a frontmatter `title` set
+ * apart from it) stays.
+ *
+ * Returns the body untouched when there is nothing to drop.
+ */
+export function stripTitleHeading(bodyHtml: string, title: string): string {
+  const body = parseBody(bodyHtml);
+  const h1 = body.querySelector("h1");
+  if (!h1) return bodyHtml;
+  const wanted = new Set([squash(title), headingPlainText(title)]);
+  const shown = [squash(h1.textContent ?? ""), squash(h1.getAttribute("data-heading") ?? "")];
+  if (!shown.some((t) => t && wanted.has(t))) return bodyHtml;
+  h1.remove();
+  return body.innerHTML;
 }
 
 /**
