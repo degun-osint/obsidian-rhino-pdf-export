@@ -1,11 +1,11 @@
 import { Notice } from "obsidian";
 import * as fs from "fs";
 import * as path from "path";
-import * as os from "os";
 import type { ElectronRemote, WebContents } from "electron";
 import electron from "electron";
 import { PDFDocument, PDFDict, PDFName, PDFHexString, PDFArray, PDFNumber } from "pdf-lib";
 import type { PdfMetadata } from "./types";
+import { sessionFile } from "./session";
 
 function getElectronRemote(): ElectronRemote {
   const remote = electron.remote;
@@ -39,8 +39,8 @@ export async function generatePdf(
   outputPath: string,
   meta?: PdfMetadata
 ): Promise<void> {
-  const tempDir = os.tmpdir();
-  const tempFile = path.join(tempDir, `rhino-pdf-export-${Date.now()}.html`);
+  // Next to paged.js, in the session's private folder.
+  const tempFile = sessionFile(`export-${Date.now()}.html`);
   fs.writeFileSync(tempFile, html, "utf-8");
 
   const remote = getElectronRemote();

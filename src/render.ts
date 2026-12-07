@@ -30,9 +30,15 @@ export interface RenderAssets {
   logoDataUri: string;
   /** @font-face rules for the theme's vault fonts, from buildCustomFontCss(). */
   fontFaceCss: string;
+  /**
+   * file:// URL of paged.js (session.ts), loaded by the document with the CSP
+   * nonce. Empty: the document reports an error instead of paginating.
+   */
+  pagedJsUrl: string;
 }
 
-export const NO_ASSETS: RenderAssets = { logoDataUri: "", fontFaceCss: "" };
+/** No logo, no vault font, no paged.js: for building HTML that is not rendered. */
+export const NO_ASSETS: RenderAssets = { logoDataUri: "", fontFaceCss: "", pagedJsUrl: "" };
 
 /**
  * The printable width of a page, as a CSS expression.
@@ -251,13 +257,32 @@ function buildLegal(theme: PdfTheme): string {
  *   it marks the state as "timeout" so the export side knows the PDF may be
  *   incomplete instead of silently truncating it.
  */
-function buildHeadScripts(theme: PdfTheme, nonce: string): string {
-  const pagedJsB64 = process.env.PAGED_JS_B64;
+function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): string {
+  // paged.js is a separate file (session.ts). If it cannot load, the page must
+  // still say so, or the export waits for the 150 s fallback. A script's load
+  // error does not bubble, but a capturing listener on window sees it; an
+  // `onerror` attribute would be blocked by the CSP. Only our own tag counts,
+  // recognised by the nonce: a note's script blocked by the CSP fires the same
+  // event, and must stay as harmless as it was.
+  const pagedJs = pagedJsUrl
+    ? `  <script nonce="${nonce}" src="${escapeHtml(pagedJsUrl)}"></script>`
+    : `  <script nonce="${nonce}">
+    fail("paged.js not provided");
+  </script>`;
   return `  <script nonce="${nonce}">
     window.__rhinoErrors = [];
     window.onerror = function(msg, src, line, col, err) {
       window.__rhinoErrors.push({msg: msg, src: src, line: line, err: String(err)});
     };
+    function fail(msg) {
+      window.__rhinoErrors.push({msg: msg});
+      window.__rhinoState = { status: "error", pages: 0 };
+      document.title = "PAGED_READY";
+    }
+    window.addEventListener("error", function(e) {
+      var t = e.target;
+      if (t && t.tagName === "SCRIPT" && t.nonce === "${nonce}") fail("paged.js failed to load: " + t.src);
+    }, true);
     window.PagedConfig = {
       auto: true,
       after: function(flow) {${buildOutlineScript()}${buildWatermarkScript(theme)}
@@ -272,15 +297,6 @@ function buildHeadScripts(theme: PdfTheme, nonce: string): string {
         });
       }
     };
-  </script>
-  <script nonce="${nonce}">
-    try {
-      eval(atob("${pagedJsB64}"));
-    } catch(e) {
-      window.__rhinoErrors.push({msg: "eval failed", err: String(e)});
-      window.__rhinoState = { status: "error", pages: 0 };
-      document.title = "PAGED_READY";
-    }
     setTimeout(function() {
       if (!window.__rhinoState) {
         window.__rhinoErrors.push({msg: "paged.js timeout fallback triggered"});
@@ -288,7 +304,8 @@ function buildHeadScripts(theme: PdfTheme, nonce: string): string {
         document.title = "PAGED_READY";
       }
     }, 150000);
-  </script>`;
+  </script>
+${pagedJs}`;
 }
 
 /**
@@ -310,8 +327,9 @@ function validTheme(theme: PdfTheme): PdfTheme {
  *
  * Web images stay allowed on purpose: Obsidian has already fetched them while
  * rendering the note, so blocking them here would only drop them from the PDF.
- * Fonts are always inlined, paged.js injects <style> elements and is started
- * by eval().
+ * Fonts are always inlined, and paged.js injects <style> elements. paged.js
+ * itself is a file:// script carrying the nonce; it does not use eval(), so
+ * 'unsafe-eval' is gone (1.3 handed it base64 to eval).
  */
 function contentSecurityPolicy(nonce: string): string {
   return [
@@ -319,7 +337,7 @@ function contentSecurityPolicy(nonce: string): string {
     "img-src file: data: https: http:",
     "font-src data:",
     "style-src 'unsafe-inline'",
-    `script-src 'nonce-${nonce}' 'unsafe-eval'`,
+    `script-src 'nonce-${nonce}'`,
   ].join("; ");
 }
 
@@ -337,7 +355,7 @@ function randomNonce(): string {
  * a legitimate value reads the same. This holds even if a future theme field
  * forgets its validation.
  */
-function assembleDocument(css: string, theme: PdfTheme, body: string): string {
+function assembleDocument(css: string, theme: PdfTheme, body: string, pagedJsUrl: string): string {
   const safeCss = css.replace(/<\//g, "<\\/");
   const nonce = randomNonce();
   return `<!DOCTYPE html>
@@ -346,7 +364,7 @@ function assembleDocument(css: string, theme: PdfTheme, body: string): string {
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(nonce)}">
   <style>${safeCss}</style>
-${buildHeadScripts(theme, nonce)}
+${buildHeadScripts(theme, nonce, pagedJsUrl)}
 </head>
 <body>
 ${body}
@@ -389,7 +407,7 @@ export function buildHtml(
     buildLegal(theme),
   ].join("\n  ");
 
-  return assembleDocument(css, theme, body);
+  return assembleDocument(css, theme, body, assets.pagedJsUrl);
 }
 
 /**
@@ -498,7 +516,7 @@ export function buildMergedHtml(
     buildLegal(theme),
   ].join("\n  ");
 
-  return assembleDocument(css, theme, body);
+  return assembleDocument(css, theme, body, assets.pagedJsUrl);
 }
 
 interface Heading {

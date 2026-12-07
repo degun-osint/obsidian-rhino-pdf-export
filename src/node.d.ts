@@ -11,8 +11,16 @@
 declare module "fs" {
   export function existsSync(path: string): boolean;
   export function mkdirSync(path: string, options?: { recursive?: boolean }): void;
+  export function mkdtempSync(prefix: string): string;
+  export function readdirSync(path: string): string[];
+  export function statSync(path: string): { mtimeMs: number };
+  export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void;
   export function unlinkSync(path: string): void;
-  export function writeFileSync(path: string, data: string | Uint8Array, encoding?: string): void;
+  export function writeFileSync(
+    path: string,
+    data: string | Uint8Array,
+    options?: string | { encoding?: string; mode?: number }
+  ): void;
 }
 
 declare module "path" {
@@ -23,6 +31,10 @@ declare module "path" {
 
 declare module "os" {
   export function tmpdir(): string;
+}
+
+declare module "url" {
+  export function pathToFileURL(path: string): { href: string };
 }
 
 declare module "zlib" {

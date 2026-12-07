@@ -232,7 +232,10 @@ function footerTotals(name, r) {
  */
 const STALLS = { x3: 8000 };
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3"];
+/** Fixtures expected to fail fast, with this error. Not compared with --against. */
+const FAILS = { nopaged: "paged.js failed to load" };
+
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -249,6 +252,12 @@ await withChrome(async (browser) => {
     if (r.pdf) writeFileSync(`${dir}/${name}.pdf`, r.pdf);
     const pages = r.data?.pages ?? [];
     const res = { ...r.data, pages };
+    if (name in FAILS) {
+      const first = String(r.errors[0]?.msg ?? "");
+      check(`${name}: reports "${FAILS[name]}" (${r.ms} ms)`, r.state?.status === "error" && first.startsWith(FAILS[name]) && r.ms < 5000,
+        `${JSON.stringify(r.state)} ${first}`);
+      continue;
+    }
     if (stalls) {
       // A page that failed to load would also leave __pwn unset: prove it loaded.
       check(`${name}: document loaded`, (res.body ?? "").includes("contenu confidentiel"), (res.body ?? "").slice(0, 80));
@@ -256,7 +265,7 @@ await withChrome(async (browser) => {
       continue;
     }
     const failuresBefore = failures;
-    if (refDir && r.pdf) await compareWithRef(browser, name);
+    if (refDir && r.pdf && !(name in FAILS)) await compareWithRef(browser, name);
 
     // Common checks: the render finishes cleanly, nothing is lost or blank,
     // and nothing from the document runs.

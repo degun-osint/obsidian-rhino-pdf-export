@@ -27,9 +27,9 @@ import {
 } from "./export";
 import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
 import { BATCH_FIELDS } from "./schema";
+import { sessionFile } from "./session";
 import * as fs from "fs";
 import * as path from "path";
-import * as os from "os";
 import type { ElectronRemote } from "electron";
 import electron from "electron";
 
@@ -248,7 +248,7 @@ export class BatchExportModal extends Modal {
     const coverInfo = coverInfoRows(fm, resolveCoverInfoKeys(theme, docConfig));
     const html = buildHtml(bodyHtml, title, theme, assets, vars, coverInfo);
 
-    const tempFile = path.join(os.tmpdir(), `rhino-batch-preview-${gen}-${Date.now()}.html`);
+    const tempFile = sessionFile(`batch-preview-${gen}-${Date.now()}.html`);
     fs.writeFileSync(tempFile, html, "utf-8");
 
     if (gen !== this.previewGen) {

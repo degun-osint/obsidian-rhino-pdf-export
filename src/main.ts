@@ -7,11 +7,16 @@ import { BatchExportModal } from "./batch";
 import { BUILTIN_THEMES, createBlankTheme } from "./themes";
 import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme, sanitizeTheme } from "./frontmatter";
 import { migrateTheme, storedTheme } from "./schema";
+import { removeSessionDir } from "./session";
 import { AssetCache, exportNoteToPdf, getVaultBasePath } from "./export";
 import * as path from "path";
 
 export default class RhinoPdfExport extends Plugin {
   settings: PluginSettings = DEFAULT_SETTINGS;
+
+  onunload() {
+    removeSessionDir();
+  }
 
   async onload() {
     await this.loadSettings();

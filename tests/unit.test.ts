@@ -11,6 +11,11 @@ import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
 import { fieldDef, THEME_KEYS } from "../src/schema";
 import PRINT_CSS from "../src/print.css";
+import { pagedJsUrl, removeSessionDir, sessionFile } from "../src/session";
+import * as fs from "fs";
+import * as path from "path";
+import * as os from "os";
+import { fileURLToPath } from "url";
 
 // The renderer warns about every poisoned value it resets: expected here, and
 // hundreds of lines of noise.
@@ -201,7 +206,13 @@ for (const [md, want] of h1Cases) check(`L1: firstH1 -> ${want}`, firstH1(md) ==
 // 5e. CSP: nothing but the plugin's scripts; web images allowed on purpose.
 const csp = buildHtml(body, "T", base, NO_ASSETS, vars).match(/Content-Security-Policy" content="([^"]+)"/)?.[1] ?? "";
 check("CSP: default-src 'none'", csp.includes("default-src 'none'"));
-check("CSP: scripts by nonce only", /script-src 'nonce-[0-9a-f]{32}' 'unsafe-eval'/.test(csp) && !csp.includes("script-src 'unsafe-inline'"));
+check("CSP: scripts by nonce only, no eval", /script-src 'nonce-[0-9a-f]{32}'(;|$)/.test(csp) && !/script-src[^;]*'unsafe-/.test(csp), csp);
+// Georgia: no bundled font, so the size is that of the document alone.
+const withPaged = buildHtml(body, "T", { ...base, bodyFont: "Georgia, serif", codeFont: "Menlo, monospace" }, { ...NO_ASSETS, pagedJsUrl: "file:///tmp/x%20y/paged.polyfill.js" }, vars);
+const nonce = /'nonce-([0-9a-f]{32})'/.exec(withPaged)?.[1];
+check("paged.js loaded by src, with the nonce", withPaged.includes(`<script nonce="${nonce}" src="file:///tmp/x%20y/paged.polyfill.js"></script>`));
+check("paged.js not inlined", withPaged.length < 60000 && !withPaged.includes("atob("), `${withPaged.length} bytes`);
+check("no paged.js URL: the document reports an error", buildHtml(body, "T", base, NO_ASSETS, vars).includes('fail("paged.js not provided")'));
 check("CSP: web images allowed", csp.includes("img-src file: data: https: http:"));
 const nonces = new Set([0, 1, 2].map(() => buildHtml(body, "T", base, NO_ASSETS, vars).match(/nonce="([0-9a-f]+)"/)?.[1]));
 check("CSP: fresh nonce per document", nonces.size === 3);
@@ -263,6 +274,31 @@ check("print.css: no theme property also declared in the sheet", overlap.length 
 check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
 const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
 check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") && rootBlock.includes("--rh-watermark-rotation: -30deg;"), rootBlock);
+
+// 10. Session folder (session.ts): private, self-healing, removed on unload.
+{
+  const url1 = pagedJsUrl();
+  const file = fileURLToPath(url1);
+  const folder = path.dirname(file);
+  check("session: folder readable by the user only", (fs.statSync(folder).mode & 0o777) === 0o700, (fs.statSync(folder).mode & 0o777).toString(8));
+  check("session: paged.js written once, user only", (fs.statSync(file).mode & 0o777) === 0o600 && fs.readFileSync(file, "utf8").includes("Paged.js v0.4.3"));
+  check("session: HTML files go in the same folder", path.dirname(sessionFile("x.html")) === folder);
+  fs.rmSync(folder, { recursive: true, force: true });
+  const url2 = pagedJsUrl();
+  check("session: a purged folder is recreated with paged.js", url2 !== url1 && fs.existsSync(fileURLToPath(url2)));
+  removeSessionDir();
+  check("session: removed on unload", !fs.existsSync(path.dirname(fileURLToPath(url2))));
+  // Past sessions: a stale folder goes, a recent one stays.
+  const stale = fs.mkdtempSync(path.join(os.tmpdir(), "rhino-pdf-"));
+  const recent = fs.mkdtempSync(path.join(os.tmpdir(), "rhino-pdf-"));
+  const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
+  fs.utimesSync(stale, old, old);
+  const url3 = pagedJsUrl();
+  check("session: folders of past sessions older than a day are swept", !fs.existsSync(stale) && fs.existsSync(recent));
+  fs.rmSync(recent, { recursive: true, force: true });
+  removeSessionDir();
+  check("session: sweep leaves the new folder alone", !fs.existsSync(path.dirname(fileURLToPath(url3))));
+}
 
 console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
 process.exitCode = failures === 0 ? 0 : 1;

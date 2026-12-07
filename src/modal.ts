@@ -23,9 +23,9 @@ import {
 } from "./frontmatter";
 import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
 import { MODAL_FIELDS } from "./schema";
+import { sessionFile } from "./session";
 import * as fs from "fs";
 import * as path from "path";
-import * as os from "os";
 import type { ElectronRemote } from "electron";
 import electron from "electron";
 
@@ -381,7 +381,7 @@ export class ExportModal extends Modal {
     const coverInfo = coverInfoRows(this.cachedFrontmatter, this.getCoverInfoKeys());
     const html = buildHtml(this.cachedBodyHtml, this.cachedTitle, theme, assets, vars, coverInfo);
 
-    const tempFile = path.join(os.tmpdir(), `rhino-preview-${gen}-${Date.now()}.html`);
+    const tempFile = sessionFile(`preview-${gen}-${Date.now()}.html`);
     fs.writeFileSync(tempFile, html, "utf-8");
 
     // A newer run started while we were writing: drop this one rather than let

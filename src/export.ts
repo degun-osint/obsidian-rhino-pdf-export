@@ -14,6 +14,7 @@ import {
 } from "./render";
 import { isFontFamily, isFontWeight } from "./frontmatter";
 import { generatePdf } from "./pdf";
+import { pagedJsUrl } from "./session";
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -244,8 +245,10 @@ export class AssetCache {
   async get(theme: PdfTheme, notify = true): Promise<RenderAssets> {
     // One key for both inputs, with no separator to collide with a path.
     const key = JSON.stringify([theme.logoPath, theme.customFonts ?? []]);
+    // Checked on every call, not cached: the temporary folder can be emptied
+    // while Obsidian runs, and session.ts writes the file back.
     const hit = this.cache.get(key);
-    if (hit) return hit;
+    if (hit) return { ...hit, pagedJsUrl: pagedJsUrl() };
 
     const [logoDataUri, fonts] = await Promise.all([
       loadLogoDataUri(this.app, theme.logoPath),
@@ -257,9 +260,9 @@ export class AssetCache {
       new Notice(`Rhino PDF — font not embedded:\n${fonts.skipped.join("\n")}`, 8000);
     }
 
-    const assets: RenderAssets = { logoDataUri, fontFaceCss: fonts.css };
+    const assets: RenderAssets = { logoDataUri, fontFaceCss: fonts.css, pagedJsUrl: "" };
     this.cache.set(key, assets);
-    return assets;
+    return { ...assets, pagedJsUrl: pagedJsUrl() };
   }
 }
 

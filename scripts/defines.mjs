@@ -22,7 +22,6 @@ function readVendoredCss(path) {
 export function bundleDefines(version) {
   return {
     "process.env.PLUGIN_VERSION": JSON.stringify(version),
-    "process.env.PAGED_JS_B64": JSON.stringify(Buffer.from(readFileSync(root + "src/vendor/paged.polyfill.txt", "utf8")).toString("base64")),
     // Vendored @font-face rules with the woff2 embedded as data: URIs. Injected
     // verbatim into a <style> block, so no base64 wrapper is needed — unlike
     // paged.js, they contain no `</` sequence that would break HTML parsing.

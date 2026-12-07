@@ -24,7 +24,7 @@ const banner = `/*!
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
-  external: ["obsidian", "electron", "@electron/remote", "@codemirror/*", "@lezer/*", "fs", "path", "os", "zlib"],
+  external: ["obsidian", "electron", "@electron/remote", "@codemirror/*", "@lezer/*", "fs", "path", "os", "url", "zlib"],
   format: "cjs",
   target: "es2020",
   logLevel: "info",
@@ -33,8 +33,9 @@ const context = await esbuild.context({
   outfile: "main.js",
   banner: { js: banner },
   define: bundleDefines(manifest.version),
-  // The print stylesheet (src/print.css) is a string in the bundle.
-  loader: { ".css": "text" },
+  // The print stylesheet (src/print.css) and paged.js (src/vendor/*.txt) are
+  // strings in the bundle.
+  loader: { ".css": "text", ".txt": "text" },
 });
 
 if (prod) {
