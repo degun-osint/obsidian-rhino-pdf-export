@@ -6,6 +6,7 @@
 // measured with them on macOS, so they hold on macOS only. Each fixture
 // reproduces a bug fixed in 1.3.4 (see CHANGELOG.md); the letter names are
 // those of the original audit.
+import "../dom-setup.mjs";
 import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS } from "../../src/render";
 import PAGED_JS from "../../src/vendor/paged.polyfill.txt";
 import { createBlankTheme } from "../../src/themes";

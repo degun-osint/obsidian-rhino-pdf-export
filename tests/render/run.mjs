@@ -121,7 +121,19 @@ const INSPECT = `(() => {
     };
   });
   const toc = [...document.querySelectorAll(".toc li")].map((li) => norm(li.innerText));
-  return { pages, toc, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  // What pixels and page text cannot see: anchors, bookmarks, link and image targets.
+  const content = [...document.querySelectorAll(".pagedjs_page_content")];
+  const all = (sel) => content.flatMap((c) => [...c.querySelectorAll(sel)]);
+  const structure = {
+    headings: all("h1,h2,h3,h4,h5,h6").map((h) => [h.tagName, h.id, norm(h.textContent)]),
+    tocLinks: all(".toc a").map((a) => [a.getAttribute("href"), norm(a.textContent)]),
+    outline: window.__rhinoOutline ?? null,
+    urls: all(".rhino-url, .rhino-footnote").map((e) => [e.className, e.textContent]),
+    // paged.js draws a random UUID for each footnote anchor.
+    links: all("a[href]").map((a) => a.getAttribute("href").replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "<uuid>")),
+    images: all("img").map((i) => i.getAttribute("src")),
+  };
+  return { pages, toc, structure, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -185,16 +197,26 @@ function specimenComplete(name, r) {
   for (const m of ["Ligne 6", "commentaire", "Callout dans un callout.", "Texte sous un titre de niveau quatre.", "Une note de bas de page."]) check(`${name}: ${m}`, t.includes(m));
 }
 
-/** Pixel comparison of `name` with its reference build (--against). */
-async function compareWithRef(browser, name) {
+/** Pixel and structure comparison of `name` with its reference build (--against). */
+async function compareWithRef(browser, name, current) {
   const refHtml = `${refDir}/${name}.html`;
   const strip = (f) => readFileSync(f, "utf8").replace(/nonce-[A-Za-z0-9+/=_-]+|nonce="[^"]*"/g, "nonce");
   const htmlSame = strip(refHtml) === strip(`${dir}/${name}.html`);
   if (sameHtml) check(`${name}: HTML identical to ref`, htmlSame);
   else if (!htmlSame) console.log(`INFO  ${name}: HTML differs from ref`);
 
-  const ref = await browser.render(refHtml, { timeoutMs: STALLS[name] });
+  const ref = await browser.render(refHtml, { inspect: INSPECT, timeoutMs: STALLS[name] });
   if (!ref.pdf) return check(`${name}: ref rendered`, false);
+  // Anchors, TOC targets, bookmarks, displayed URLs, link and image targets.
+  const a0 = ref.data?.structure ?? {}, b0 = current?.structure ?? {};
+  const keys = [...new Set([...Object.keys(a0), ...Object.keys(b0)])];
+  const changed = keys.filter((k) => JSON.stringify(a0[k]) !== JSON.stringify(b0[k]));
+  check(`${name}: anchors, TOC, bookmarks, URLs, images identical to ref`, changed.length === 0,
+    changed.map((k) => {
+      const x = a0[k] ?? [], y = b0[k] ?? [];
+      const i = Array.isArray(x) ? x.findIndex((v, j) => JSON.stringify(v) !== JSON.stringify(y[j])) : -1;
+      return `${k}${i >= 0 ? `[${i}]: ${JSON.stringify(x[i])} -> ${JSON.stringify(y?.[i])}` : ""}`;
+    }).join("; "));
   writeFileSync(`${refDir}/${name}.pdf`, ref.pdf);
   const a = rasterize(`${refDir}/${name}.pdf`);
   const b = rasterize(`${dir}/${name}.pdf`);
@@ -265,7 +287,7 @@ await withChrome(async (browser) => {
       continue;
     }
     const failuresBefore = failures;
-    if (refDir && r.pdf && !(name in FAILS)) await compareWithRef(browser, name);
+    if (refDir && r.pdf && !(name in FAILS)) await compareWithRef(browser, name, r.data);
 
     // Common checks: the render finishes cleanly, nothing is lost or blank,
     // and nothing from the document runs.

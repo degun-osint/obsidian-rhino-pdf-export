@@ -39,7 +39,8 @@ export async function bundle(entry, { outdir = outDir, srcRoot, defines, mockObs
     logLevel: "error",
     // The tested modules only use `obsidian` for types; nothing loads at runtime.
     // `mockObsidian` swaps in tests/mocks/obsidian.ts, for tests that drive UI code.
-    external: mockObsidian ? ["electron"] : ["obsidian", "electron"],
+    // jsdom (tests/dom-setup.mjs) is loaded from node_modules, not bundled.
+    external: mockObsidian ? ["electron", "jsdom"] : ["obsidian", "electron", "jsdom"],
     alias: mockObsidian ? { obsidian: testsDir + "mocks/obsidian.ts" } : {},
     define: defines ?? bundleDefines("test"),
     loader: { ".css": "text", ".txt": "text" },

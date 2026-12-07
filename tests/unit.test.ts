@@ -5,6 +5,7 @@
 //
 // The rendering bugs (long callouts, pagination, page totals) need paged.js in
 // a real browser: see tests/render/.
+import "./dom-setup.mjs";
 import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1 } from "../src/render";
 import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack } from "../src/frontmatter";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
@@ -236,6 +237,29 @@ check("C2: merged numbered 1. 1.1 1.1.1 2. 2.1", stable(merged.heads.map(([, n])
 check("C2: merged TOC matches the body", merged.heads.every(([id, n]) => merged.toc.get(id) === n), stable([...merged.toc]));
 const plain = buildHtml("<h2>Alpha</h2>", "T", { ...numbered, numberHeadings: false }, NO_ASSETS, vars);
 check("C2: no numbers when numbering is off", !plain.includes("rhino-heading-num\">"));
+
+// 6b. Lot 4: the transforms work on a parsed DOM, not on the string. The
+// regular expressions of 1.3 stopped at the first ">" of an attribute.
+const arrow = buildHtml('<h2 data-heading="A > B" dir="auto">A &gt; B</h2><p>x</p>', "T", { ...base, showCover: false }, NO_ASSETS, vars);
+// Serializers differ on ">" in attributes (escaped since the 2025 HTML spec,
+// bare before, and in jsdom 26): accept both.
+const gt = (html: string) => html.replace(/&gt;/g, ">");
+check("L4: '>' in a heading attribute keeps it intact", gt(arrow).includes('<h2 data-heading="A > B" dir="auto" id="toc-0">'), arrow.match(/<h2[^\n]*?<\/h2>/)?.[0]);
+check("L4: TOC entry of that heading is its text", arrow.includes('<a href="#toc-0">A &gt; B</a>'), arrow.match(/<a href="#toc-0">.*?<\/a>/)?.[0]);
+const ownId = buildHtml('<h2 id="mine">Titre</h2>', "T", { ...base, showCover: false }, NO_ASSETS, vars);
+check("L4: an existing heading id is reused", ownId.includes('<h2 id="mine">') && ownId.includes('href="#mine"') && !ownId.includes("toc-0"));
+const amp = '<p><a href="https://ex.com/?a=1&amp;b=2" class="external-link">lien</a></p>';
+const ampInline = buildHtml(amp, "T", { ...base, urlDisplay: "inline" }, NO_ASSETS, vars);
+check("L4: '&' of an inline URL shown once escaped", ampInline.includes('</a> <span class="rhino-url">(https://ex.com/?a=1&amp;b=2)</span>'), ampInline.match(/rhino-url">[^<]*/)?.[0]);
+const ampNote = buildHtml(amp, "T", { ...base, urlDisplay: "footnote" }, NO_ASSETS, vars);
+check("L4: '&' of a footnote URL shown once escaped", ampNote.includes('</a><span class="rhino-footnote">https://ex.com/?a=1&amp;b=2</span>'), ampNote.match(/rhino-footnote">[^<]*/)?.[0]);
+const injected = buildHtml('<p><a href="https://ex.com/&quot;&gt;&lt;img src=x&gt;">l</a></p>', "T", { ...base, urlDisplay: "inline" }, NO_ASSETS, vars);
+// The href attribute may keep "<" and ">" bare, depending on the serializer;
+// harmless inside quotes. Only the copy shown as text matters here.
+check("L4: markup in a URL stays text", injected.includes('<span class="rhino-url">(https://ex.com/"&gt;&lt;img src=x&gt;)</span>'), injected.match(/rhino-url">[^<]*/)?.[0]);
+check("L4: internal links get no URL", !buildHtml('<p><a href="#x">l</a><a href="Note">n</a></p>', "T", { ...base, urlDisplay: "inline" }, NO_ASSETS, vars).includes('class="rhino-url"'));
+check("L4: '>' in an image alt does not hide its src",
+  gt(resolveImagePaths('<img alt="a > b" src="img/x.png">', "/v")) === '<img alt="a > b" src="file:///v/img/x.png">');
 
 // 7. C4: paged.js ignores inline styles, so the page break between merged notes
 // must be a stylesheet rule.

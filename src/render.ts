@@ -175,6 +175,21 @@ function buildPagination(format: string): string {
 }
 
 /**
+ * Parse an HTML fragment into the body of an inert document: DOMParser loads
+ * no image and runs no handler, unlike `innerHTML` on an element of Obsidian's
+ * own window. The transforms below work on that DOM and serialize it back.
+ *
+ * They used to be regular expressions over the string, which broke on any `>`
+ * inside an attribute: Chromium serialized `data-heading="A > B"` unescaped
+ * until the HTML specification changed in 2025, and the heading id landed
+ * inside that attribute. The DOM does not depend on either serialization.
+ */
+function parseBody(html: string): HTMLElement {
+  return new DOMParser().parseFromString(`<!DOCTYPE html><html><body>${html}</body></html>`, "text/html").body;
+}
+
+
+/**
  * Render external links according to the theme's urlDisplay mode:
  * - "inline": append the URL in parentheses after the link
  * - "footnote": move the URL into a paged.js footnote at the bottom of the page
@@ -182,17 +197,16 @@ function buildPagination(format: string): string {
  */
 function applyUrlDisplay(html: string, mode: PdfTheme["urlDisplay"]): string {
   if (mode === "off") return html;
-  return html.replace(
-    /<a\s([^>]*?)href="(https?:\/\/[^"]+)"([^>]*?)>([\s\S]*?)<\/a>/gi,
-    (_m, pre: string, href: string, post: string, inner: string) => {
-      const anchor = `<a ${pre}href="${href}"${post}>${inner}</a>`;
-      if (mode === "inline") {
-        return `${anchor} <span class="rhino-url">(${escapeHtml(href)})</span>`;
-      }
-      // footnote
-      return `${anchor}<span class="rhino-footnote">${escapeHtml(href)}</span>`;
-    }
-  );
+  const root = parseBody(html);
+  for (const a of Array.from(root.querySelectorAll("a[href]"))) {
+    // The attribute value, decoded: a "&" in the URL shows as "&".
+    const href = a.getAttribute("href") ?? "";
+    if (!/^https?:\/\/./i.test(href)) continue;
+    // Created at the end of the body, then moved after the link.
+    if (mode === "inline") a.after(" ", root.createSpan({ cls: "rhino-url", text: `(${href})` }));
+    else a.after(root.createSpan({ cls: "rhino-footnote", text: href }));
+  }
+  return root.innerHTML;
 }
 
 /**
@@ -552,13 +566,14 @@ function extractHeadings(
   let counter = opts.counterStart ?? 0;
   let h2 = 0;
   let h3 = 0;
-  const html = bodyHtml.replace(/<(h[23])([^>]*)>([\s\S]*?)<\/\1>/gi, (_match: string, tag: string, attrs: string, content: string) => {
-    const level = parseInt(tag[1]);
-    const text = content.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").trim();
+  const root = parseBody(bodyHtml);
+  for (const h of Array.from(root.querySelectorAll("h2, h3"))) {
+    const level = h.tagName === "H2" ? 2 : 3;
+    const text = (h.textContent ?? "").replace(/\u00a0/g, " ").trim();
     // Reuse an existing id if the heading already has one (avoids a duplicate id
     // attribute, which would break the TOC anchor and target-counter).
-    const existing = attrs.match(/\sid="([^"]+)"/i);
-    const id = existing ? existing[1] : `toc-${counter++}`;
+    const id = h.getAttribute("id") || `toc-${counter++}`;
+    h.setAttribute("id", id);
     let num = "";
     if (opts.numbered) {
       const prefix = opts.prefix ?? "";
@@ -570,12 +585,11 @@ function extractHeadings(
         h3++;
         num = `${prefix}${h2}.${h3} `;
       }
+      h.createSpan({ cls: "rhino-heading-num", text: num, prepend: true });
     }
     headings.push({ level, text, id, num });
-    const newAttrs = existing ? attrs : `${attrs} id="${id}"`;
-    return `<${tag}${newAttrs}>${numberSpan(num)}${content}</${tag}>`;
-  });
-  return { html, headings, counterEnd: counter };
+  }
+  return { html: root.innerHTML, headings, counterEnd: counter };
 }
 
 /**
@@ -601,37 +615,45 @@ function buildTocHtml(headings: Heading[], tocTitle = "Table of Contents"): stri
  * This is needed because the HTML is loaded from a temp file outside the vault.
  */
 export function resolveImagePaths(html: string, vaultBasePath: string): string {
-  return html.replace(/<img([^>]*)\ssrc="([^"]+)"([^>]*)>/gi, (match: string, before: string, src: string, after: string) => {
-    // Skip data URIs and absolute URLs
-    if (src.startsWith("data:") || src.startsWith("http://") || src.startsWith("https://") || src.startsWith("file://")) {
-      return match;
-    }
+  const root = parseBody(html);
+  for (const img of Array.from(root.querySelectorAll("img[src]"))) {
+    const resolved = resolveImageSrc(img.getAttribute("src") ?? "", vaultBasePath);
+    if (resolved !== null) img.setAttribute("src", resolved);
+  }
+  return root.innerHTML;
+}
 
-    // Strip Obsidian's app:// protocol
-    let resolvedPath: string = src;
-    if (src.startsWith("app://")) {
-      // app://local/<absolute-path> or app://obsidian.md/<absolute-path>
-      const appMatch = src.match(/^app:\/\/[^/]+(\/.+)$/);
-      // Already percent-encoded, as a file:// URL needs to be: decoding it
-      // would turn a "#" in a file name into a URL fragment.
-      if (appMatch) return `<img${before} src="file://${appMatch[1]}"${after}>`;
-    }
+/** The file:// URL for one image source, or null to leave it as is. */
+function resolveImageSrc(src: string, vaultBasePath: string): string | null {
+  // Skip data URIs and absolute URLs
+  if (src === "" || src.startsWith("data:") || src.startsWith("http://") || src.startsWith("https://") || src.startsWith("file://")) {
+    return null;
+  }
 
-    // Relative path — resolve from vault root
-    // Decode percent-encoded characters. A raw "%" (src="100%.png" written in
-    // HTML) is not an escape: keep the path as is rather than fail the export.
-    try {
-      resolvedPath = decodeURIComponent(resolvedPath);
-    } catch {
-      // malformed escape: the path is literal
-    }
-    // Remove leading ./
-    if (resolvedPath.startsWith("./")) {
-      resolvedPath = resolvedPath.substring(2);
-    }
-    const absolutePath = vaultBasePath + "/" + resolvedPath;
-    return `<img${before} src="file://${encodeURI(absolutePath).replace(/#/g, "%23")}"${after}>`;
-  });
+  // Strip Obsidian's app:// protocol
+  if (src.startsWith("app://")) {
+    // app://local/<absolute-path> or app://obsidian.md/<absolute-path>
+    const appMatch = src.match(/^app:\/\/[^/]+(\/.+)$/);
+    // Already percent-encoded, as a file:// URL needs to be: decoding it
+    // would turn a "#" in a file name into a URL fragment.
+    if (appMatch) return `file://${appMatch[1]}`;
+  }
+
+  // Relative path — resolve from vault root
+  // Decode percent-encoded characters. A raw "%" (src="100%.png" written in
+  // HTML) is not an escape: keep the path as is rather than fail the export.
+  let resolvedPath = src;
+  try {
+    resolvedPath = decodeURIComponent(resolvedPath);
+  } catch {
+    // malformed escape: the path is literal
+  }
+  // Remove leading ./
+  if (resolvedPath.startsWith("./")) {
+    resolvedPath = resolvedPath.substring(2);
+  }
+  const absolutePath = vaultBasePath + "/" + resolvedPath;
+  return `file://${encodeURI(absolutePath).replace(/#/g, "%23")}`;
 }
 
 /**
