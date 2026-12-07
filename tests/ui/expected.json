@@ -1661,7 +1661,7 @@
     ],
     [
      "desc",
-     "Empty: the page number and the footer text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
+     "Empty: the page number (unless another zone shows {page}) and the footer text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}"
     ],
     {
      "kind": "text",

@@ -185,6 +185,13 @@ function zoneElement(theme: PdfTheme, zone: Zone): string | null {
 const RUNNING_TOKEN = /(\{(?:page|pages|section|logo|classification)\})/i;
 const SECTION_TOKEN = /\{section\}/i;
 
+const PAGE_TOKEN = /\{pages?\}/i;
+
+/** Whether a zone of its own shows the page number: the 1.4 footer then drops it. */
+function zonesShowPage(theme: PdfTheme): boolean {
+  return ZONE_ORDER.some((z) => PAGE_TOKEN.test(theme[z.key]));
+}
+
 /** Whether some header or footer text shows {section}: only then is it tracked. */
 function usesSection(theme: PdfTheme): boolean {
   return [theme.headerText, theme.footerText, ...ZONE_ORDER.map((z) => theme[z.key])].some((t) => SECTION_TOKEN.test(t));
@@ -257,11 +264,13 @@ ${page} .pagedjs_margin-bottom > .pagedjs_margin { align-items: flex-start; padd
 }
 
 /**
- * Build the running footer markup (pagination counters + optional text).
+ * Build the running footer markup (pagination counters + optional text). The
+ * counters stay out when a zone already shows {page} or {pages}: a footer
+ * center left empty would otherwise print the page number twice.
  */
 function buildRunningFooter(theme: PdfTheme, vars: DocVars, logoDataUri: string): string {
   let footerContent = "";
-  if (theme.showPagination) {
+  if (theme.showPagination && !zonesShowPage(theme)) {
     footerContent = buildPagination(theme.paginationFormat);
   }
   if (theme.footerText) {

@@ -250,7 +250,7 @@ export const FIELDS = {
   headerCenter: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Header center", "the classification") },
   headerRight: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Header right", "the header logo") },
   footerLeft: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Footer left", "nothing") },
-  footerCenter: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Footer center", "the page number and the footer text") },
+  footerCenter: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Footer center", "the page number (unless another zone shows {page}) and the footer text") },
   footerRight: { kind: "text", effect: "structure", default: "", doc: true, ui: zoneUi("Footer right", "nothing") },
   sectionLevel: {
     kind: "enum", effect: "layout", default: "h2", values: ["h1", "h2", "h3"], doc: true,

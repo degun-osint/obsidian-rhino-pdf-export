@@ -364,6 +364,11 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
   const firstBlock = (styleBlock(buildHtml("<p>x</p>", "T", { ...base, showCover: true, classificationText: "C",
     headerLeft: "a", footerRight: "{page}" }, NO_ASSETS, vars)).split("@page :first")[1] ?? "").split(/\n}/)[0];
   const boxes = [...firstBlock.matchAll(/@([a-z-]+) \{ content: ([^;]+);/g)].map((m) => `${m[1]}=${m[2]}`);
+  const footerOf = (t: PdfTheme) => buildHtml("<p>x</p>", "T", { ...base, showPagination: true, ...t }, NO_ASSETS, vars);
+  check("zones: the 1.4 footer drops its page number when a zone shows {page}",
+    (footerOf({ ...base, footerRight: "{page} / {pages}" }).match(/class="page-num"/g) ?? []).length === 1
+    && (footerOf({ ...base, footerLeft: "{pages}" }).match(/class="page-num"/g) ?? []).length === 0
+    && (footerOf({ ...base, footerLeft: "x" }).match(/class="page-num"/g) ?? []).length === 1);
   check("cover classification: its box comes before any box set to none",
     boxes[0] === "top-center=element(classification)" && boxes.slice(1).every((b) => b.endsWith("=none")) && boxes.length > 2, boxes.join(" "));
 }
