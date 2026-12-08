@@ -74,9 +74,10 @@ export function extractTitle(app: App, file: TFile, mdContent: string): string {
 function createRenderHost(widthCss: string, heightCss: string): HTMLElement {
   // .rhino-render-host parks it off-screen without display:none, which would
   // zero offsetParent again — the whole point of attaching it.
-  const host = createDiv("rhino-render-host");
+  // In the window the export was started from: a popout window's document is
+  // not the main one.
+  const host = activeDocument.body.createDiv("rhino-render-host");
   host.setCssProps({ "--rhino-render-width": widthCss, "--rhino-render-height": heightCss });
-  document.body.appendChild(host);
   return host;
 }
 
@@ -136,7 +137,7 @@ export async function renderNoteHtml(
  * the geometry the SVG was built for.
  */
 function pinMermaidFont(diagrams: NodeListOf<HTMLElement>): void {
-  const family = getComputedStyle(document.body).getPropertyValue("--font-mermaid").trim();
+  const family = getComputedStyle(activeDocument.body).getPropertyValue("--font-mermaid").trim();
   if (!family) return;
   // Set through the DOM, never string-concatenated: the value comes from the
   // reader's Obsidian theme and is serialized into a style attribute.
