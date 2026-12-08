@@ -412,6 +412,18 @@ check("C2: no numbers when numbering is off", !plain.includes("rhino-heading-num
   check("dates: a note without one is left as it was", !noDate.slice(noDate.indexOf("<body")).includes("rh-date"));
 }
 
+// 6a'. A diagram prints its drawing only: Obsidian 1.15's zoom buttons carry
+// an inline display no stylesheet rule beats, they leave the body.
+{
+  const diagram = '<div class="mermaid" style="position: relative;"><svg class="pele" viewBox="0 0 10 10"><text>DRAWING</text></svg>'
+    + '<div class="pele pele-zoom" style="display:flex"><button>ZOOM</button></div></div><p>after</p>';
+  const opts = { ...base, showCover: false, showToc: false };
+  for (const [name, html] of [["note", buildHtml(diagram, "T", opts, NO_ASSETS, vars)], ["merged", buildMergedHtml([{ title: "A", bodyHtml: diagram }], "M", opts, NO_ASSETS, vars)]]) {
+    const body = html.slice(html.indexOf("<body"));
+    check(`diagram controls: removed, drawing kept (${name})`, !body.includes("pele-zoom") && !body.includes("ZOOM") && body.includes("DRAWING") && body.includes("after"));
+  }
+}
+
 // 6b. Lot 4: the transforms work on a parsed DOM, not on the string. The
 // regular expressions of 1.3 stopped at the first ">" of an attribute.
 const arrow = buildHtml('<h2 data-heading="A > B" dir="auto">A &gt; B</h2><p>x</p>', "T", { ...base, showCover: false }, NO_ASSETS, vars);
@@ -473,6 +485,12 @@ check("print.css: no theme property also declared in the sheet", overlap.length 
 // bottom (see the rule); the render tests' Chrome does not show it.
 check("print.css: a diagram's SVG is a block", /\.mermaid svg \{[^}]*display: block;/.test(PRINT_CSS));
 check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
+// Obsidian's review lints the plugin's CSS: `!important` is flagged, and so is
+// every `break-*` property (caniuse "multicolumn", partial in every Chrome).
+// paged.js reads page-break-before/after as break-*, Chromium page-break-inside.
+check("print.css: no !important", !PRINT_CSS.includes("!important"));
+check("print.css: page-break-* only", !/(^|[^-])break-(before|after|inside)\s*:/m.test(PRINT_CSS),
+  (/.*(^|[^-])break-(before|after|inside)\s*:.*/m.exec(PRINT_CSS) ?? [""])[0]);
 const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
 check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") && rootBlock.includes("--rh-watermark-rotation: -30deg;"), rootBlock);
 

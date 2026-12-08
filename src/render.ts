@@ -388,6 +388,21 @@ function keepDatesWhole(html: string): string {
 }
 
 /**
+ * Only a diagram's drawing is printed. Obsidian 1.15 draws diagrams itself
+ * (svg.pele) and puts zoom buttons next to them (.pele-zoom) with an inline
+ * `display: flex`, which no stylesheet rule beats without `!important`: they
+ * are removed here. A body without a diagram is returned as is.
+ */
+function dropDiagramControls(html: string): string {
+  if (!html.includes("mermaid") && !html.includes("pele-zoom")) return html;
+  const root = parseBody(html);
+  const controls = Array.from(root.querySelectorAll(".mermaid > :not(svg), .pele-zoom"));
+  if (controls.length === 0) return html;
+  for (const el of controls) el.remove();
+  return root.innerHTML;
+}
+
+/**
  * The text an image link gives, as a caption: `![[image.png|Caption]]` and
  * `![Caption](image.png)` both reach the img as its alt. Not a size
  * (`|300`, `|300x200`, which Obsidian may leave in alt) nor the file name,
@@ -1108,7 +1123,7 @@ export function buildHtml(
     processedBody = extracted.html;
     if (theme.showToc) toc = buildTocHtml(extracted.headings, theme);
   }
-  processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(processedBody, theme.urlDisplay)));
+  processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(processedBody), theme.urlDisplay)));
   if (theme.imageCaptions === "below") processedBody = applyImageCaptions(processedBody);
 
   const body = [
@@ -1270,7 +1285,7 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
-  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(processedSections, theme.urlDisplay)));
+  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(processedSections), theme.urlDisplay)));
   if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
 
   // Table of contents for merged document

@@ -161,7 +161,6 @@ body {
 
 /* --- Manual page break (<!-- pagebreak --> in the note) --- */
 .rhino-pagebreak {
-  break-after: page;
   page-break-after: always;
 }
 
@@ -364,7 +363,6 @@ img.rh-figure { max-width: 100%; }
   font-size: 8.5pt;
   font-style: italic;
   color: var(--rh-text-muted);
-  break-before: avoid;
   page-break-before: avoid;
 }
 
@@ -376,7 +374,6 @@ img.rh-figure { max-width: 100%; }
   margin: 4mm 0;
   text-align: center;
   page-break-inside: avoid;
-  break-inside: avoid;
 }
 .mermaid svg {
   max-width: 100%;
@@ -465,7 +462,6 @@ h5, h6 { page-break-after: avoid; }
    "avoid", which lands on the first body element; declared earlier, this
    rule would be overwritten by it. */
 .cover.rhino-cover-break {
-  break-after: page;
   page-break-after: always;
 }
 /* Decorations. The bar is drawn in the heading's own bottom padding: an
@@ -535,12 +531,13 @@ code {
 .rh-date { white-space: nowrap; }
 
 .copy-code-button, .code-block-flair {
-  display: none !important;
+  display: none;
 }
-/* Obsidian 1.15 draws diagrams itself (svg.pele) and puts zoom buttons next
-   to them (.pele-zoom, inline display: flex): only the drawing is printed. */
+/* Only a diagram's drawing is printed. The zoom buttons of Obsidian 1.15
+   (.pele-zoom) carry an inline display: dropDiagramControls (render.ts)
+   removes them. */
 .mermaid > :not(svg), .pele-zoom {
-  display: none !important;
+  display: none;
 }
 pre {
   background: var(--rh-code-block-background);
@@ -576,14 +573,13 @@ table[data-rhino-wrap="all"] :is(td, th) { overflow-wrap: anywhere; }
 :is(td, th) code { font-size: calc(8.5pt * var(--rh-table-scale)); }
 /* Tables and code blocks may split: kept whole, a long one is pushed to the
    next page and leaves its heading alone on a near-empty one. Rows stay whole. */
-tr { page-break-inside: avoid; break-inside: avoid; }
+tr { page-break-inside: avoid; }
 /* Taller than a page (marked by the table handler): cut where the page ends. */
-tr[data-rhino-tall] { page-break-inside: auto; break-inside: auto; }
+tr[data-rhino-tall] { page-break-inside: auto; }
 thead {
   background: var(--rh-primary);
   color: var(--rh-on-primary);
   /* Never alone at a page bottom, its rows on the next page. */
-  break-after: avoid;
   page-break-after: avoid;
 }
 th {
@@ -628,7 +624,6 @@ strong { font-weight: 700; color: var(--rh-strong); }
   background: var(--callout-title-bg, var(--rh-callout-title-background));
   /* Never alone at the bottom of a page. paged.js marks the next displayed
      element instead, which is the callout's content. */
-  break-after: avoid;
   page-break-after: avoid;
 }
 .callout-title-inner { flex: 1; }
