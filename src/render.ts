@@ -817,6 +817,18 @@ function buildHandlersScript(): string {
             token.offset = 0;
           }
         }
+        // paged.js 0.4.3 (UndisplayedFilter) takes every element with a style
+        // attribute for a hidden one, display set or not: a break-after: avoid
+        // then skips it (a heading left at a page bottom above a diagram or a
+        // colored callout), and a forced break on it is ignored. Elements the
+        // browser does show were marked before paged.js read the body.
+        class RhinoShown extends Paged.Handler {
+          filter(content) {
+            Array.prototype.forEach.call(content.querySelectorAll("[data-rhino-shown]"), function(e) {
+              e.removeAttribute("data-undisplayed");
+            });
+          }
+        }
         class RhinoCut extends Paged.Handler {
           onOverflow(overflow, rendered, bounds) {
             this.bounds = bounds;
@@ -866,7 +878,7 @@ function buildHandlersScript(): string {
             }
           }
         }
-        Paged.registerHandlers(RhinoTableFit, RhinoCut, RhinoTableHeader);`;
+        Paged.registerHandlers(RhinoShown, RhinoTableFit, RhinoCut, RhinoTableHeader);`;
 }
 
 /**
@@ -925,6 +937,10 @@ function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): s
       var el = document.body, next;
       while (el && el.tagName.toLowerCase() !== "svg" && (next = lastShown(el))) el = next;
       if (el && el !== document.body) el.setAttribute("data-rhino-last", "");
+      // Styled in line but shown (see RhinoShown).
+      Array.prototype.forEach.call(document.body.querySelectorAll("[style]"), function(e) {
+        if (!e.style.display && getComputedStyle(e).display !== "none") e.setAttribute("data-rhino-shown", "");
+      });
     });
     window.PagedConfig = {
       auto: true,

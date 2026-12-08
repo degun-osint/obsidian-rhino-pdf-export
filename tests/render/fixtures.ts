@@ -396,6 +396,19 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
     "Dossier", { ...base, showToc: true, numberHeadings: true, tocStyle: "leaders", tocDepth: "h2" }, A, makeDocVars("Dossier", "Dossier", {})));
 }
 
+// ks: a heading above a diagram that does not fit under it goes with it (1.5).
+// Obsidian styles a diagram in line (its font), and paged.js 0.4.3 took any
+// element styled in line for a hidden one: the heading's break-after: avoid
+// skipped the diagram and the heading stayed alone at the page bottom. One
+// try per merged note, a spacer growing by 5 mm (see cap).
+{
+  const tries = Array.from({ length: 16 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<p>KS-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((130 + 5 * i) * 3.7795)}"></svg></div>`
+      + `<h2>Schéma ${i + 1}</h2><div class="mermaid" style="--font-mermaid: Georgia;"><svg xmlns="http://www.w3.org/2000/svg" width="400" height="227" viewBox="0 0 400 227"><rect width="400" height="227" fill="#ececff"/><text x="20" y="40">DIAGRAM-${i + 1}</text></svg></div>` }));
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  write("ks", buildMergedHtml(tries, "Schémas", base, A, makeDocVars("Schémas", "Schémas", {})));
+}
+
 // cap: image captions (1.5). A caption never starts a page without its
 // image. One image gives a file name, one a size: no caption.
 {

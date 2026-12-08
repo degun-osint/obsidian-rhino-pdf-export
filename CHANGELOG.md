@@ -94,6 +94,9 @@ defaults to the 1.4 look, but existing exports still change in places: see
   indented line (one code line lost per cut).
 - **Page sizes.** Letter landscape, Legal and Tabloid came out as Letter
   portrait.
+- A heading followed by a diagram or a colored callout could be left alone
+  at the bottom of a page, and a page break set on such an element (by the
+  theme's custom CSS) was ignored.
 - A note whose content paged.js cannot lay out (an SVG with text, taller than
   a page) lost everything after it in silence. The export now warns that the
   PDF may be incomplete.

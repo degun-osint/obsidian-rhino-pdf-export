@@ -339,6 +339,11 @@ const SPECS = {
       check(`f: page ${i + 1} starts with ${n}`, (r.pages[i]?.text ?? "").startsWith(n), r.pages[i]?.text.slice(0, 40)));
   },
   csp: (r) => check("csp: END-MARKER", all(r.pages).includes("END-MARKER")),
+  ks: (r) => {
+    check("ks: every diagram and the end", Array.from({ length: 16 }, (_, i) => `DIAGRAM-${i + 1}`).every((d) => all(r.pages).includes(d)) && all(r.pages).includes("END-MARKER"));
+    // The guard is the common check on headings left at a page bottom: 12 of
+    // the 16 headings without RhinoShown.
+  },
   // Phase 2 acceptance: the demonstration note with the Dossier theme.
   dos: (r) => {
     const p1 = r.pages[0] ?? { text: "", margins: {} };
@@ -696,7 +701,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
