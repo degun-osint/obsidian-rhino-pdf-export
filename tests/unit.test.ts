@@ -130,6 +130,16 @@ for (const tpl of ["band", "minimal"] as const) {
   check(`cover payload (${tpl}): safe, and lands escaped in every cover slot`, safe(html) && landed, `safe=${safe(html)} landed=${landed}`);
 }
 
+// 3a'. A multi-line cover header (YAML `|`) survives the frontmatter validator
+// and renders one line per line.
+{
+  const cfg = validateDocConfig({ coverHeader: "République\nDirection" });
+  const t = resolveTheme({ ...base, coverTemplate: "band" } as PdfTheme, cfg);
+  const html = buildHtml(body, "T", t, NO_ASSETS, vars);
+  const header = new DOMParser().parseFromString(html, "text/html").querySelector(".cover-header")?.textContent;
+  check("cover header: line breaks kept from frontmatter to markup", t.coverHeader === "République\nDirection" && header === "République\nDirection", JSON.stringify(header));
+}
+
 // 3b. CSS-level injection without `</`: the guard never sees it, only the
 // validator can stop it. Text fields legitimately land (escaped) in the body,
 // so only the stylesheet is inspected.

@@ -36,6 +36,7 @@
  */
 
 :root {
+  --rh-on-primary: #fff;
   --rh-text-soft: #333;
   --rh-strong: #1a1a1a;
   --rh-background: #ffffff;
@@ -260,7 +261,7 @@ body {
 /* Head and footer keep their size; the middle shrinks and clips its own
    content, so a long info grid never pushes the footer off the page. */
 .cover-head { flex: none; padding: 14mm 18mm 16mm; }
-.cover-band .cover-head { background: var(--rh-primary); color: #fff; }
+.cover-band .cover-head { background: var(--rh-primary); color: var(--rh-on-primary); }
 .cover-minimal .cover-head { padding-top: 20mm; }
 .cover-top {
   display: flex;
@@ -330,7 +331,7 @@ body {
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
-.cover-band .cover-foot { background: var(--rh-primary); color: #fff; }
+.cover-band .cover-foot { background: var(--rh-primary); color: var(--rh-on-primary); }
 .cover-minimal .cover-foot { margin: 0 18mm 12mm; padding: 4mm 0 0; border-top: 0.5pt solid var(--rh-rule); color: var(--rh-text-muted); }
 
 /* --- Images --- */

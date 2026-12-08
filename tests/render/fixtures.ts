@@ -243,7 +243,7 @@ write("td", buildHtml(`<p>AVANT</p><details><summary>Plus</summary><p>CACHE</p><
   };
   const info = [{ label: "Commanditaire", value: "DGA" }, { label: "Date", value: "14 septembre" }];
   const image = "data:image/svg+xml;base64," + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#9ab"/></svg>').toString("base64");
-  write("c1", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${filler}<h2>Beta</h2>${para}`, "Doc", { ...bits, coverTemplate: "band", showToc: true }, A, vars, info));
+  write("c1", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${filler}<h2>Beta</h2>${para}`, "Doc", { ...bits, coverTemplate: "band", showToc: true, watermarkText: "BROUILLON" }, A, vars, info));
   write("c2", buildHtml(`<h1>Doc</h1><h1>Partie 1</h1>${para}<h1>Partie 2</h1>${para}`, "Doc",
     { ...bits, coverTemplate: "minimal", pageSize: "Letter", orientation: "landscape", pageBreakBeforeH1: true }, { ...A, coverImageDataUri: image }, vars, info));
   write("c3", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${para}<h2>Beta</h2>${para}`, "Doc", { ...bits, coverTemplate: "band", pageBreakBeforeH2: true }, A, vars, info));
