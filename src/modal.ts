@@ -43,6 +43,8 @@ export class ExportModal extends Modal {
   private cachedBodyHtml: string | null = null;
   /** The page geometry cachedBodyHtml was rendered for. */
   private cachedPage = "";
+  /** Counts body renders: only the latest one stores its result. */
+  private bodyRequest = 0;
   private cachedTitle: string | null = null;
   private assetCache: AssetCache;
   private cachedFrontmatter: Record<string, unknown> = {};
@@ -352,21 +354,23 @@ export class ExportModal extends Modal {
   private async prepareContent() {
     // The body's diagrams are fitted to the page (renderNoteHtml): a new page
     // size, orientation or margins needs a new body, or the preview lays out
-    // diagrams sized for another page.
+    // diagrams sized for another page. Body and key are stored together once
+    // rendered, by the latest request only: a slower, older render must not
+    // file its body under the newer geometry.
     const t = this.getEffectiveTheme();
     const page = JSON.stringify([t.pageSize, t.orientation, t.margins]);
     if (this.cachedBodyHtml !== null && this.cachedPage === page) return;
-    this.cachedPage = page;
+    const request = ++this.bodyRequest;
 
     const mdContent = await this.app.vault.cachedRead(this.file);
-    this.cachedFrontmatter = this.app.metadataCache.getFileCache(this.file)?.frontmatter ?? {};
-    this.cachedTitle = extractTitle(this.app, this.file, mdContent);
-    this.cachedBodyHtml = await renderNoteHtml(
-      this.app,
-      mdContent,
-      this.file.path,
-      t
-    );
+    const frontmatter = this.app.metadataCache.getFileCache(this.file)?.frontmatter ?? {};
+    const title = extractTitle(this.app, this.file, mdContent);
+    const body = await renderNoteHtml(this.app, mdContent, this.file.path, t);
+    if (request !== this.bodyRequest) return;
+    this.cachedFrontmatter = frontmatter;
+    this.cachedTitle = title;
+    this.cachedBodyHtml = body;
+    this.cachedPage = page;
   }
 
   /** The preview document: the cached note body under the current settings. */
