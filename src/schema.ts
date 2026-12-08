@@ -151,12 +151,14 @@ interface Common {
  *   stylesheet, hence whitelisted (frontmatter.ts). lang: a language tag,
  *   written into lang attributes, whitelisted too.
  * - margins: four lengths. keyList: frontmatter keys. fonts: CustomFont[].
+ * - css: the theme's own stylesheet, checked by css-guard.ts and written last.
  */
 export type FieldDef = Common &
   (
     | { kind: "text"; default: string }
     | ({ kind: "color" | "length" | "font"; default: string } & CssVar)
     | { kind: "lang"; default: string }
+    | { kind: "css"; default: string }
     | { kind: "boolean"; default: boolean }
     | ({ kind: "number"; default: number; min: number; max: number } & CssVar)
     | ({ kind: "enum"; default: string; values: readonly string[] } & EnumCss)
@@ -488,6 +490,17 @@ export const FIELDS = {
     kind: "number", effect: "paint", css: { var: "--rh-watermark-rotation", unit: "deg" }, default: -45, min: -360, max: 360, doc: true,
     ui: { label: "Watermark rotation", desc: "In degrees", slider: { min: -90, max: 90, step: 1 } },
   },
+
+  // Not overridable: a note received from someone else would carry its own.
+  customCss: {
+    kind: "css", effect: "layout", default: "",
+    ui: {
+      label: "Custom CSS",
+      desc:
+        "Added after every other rule, so it wins over the theme. url() takes data: URLs only; " +
+        "@import, image-set() and backslash escapes outside strings are refused: the export loads nothing from outside.",
+    },
+  },
 } as const satisfies Record<string, FieldDef>;
 
 type Fields = typeof FIELDS;
@@ -571,6 +584,7 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   { heading: "Classification banner", fields: ["classificationText", "classificationColor"] },
   { heading: "Legal notice", fields: ["showLegal", "legalTitle", "legalText"] },
   { heading: "Document properties", fields: ["includeMetadata"] },
+  { heading: "Custom CSS", fields: ["customCss"] },
 ];
 
 /** Fields that carry an `exportUi`, i.e. can be offered in the export modals. */

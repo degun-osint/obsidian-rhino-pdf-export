@@ -1008,9 +1008,16 @@ function randomNonce(): string {
  * can end a <style> element early, and `\/` is a valid CSS escape for `/`, so
  * a legitimate value reads the same. This holds even if a future theme field
  * forgets its validation.
+ *
+ * The theme's own stylesheet (customCss, checked by css-guard.ts) goes last,
+ * here rather than in buildCss(): buildMergedHtml() appends its rules after
+ * buildCss(), and it must win over them too. Last, a stray token in it has
+ * nothing left to swallow (one before @page stalls paged.js). An empty one
+ * adds nothing, so a theme without it renders as before.
  */
 function assembleDocument(css: string, theme: PdfTheme, body: string, pagedJsUrl: string): string {
-  const safeCss = css.replace(/<\//g, "<\\/");
+  const custom = theme.customCss ? `\n/* --- Theme's custom CSS --- */\n${theme.customCss}\n` : "";
+  const safeCss = (css + custom).replace(/<\//g, "<\\/");
   const nonce = randomNonce();
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(theme.language)}"${variantAttributes(theme)}>

@@ -42,6 +42,10 @@ defaults to the 1.4 look, but existing exports still change in places: see
   overridable per note, and kept per note in a merged export. Hyphenation
   uses the system's dictionary for the language: checked on macOS, not yet
   on Windows or Linux, and without a dictionary nothing is hyphenated.
+- **Custom CSS** per theme, added after every other rule. `url()` takes
+  `data:` URLs only, and `@import`, `image-set()` and escapes outside strings
+  are refused, so a shared theme cannot make the export load anything. Not
+  settable from a note.
 - SVG drawings written in a note are scaled to fit the page, like diagrams.
 - Callout types colored by a CSS snippet, your Obsidian theme or Callout
   Manager keep that color in the PDF.

@@ -70,6 +70,9 @@
   "CAP-16 légende",
   "Fin END-MARKER"
  ],
+ "cc": [
+  "Note A Intro x Note B y Note C END-MARKER"
+ ],
  "csp": [
   "remote: local: END-MARKER"
  ],

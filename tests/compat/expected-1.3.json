@@ -125,7 +125,8 @@
     "watermarkColor": "#1f3a93",
     "watermarkOpacity": 0.12,
     "watermarkFontSize": "60pt",
-    "watermarkRotation": -30
+    "watermarkRotation": -30,
+    "customCss": ""
    },
    "reset": []
   },
@@ -254,7 +255,8 @@
     "watermarkColor": "#000000",
     "watermarkOpacity": 0.5,
     "watermarkFontSize": "80pt",
-    "watermarkRotation": 360
+    "watermarkRotation": 360,
+    "customCss": ""
    },
    "reset": [
     "primaryColor",
@@ -375,7 +377,8 @@
     "watermarkColor": "#000000",
     "watermarkOpacity": 0.08,
     "watermarkFontSize": "80pt",
-    "watermarkRotation": -45
+    "watermarkRotation": -45,
+    "customCss": ""
    },
    "reset": []
   },
@@ -488,7 +491,8 @@
     "watermarkColor": "#000000",
     "watermarkOpacity": 0.08,
     "watermarkFontSize": "80pt",
-    "watermarkRotation": -45
+    "watermarkRotation": -45,
+    "customCss": ""
    },
    "reset": [
     "name",
@@ -606,7 +610,8 @@
     "watermarkColor": "#000000",
     "watermarkOpacity": 0.08,
     "watermarkFontSize": "80pt",
-    "watermarkRotation": -45
+    "watermarkRotation": -45,
+    "customCss": ""
    },
    "reset": [
     "(not an object)"
@@ -757,7 +762,8 @@
     "watermarkColor": "#1f3a93",
     "watermarkOpacity": 0.12,
     "watermarkFontSize": "60pt",
-    "watermarkRotation": -30
+    "watermarkRotation": -30,
+    "customCss": ""
    },
    "diff": {
     "primaryColor": "#123456",
@@ -925,7 +931,8 @@
     "watermarkColor": "#1f3a93",
     "watermarkOpacity": 0.12,
     "watermarkFontSize": "60pt",
-    "watermarkRotation": -30
+    "watermarkRotation": -30,
+    "customCss": ""
    },
    "diff": {
     "primaryColor": "nope",
@@ -1082,7 +1089,8 @@
     "watermarkColor": "#1f3a93",
     "watermarkOpacity": 1,
     "watermarkFontSize": "60pt",
-    "watermarkRotation": -30
+    "watermarkRotation": -30,
+    "customCss": ""
    },
    "diff": {
     "margins": {
@@ -1227,7 +1235,8 @@
     "watermarkColor": "#1f3a93",
     "watermarkOpacity": 0.12,
     "watermarkFontSize": "60pt",
-    "watermarkRotation": -30
+    "watermarkRotation": -30,
+    "customCss": ""
    },
    "diff": {},
    "block": {
@@ -1365,7 +1374,8 @@
     "watermarkColor": "#1f3a93",
     "watermarkOpacity": 0.12,
     "watermarkFontSize": "60pt",
-    "watermarkRotation": -30
+    "watermarkRotation": -30,
+    "customCss": ""
    },
    "diff": {},
    "block": {

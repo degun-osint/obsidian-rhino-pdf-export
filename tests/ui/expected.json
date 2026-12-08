@@ -2578,6 +2578,44 @@
      "cls": []
     }
    ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Custom CSS"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Custom CSS"
+    ],
+    [
+     "class",
+     "rhino-textarea-wide"
+    ],
+    [
+     "desc",
+     "Added after every other rule, so it wins over the theme. url() takes data: URLs only; @import, image-set() and backslash escapes outside strings are refused: the export loads nothing from outside."
+    ],
+    {
+     "kind": "textarea",
+     "value": "",
+     "inputType": "text",
+     "rows": 12,
+     "cls": [
+      "rhino-code-input"
+     ]
+    }
+   ]
+  },
+  {
+   "el": "div",
+   "cls": "rhino-field-error"
   }
  ],
  "editorEffects": [
@@ -5231,6 +5269,25 @@
      "invalid": false
     }
    ]
+  },
+  {
+   "control": "textarea Custom CSS",
+   "effects": [
+    {
+     "value": " a\nb ",
+     "wrote": {
+      "customCss": " a\nb "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": ".a { background: url(https://x) }",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
   }
  ],
  "doc-modal": [
@@ -5891,7 +5948,8 @@
    "watermarkColor": "#000000",
    "watermarkOpacity": 0.08,
    "watermarkFontSize": "80pt",
-   "watermarkRotation": -45
+   "watermarkRotation": -45,
+   "customCss": ""
   }
  ],
  "blank": {
@@ -6002,7 +6060,8 @@
   "watermarkColor": "#000000",
   "watermarkOpacity": 0.08,
   "watermarkFontSize": "80pt",
-  "watermarkRotation": -45
+  "watermarkRotation": -45,
+  "customCss": ""
  },
  "overridableKeys": [
   "primaryColor",

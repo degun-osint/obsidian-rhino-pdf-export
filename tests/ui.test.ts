@@ -50,8 +50,11 @@ function exercise(target: Record<string, unknown>) {
     slider: [0.25, -30],
     dropdown: ["__last__"],
   };
+  // The custom CSS refuses what could load something: one such value too,
+  // without touching the other text areas' records.
+  const cssProbes = [" a\nb ", ".a { background: url(https://x) }"];
   return controls.map((c) => {
-    const values = (probes[c.kind] ?? []).map((p) =>
+    const values = (c.label === "Custom CSS" ? cssProbes : probes[c.kind] ?? []).map((p) =>
       p === "__last__" ? ((c.component.state.options as [string, string][]) ?? []).at(-1)?.[0] : p);
     return {
       control: `${c.kind} ${c.label}`,

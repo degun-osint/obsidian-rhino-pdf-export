@@ -94,8 +94,18 @@
 /* A value the generated stylesheet could not use. Scoped tightly enough to win
    over the default input border without !important. */
 .rhino-pdf-export-modal input.rhino-invalid,
-.setting-item input.rhino-invalid {
+.setting-item input.rhino-invalid,
+.setting-item textarea.rhino-invalid {
   border-color: var(--text-error);
+}
+
+.rhino-field-error {
+  color: var(--text-error);
+}
+
+.rhino-code-input {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
 }
 
 /* Export modal: per-document overrides */

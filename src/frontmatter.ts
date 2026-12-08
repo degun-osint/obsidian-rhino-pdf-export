@@ -1,5 +1,6 @@
 import type { App, TFile } from "obsidian";
 import type { DocConfig } from "./types";
+import { isCustomCss } from "./css-guard";
 import { fieldDef, MARGIN_SIDES, THEME_KEYS, type CustomFont, type FieldDef, type PdfTheme, type ThemeKey } from "./schema";
 
 /** Frontmatter key holding the document-level configuration. */
@@ -152,6 +153,8 @@ function coerceField(spec: FieldDef, v: unknown): unknown {
       const s = coerceText(v)?.trim();
       return s && isLangTag(s) ? s : null;
     }
+    case "css":
+      return typeof v === "string" && isCustomCss(v) ? v : null;
     case "keyList":
     case "fonts":
       return null;

@@ -33,7 +33,8 @@ export class MockElement {
     log.push({ el: tag, ...opts });
     return el;
   }
-  createDiv(cls?: string) { return this.createEl("div", { cls }); }
+  createDiv(o?: string | { cls?: string; text?: string }) { return this.createEl("div", typeof o === "string" ? { cls: o } : o); }
+  setText(text: string) { this.text = text; log.push({ setText: text }); }
   createSpan(opts: { cls?: string } = {}) { return this.createEl("span", opts); }
   empty() { this.children = []; log.push({ empty: true }); }
   prepend(el: MockElement) { this.children.unshift(el); }
@@ -82,6 +83,7 @@ export class DropdownComponent extends MockComponent {}
 
 export class Setting {
   nameEl = new MockElement("div");
+  descEl = new MockElement("div");
   private entry: Record<string, unknown> = { setting: [] as unknown[] };
   private label = "";
   constructor(_container: MockElement) { log.push(this.entry); }

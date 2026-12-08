@@ -339,6 +339,15 @@ const SPECS = {
       check(`f: page ${i + 1} starts with ${n}`, (r.pages[i]?.text ?? "").startsWith(n), r.pages[i]?.text.slice(0, 40)));
   },
   csp: (r) => check("csp: END-MARKER", all(r.pages).includes("END-MARKER")),
+  cc: (r) => {
+    check("cc: custom CSS last, its break rule wins: 1 page", r.pages.length === 1, `${r.pages.length}`);
+    check("cc: every note there", ["Note A", "Note B", "END-MARKER"].every((t) => all(r.pages).includes(t)), all(r.pages).slice(0, 80));
+    const h2 = r.probes["cc-h2"], img = r.probes["cc-img"];
+    check("cc: custom rules applied", h2?.color === "rgb(1, 2, 3)" && h2?.after === '" —CC"', JSON.stringify(h2));
+    check("cc: data: image", (img?.bgImage ?? "").startsWith('url("data:image/png'), img?.bgImage?.slice(0, 40));
+    if (!hasPdftotext) return skip("cc: margin box of its own", "pdftotext not found, install poppler");
+    check("cc: margin box of its own", band("cc", 1, "bottom").includes("CUSTOMBOX"), band("cc", 1, "bottom"));
+  },
   h: (r) => {
     const p = r.probes;
     check("h: END-MARKER", all(r.pages).includes("END-MARKER"));
@@ -620,7 +629,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

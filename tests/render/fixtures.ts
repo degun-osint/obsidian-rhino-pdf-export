@@ -80,6 +80,23 @@ write("csp", buildHtml(`
 <script src="http://127.0.0.1:9/x.js"></script>
 <p>END-MARKER</p>`, "T", { ...createBlankTheme(), showCover: false }, A, vars));
 
+// cc: the theme's own stylesheet (1.5, lot 6). Last in the document: its
+// break rule beats the one between merged notes (paged.js applies breaks in
+// sheet order), so the three notes share one page. A margin box of its own, a
+// data: image, and the injection payload at the very end: a stray token there
+// has nothing left to swallow, and the </ guard holds.
+write("cc", buildMergedHtml(
+  [{ title: "Note A", bodyHtml: '<h2 data-probe="cc-h2">Intro</h2><p>x</p><p class="cc-img" data-probe="cc-img"></p>' },
+    { title: "Note B", bodyHtml: "<p>y</p>" }, { title: "Note C", bodyHtml: "<p>END-MARKER</p>" }],
+  "Dossier", { ...base, showToc: false, customCss: [
+    ".merged-section + .merged-section { break-before: auto; }",
+    '[data-probe="cc-h2"] { color: rgb(1, 2, 3); }',
+    '[data-probe="cc-h2"]::after { content: " \\2014 CC"; }',
+    `.cc-img { width: 10px; height: 10px; background-image: url("${dot}"); }`,
+    '@page { @bottom-right { content: "CUSTOMBOX"; } }',
+    PAYLOAD,
+  ].join("\n") }, A, vars));
+
 // Specimens for the phase 1 refactor ("same render"): every component the
 // stylesheet styles, in markup shaped like Obsidian's, under themes that turn
 // on everything and move every value off its default. Text baselines miss

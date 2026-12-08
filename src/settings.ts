@@ -5,6 +5,7 @@ import { EDITOR_GROUPS, FIELDS, fieldDef, MARGIN_SIDES, migrateTheme, storedThem
 import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
 import { isCssLength, isFontFamily, isFontStack, isFontWeight, isLangTag, sanitizeTheme } from "./frontmatter";
 import { readFontMetadata } from "./font-meta";
+import { customCssProblem } from "./css-guard";
 import { FontFileSuggest, FontFolderModal, fontFilesIn, readFontFiles } from "./font-picker";
 
 
@@ -84,21 +85,34 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     return setting;
   }
 
+  /**
+   * A multi-line text. With `problem`, a value it objects to is flagged with
+   * the reason and not saved, like addValidated().
+   */
   private addTextArea(
     c: HTMLElement,
     name: string,
     get: Getter<string>,
     set: Setter<string>,
-    opts: { desc?: string; rows?: number } = {}
+    opts: { desc?: string; rows?: number; code?: boolean; problem?: (value: string) => string | null } = {}
   ): Setting {
     const setting = new Setting(c).setName(name).setClass("rhino-textarea-wide");
     if (opts.desc) setting.setDesc(opts.desc);
+    const error = opts.problem ? setting.descEl.createDiv({ cls: "rhino-field-error" }) : null;
     setting.addTextArea((t) => {
       t.setValue(get()).onChange((v) => {
+        const problem = opts.problem?.(v) ?? null;
+        t.inputEl.toggleClass("rhino-invalid", problem !== null);
+        error?.setText(problem ? `Not saved: ${problem}.` : "");
+        if (problem) return;
         set(v);
         this.save();
       });
       t.inputEl.rows = opts.rows ?? 6;
+      if (opts.code) {
+        t.inputEl.addClass("rhino-code-input");
+        t.inputEl.spellcheck = false;
+      }
     });
     return setting;
   }
@@ -330,6 +344,9 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
         return;
       case "lang":
         this.addValidated(c, label, get, set, isLangTag, { desc, placeholder });
+        return;
+      case "css":
+        this.addTextArea(c, label, get, set, { desc, rows: 12, code: true, problem: customCssProblem });
         return;
       case "boolean":
         this.addToggle(c, label, get, set, { desc });

@@ -8,6 +8,7 @@
 import "./dom-setup.mjs";
 import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading, headingPlainText, STYLED_CALLOUTS, isCalloutColor } from "../src/render";
 import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack, isLangTag } from "../src/frontmatter";
+import { customCssProblem } from "../src/css-guard";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
 import { fieldDef, THEME_KEYS } from "../src/schema";
@@ -182,6 +183,7 @@ const everyField: PdfTheme = {
   coverImagePath: "img/c.jpg",
   listNumberStyle: "circled", bulletStyle: "dash", tableStyle: "boxed", tableHeader: "rule", tableHeaderCase: "uppercase",
   quoteStyle: "plain", calloutStyle: "bordered", codeStyle: "light", ruleStyle: "dots", tocDepth: "h2", tocStyle: "leaders", imageCaptions: "below",
+  customCss: "h2 { color: red }",
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
@@ -216,6 +218,82 @@ for (const bad of ["", "f", "french", "fr_FR", "fr-", 'fr" onload="x', "fr ch", 
 // never sees it. Only assembleDocument() stands between it and the document.
 const viaAssets = buildHtml(body, "T", base, { logoDataUri: "", fontFaceCss: PAYLOAD }, vars);
 check("guard alone: payload in fontFaceCss", safe(viaAssets), `</style x${styleEnds(viaAssets)}`);
+
+// 4b. Lot 6: the theme's own stylesheet (css-guard.ts). Every rejected form
+// below was seen fetching, or stalling paged.js, in Chrome under the export's
+// CSP; the accepted ones are what a theme needs.
+const CSS_OK = [
+  "",
+  "h2 { color: red }",
+  '@page { @bottom-right { content: "X" } }',
+  '@page :first { @top-left { content: element(foo) } }',
+  'h2::after { content: "\\2014" }',
+  'h2::after { content: "a \\" url(https://x) @import b" }',
+  "/* url(https://x) @import image-set( */ h2 {}",
+  '@font-face { font-family: X; src: url(data:font/woff2;base64,AAAA) format("woff2"), local("X"); }',
+  '.a { background: url("data:image/png;base64,AA") }',
+  ".a { background: URL( 'data:image/svg+xml,<svg/>' ) }",
+  ".a { background: url(DATA:image/png;base64,AA) }",
+  "@media print { h2 { color: red } }",
+  ".merged-section { & h2 { color: red } }",
+  "h2 { --x: 1px; margin: var(--x, 2px) calc(1px + 2px) }",
+  // SVG loaded as an image loads nothing (probed: no request in Chrome).
+  `.a { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><image href='http://127.0.0.1:9/a'/></svg>") }`,
+  `.a { filter: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><filter id='f'><feImage href='http://127.0.0.1:9/b'/></filter></svg>#f") }`,
+  PAYLOAD,
+];
+const CSS_BAD: [string, string][] = [
+  [".a { background: url(https://x) }", "data: URL"],
+  [".a { background: url( http://x ) }", "data: URL"],
+  ['.a { background: URL("https://x") }', "data: URL"],
+  [".a { background: url('//host/x') }", "data: URL"],
+  [".a { background: url(file:///etc/passwd) }", "data: URL"],
+  [".a { background: url(x.png) }", "data: URL"],
+  ['.a { background: url("ht\\74 p://x") }', "data: URL"],
+  [".a { margin: var(--x, url(https://x)) }", "data: URL"],
+  ['.a { background: src("https://x") }', "data: URL"],
+  [".a { background: src(x) }", "quoted string"],
+  [".a { background: url(data:x\\)https://y) }", "malformed url()"],
+  [".a { background: url(data: x) }", "malformed url()"],
+  [".a { background: u\\72l(https://x) }", "backslash"],
+  ['@\\69mport "x.css";', "backslash"],
+  ['@import "x.css";', "@import"],
+  ["@IMPORT url(data:text/css,);", "@import"],
+  ['.a { background: image-set("https://x" 1x) }', "image-set()"],
+  ['.a { background: -webkit-image-set("https://x" 1x) }', "-webkit-image-set()"],
+  ['.a { --u: "https://x"; background: image-set(var(--u) 1x) }', "image-set()"],
+  [".a { background: cross-fade(url(data:,) 50%, white) }", "cross-fade()"],
+  ['.a { background: image("https://x") }', "image()"],
+  ['h2::before { content: "unterminated }\n', "line break inside a string"],
+  ['h2::before { content: "a\nb" }', "line break inside a string"],
+  ['h2::before { content: "open', "unterminated string"],
+  ["/* open", "unterminated comment"],
+  ["h2 { color: red", 'unclosed "{"'],
+  ["} h2 {}", 'unbalanced "}"'],
+  ["h2 { color: red )}", 'unbalanced ")"'],
+];
+for (const css of CSS_OK) check(`custom CSS accepted: ${JSON.stringify(css).slice(0, 70)}`, customCssProblem(css) === null, String(customCssProblem(css)));
+for (const [css, why] of CSS_BAD) {
+  const problem = customCssProblem(css);
+  check(`custom CSS refused (${why}): ${JSON.stringify(css).slice(0, 60)}`, problem !== null && problem.includes(why), String(problem));
+}
+{
+  const MARK = "Theme's custom CSS";
+  const own = "h2 { color: rgb(1, 2, 3) }";
+  const one = styleBlock(buildHtml(body, "T", { ...base, customCss: own }, NO_ASSETS, vars));
+  check("custom CSS: last in the stylesheet", one.trimEnd().endsWith(own), one.slice(-80));
+  const merged = styleBlock(buildMergedHtml(sections, "M", { ...base, customCss: own }, NO_ASSETS, vars));
+  check("custom CSS: after the merged-note rules", merged.trimEnd().endsWith(own) && merged.indexOf(MARK) > merged.indexOf(".merged-section + .merged-section"));
+  check("custom CSS: none, nothing added", !styleBlock(buildHtml(body, "T", base, NO_ASSETS, vars)).includes(MARK));
+  check("custom CSS: a refused one never reaches the document",
+    !buildHtml(body, "T", { ...base, customCss: ".a { background: url(https://x) }" }, NO_ASSETS, vars).includes("https://x"));
+  check("custom CSS: </ in it is neutralised", safe(buildHtml(body, "T", { ...base, customCss: PAYLOAD }, NO_ASSETS, vars)));
+  const imported = sanitizeTheme({ ...createBlankTheme(), customCss: '@import "https://x";' }, createBlankTheme());
+  check("custom CSS: refused in an imported theme", imported.theme.customCss === "" && imported.reset.includes("customCss"), JSON.stringify(imported.reset));
+  check("custom CSS: not a string, refused", sanitizeTheme({ ...createBlankTheme(), customCss: 5 } as unknown as PdfTheme, createBlankTheme()).theme.customCss === "");
+  const fm = validateDocConfig({ customCss: "h2 { color: red }" });
+  check("custom CSS: not overridable from a note", !("customCss" in fm.overrides) && fm.ignoredKeys.includes("customCss"));
+}
 
 // 5. Watermark: multi-line, quotes, backslashes, </script> all stay in a string.
 const wmText = "Ligne 1\nLigne 2 l'été \"x\" C:\\temp </script><script>window.__pwn=1</script>";

@@ -12,6 +12,7 @@ Theme customization. Every new setting defaults to the 1.4 look.
 - **Component styles**: numbered lists, bullets, tables, table header, quotes, callouts, code blocks, horizontal rules
 - **Table of contents** depth and dot leaders, **image captions**
 - **Language and hyphenation**, per theme or per note
+- **Custom CSS** per theme, for what the settings do not cover
 - **Tables across pages**: the header row repeats on each page, columns keep their widths, a table wider than the page is fitted to it
 - **Text no longer lost in tables and code blocks**: rows and code lines cut off at the bottom of a page are now carried to the next one
 - **Changes to existing exports**: the title is no longer printed twice with a cover, page 1 keeps its header and footer without one, Letter landscape, Legal and Tabloid sizes are applied, the classification shows on the cover
@@ -419,6 +420,24 @@ rhino-pdf:
 
 Tables with merged cells (`colspan`, `rowspan`, HTML only) keep their widths free from page to page.
 
+### Custom CSS
+
+**Custom CSS**, at the bottom of the theme editor, is a stylesheet of the theme's own, for what the settings do not offer. It comes after every other rule of the PDF, so it wins over them. The theme's colors are there as `var(--rh-primary)` and `var(--rh-accent)`. Margin boxes of `@page` work, as paged.js reads them. A box the theme does not use also prints on the classic cover; `@page :first` takes it off:
+
+```css
+h2 { border-left: 3pt solid var(--rh-accent); padding-left: 6pt; }
+@page { @bottom-left { content: "Internal use"; font-size: 8pt; } }
+@page :first { @bottom-left { content: none; } }
+```
+
+Page size and margins belong to the theme settings, not to custom CSS: diagrams and covers are sized from the settings, and a `size` or `margin` set here would no longer match them.
+
+The body is the note's HTML as Obsidian renders it. The cover, the table of contents and each note of a merged export are in `.cover`, `.toc` and `.merged-section`: these class names, and anything else the plugin adds, may change between versions.
+
+The export loads nothing from outside, and a theme can be shared, so a stylesheet that could load something is refused: `url()` takes `data:` URLs only, and `@import`, `image-set()` and backslash escapes outside quoted strings (`u\72l(…)`) are not accepted. An unterminated string or comment, or unbalanced brackets, are refused too. The editor shows why and does not save until it is fixed; an imported theme comes without it, and the import notice says so.
+
+Page break rules (`break-before`, `break-after`) apply in the order of the stylesheet, not by specificity: being last, yours win over the theme's breaks before headings and over the break between merged notes. Custom CSS cannot be set from a note's frontmatter.
+
 ## Callouts
 
 All standard Obsidian callout types are supported with their colors and icons:
@@ -437,7 +456,7 @@ Settings → Rhino PDF Export:
 - Duplicate any theme, built-ins included, to start from it
 - Create / edit / delete custom themes
 - Import / export themes as JSON
-- Per theme: colors, logo (vault path), cover page, subtitle, cover info block, table of contents (+ custom title), heading numbering, header logo, header text, pagination format, footer text, external link display, classification banner (text + color), watermark (text, color, opacity, size, rotation), legal notice, PDF metadata, fonts, embedded font files, font size, page size, orientation, margins, page break before headings (H1/H2/H3); since 1.5, palette, heading font and per-level heading settings, language and hyphenation, component styles, image captions, cover template, table of contents depth and style, header and footer zones
+- Per theme: colors, logo (vault path), cover page, subtitle, cover info block, table of contents (+ custom title), heading numbering, header logo, header text, pagination format, footer text, external link display, classification banner (text + color), watermark (text, color, opacity, size, rotation), legal notice, PDF metadata, fonts, embedded font files, font size, page size, orientation, margins, page break before headings (H1/H2/H3); since 1.5, palette, heading font and per-level heading settings, language and hyphenation, component styles, image captions, cover template, table of contents depth and style, header and footer zones, custom CSS
 - Header/footer/classification text support variables (see [Help & reference](#help--reference))
 
 ## Development
