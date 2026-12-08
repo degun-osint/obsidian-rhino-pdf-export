@@ -13,6 +13,7 @@ import type { PdfTheme } from "../src/types";
 import { fieldDef, THEME_KEYS } from "../src/schema";
 import PRINT_CSS from "../src/print.css";
 import { pagedJsUrl, removeSessionDir, sessionFile } from "../src/session";
+import { fitSvg, fitSvgs } from "../src/fit-svg";
 import { ExportCancelled, isCancelled, progressLabel, raceCancel, waitForLayout, type PagedState } from "../src/layout";
 import * as fs from "fs";
 import * as path from "path";
@@ -371,6 +372,35 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
     && (footerOf({ ...base, footerLeft: "x" }).match(/class="page-num"/g) ?? []).length === 1);
   check("cover classification: its box comes before any box set to none",
     boxes[0] === "top-center=element(classification)" && boxes.slice(1).every((b) => b.endsWith("=none")) && boxes.length > 2, boxes.join(" "));
+}
+
+// 9c. SVGs fitted to the page (fit-svg.ts): attribute arithmetic only.
+{
+  const box = { w: 600, h: 900 };
+  const parse = (html: string) => new DOMParser().parseFromString(`<body>${html}</body>`, "text/html").body;
+  const size = (e: Element | null) => `${e?.getAttribute("width")}x${e?.getAttribute("height")}`;
+  const one = (attrs: string, clampWidth: boolean) => {
+    const svg = parse(`<svg ${attrs}></svg>`).querySelector("svg")!;
+    fitSvg(svg, box, { clampWidth });
+    return svg;
+  };
+  check("fit: too tall, scaled to the box height", size(one('viewBox="0 0 252 1379" width="198" height="1085"', false)) === "164x900");
+  check("fit: fits, untouched", size(one('viewBox="0 0 200 400" width="200" height="400"', false)) === "200x400");
+  check("fit: percentage width means the viewBox's size", size(one('viewBox="0 0 1000 3000" width="100%"', false)) === "300x900",
+    size(one('viewBox="0 0 1000 3000" width="100%"', false)));
+  check("fit: a diagram only wider than the box is left to its CSS", size(one('viewBox="0 0 1200 300" width="1200" height="300"', false)) === "1200x300");
+  check("fit: a raw SVG wider than the box is narrowed", size(one('viewBox="0 0 1200 300" width="1200" height="300"', true)) === "600x150");
+  const noVb = one('width="200" height="1800"', true);
+  check("fit: no viewBox, one is given before scaling", noVb.getAttribute("viewBox") === "0 0 200 1800" && size(noVb) === "100x900", `${noVb.getAttribute("viewBox")} ${size(noVb)}`);
+  check("fit: no viewBox and no px size, untouched", size(one('width="10cm" height="80cm"', true)) === "10cmx80cm");
+  check("fit: a size in ex (MathJax), untouched", size(one('viewBox="0 -750 9000 1000" width="20.4ex" height="2.3ex"', true)) === "20.4exx2.3ex");
+  const body = parse(`<p><svg width="24" height="24" viewBox="0 0 24 24"></svg></p>
+    <div class="mermaid"><svg viewBox="0 0 1200 300" width="1200" height="300"></svg></div>
+    <svg viewBox="0 0 100 2000" width="100" height="2000"><svg width="5000" height="5000"></svg></svg>`);
+  fitSvgs(body, box);
+  const all = Array.from(body.querySelectorAll("svg")).map(size);
+  check("fitSvgs: icons and diagram widths untouched, raw SVG fitted, nested one left alone",
+    JSON.stringify(all) === JSON.stringify(["24x24", "1200x300", "45x900", "5000x5000"]), JSON.stringify(all));
 }
 
 // 10. Session folder (session.ts): private, self-healing, removed on unload.

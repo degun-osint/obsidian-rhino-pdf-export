@@ -18,6 +18,7 @@ import { createBlankTheme } from "./themes";
 import { generatePdf } from "./pdf";
 import { throwIfCancelled, type ExportProgress } from "./layout";
 import { pagedJsUrl } from "./session";
+import { fitSvgs } from "./fit-svg";
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -111,10 +112,8 @@ export async function renderNoteHtml(
   try {
     await MarkdownRenderer.render(app, applyPageBreaks(mdContent), host, sourcePath, component);
     const diagrams = host.querySelectorAll<HTMLElement>(".mermaid");
-    if (diagrams.length > 0) {
-      pinMermaidFont(diagrams);
-      fitMermaidDiagrams(diagrams, measurePrintableBox(host));
-    }
+    if (diagrams.length > 0) pinMermaidFont(diagrams);
+    if (host.querySelector("svg")) fitSvgs(host, measurePrintableBox(host));
     return resolveImagePaths(host.innerHTML, getVaultBasePath(app));
   } finally {
     component.unload();
@@ -138,41 +137,6 @@ function pinMermaidFont(diagrams: NodeListOf<HTMLElement>): void {
   // Set through the DOM, never string-concatenated: the value comes from the
   // reader's Obsidian theme and is serialized into a style attribute.
   for (const el of Array.from(diagrams)) el.setCssProps({ "--font-mermaid": family });
-}
-
-/**
- * Shrink any diagram that does not fit the page, in the markup.
- *
- * An SVG is atomic: paged.js cannot split one, so a diagram taller than the
- * text box can never be placed. It keeps looking for a break that does not
- * exist, never signals PAGED_READY, and everything after the diagram is missing
- * from the PDF. Capping it in CSS instead (`max-height` next to `height: auto`)
- * leaves paged.js resolving the same constraint over and over and hangs it just
- * as thoroughly — so the fitted size is resolved once, here, and written into
- * the width/height attributes mermaid already uses. The viewBox does the rest.
- */
-function fitMermaidDiagrams(diagrams: NodeListOf<HTMLElement>, box: { w: number; h: number }): void {
-  if (!(box.w > 0 && box.h > 0)) return;
-
-  for (const el of Array.from(diagrams)) {
-    const svg = el.querySelector("svg");
-    // [, width, height] of "0 0 W H": mermaid always emits one, and it is the
-    // only size that survives whatever the width attribute happens to say.
-    const vb = svg?.getAttribute("viewBox")?.split(/[\s,]+/).map(Number);
-    if (!svg || !vb || vb.length !== 4 || !(vb[2] > 0) || !(vb[3] > 0)) continue;
-
-    // A percentage width (the diagram types Obsidian lets fill their container)
-    // means the natural size is the viewBox's.
-    const attrW = Number.parseFloat(svg.getAttribute("width") ?? "");
-    const naturalW = Number.isFinite(attrW) ? attrW : vb[2];
-    const w = Math.min(naturalW, box.w);
-    const h = (w * vb[3]) / vb[2];
-    if (h <= box.h) continue;
-
-    const scale = box.h / h;
-    svg.setAttribute("width", String(Math.floor(w * scale)));
-    svg.setAttribute("height", String(Math.floor(h * scale)));
-  }
 }
 
 /** woff2 first: it is the only format worth shipping in a vault. */
