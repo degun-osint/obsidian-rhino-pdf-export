@@ -554,6 +554,21 @@ function buildLegal(theme: PdfTheme): string {
 /**
  * paged.js handlers, registered before the layout starts.
  *
+ * A table is laid out whole once, where it is first placed (RhinoTableFit): a
+ * copy with all its rows, measured and taken away. Wider than the page (eight
+ * columns, a long URL), its links and code may break anywhere, then its type
+ * shrinks down to 70 % (--rh-table-scale), then any word may break: what ran
+ * past the right edge was clipped from the PDF. Its column widths are then
+ * kept for every page (a colgroup, table-layout: fixed), so that the pieces
+ * of a long table line up, and so that the rows left on a page cannot grow
+ * when paged.js takes the overflowing ones away: an auto table shares its
+ * width by the content it holds, a row that grew past the bottom was clipped
+ * (a real report lost its first row so). A row taller than a page may break
+ * (data-rhino-tall): kept whole, Chromium pushes it to the next CSS column,
+ * paged.js moves it to the next page, and so on, under the header, until it
+ * gives up on the rest of the document. A page opening inside such a row gets
+ * the cells before the cut back, empty, to keep each column in its place.
+ *
  * A table cut by a page continues in a copy of the table that paged.js
  * rebuilds at the top of the next page (`data-split-from`), without its
  * header. The header is copied into it as soon as the first row (or a piece
@@ -569,23 +584,141 @@ function buildLegal(theme: PdfTheme): string {
  * without the header. A page opening inside a row (a cell's text split by
  * paged.js) is not measured: that row is being split anyway.
  *
- * Removing the overflow can make the rows left on the page taller: an auto
- * table shares its width by the length of the content it holds, and the rows
- * that left took theirs with them. paged.js never checks again, and a row that
- * grew past the bottom is clipped from the PDF (seen on a real report's
- * timeline, not reproduced by a synthetic fixture). Such rows go to the next
- * page as well: the break token moves back to the first of them.
+ * Rows that still grow off the page once the overflow is removed (a table
+ * whose widths are not kept: spans, uneven rows) go to the next page as well:
+ * the break token moves back to the first of them, never the table's first.
  *
- * A word hyphenated at the last line of a page: Chromium hangs the hyphen on
- * the letter after the break, whose box then spans the hyphen at the line end
- * and the letter itself on the next page. paged.js measures that union, keeps
- * the letter and cuts one too late (resp-onsabilité). RhinoWordBreak moves
- * the cut back before any letter with a box past the page. paged.js then adds
- * a hyphen only after an ASCII letter (\w); the one after an accented letter
- * is added here, where the text is hyphenated (hyphens: auto) only.
+ * Cuts (RhinoCut). A word hyphenated at the last line of a page: Chromium
+ * hangs the hyphen on the letter after the break, whose box then spans the
+ * hyphen at the line end and the letter itself on the next page. paged.js
+ * measures that union, keeps the letter and cuts one too late
+ * (resp-onsabilité): the cut moves back before any letter with a box past the
+ * page. paged.js then adds a hyphen only after an ASCII letter (\w); the one
+ * after an accented letter is added here, where the text is hyphenated
+ * (hyphens: auto) only. A hyphen with no room on its line (a word broken
+ * anywhere) would wrap off the page: the cut moves back a letter. A table
+ * cell cut after a line break would end on an empty line, which takes the
+ * last line of text off the page with it: the page's copy drops the breaks.
+ * paged.js removes the overflow once and never looks again; each of these
+ * left text in the DOM, clipped from the PDF.
  */
 function buildHandlersScript(): string {
   return `
+        // A cut in a word hyphenated at the last line of a page: back before
+        // the letters whose box lies past the page (see above).
+        function backOff(overflow, bounds) {
+          var text = overflow && overflow.startContainer, at = overflow && overflow.startOffset;
+          if (!text || text.nodeType !== 3 || !at) return null;
+          var beyond = function(i) {
+            var r = document.createRange();
+            r.setStart(text, i);
+            r.setEnd(text, i + 1);
+            return Array.prototype.some.call(r.getClientRects(), function(b) {
+              return b.left >= Math.floor(bounds.right) || b.top >= Math.floor(bounds.bottom);
+            });
+          };
+          var cut = at;
+          while (cut > 0 && /[\\p{L}\\p{N}]/u.test(text.data.charAt(cut - 1)) && beyond(cut - 1)) cut--;
+          if (cut === at) return null;
+          var fixed = overflow.cloneRange();
+          fixed.setStart(text, cut);
+          return fixed;
+        }
+        // The hyphen paged.js adds only after an ASCII letter. Only where the
+        // text is hyphenated: a word wrapped anywhere (code) shows no hyphen at
+        // its line ends either.
+        function hyphenAtCut(text, removed) {
+          if (!text || !text.parentNode || getComputedStyle(text.parentNode).hyphens !== "auto") return;
+          var letter = /[\\p{L}\\p{N}]/u;
+          if (letter.test(text.data.slice(-1)) && letter.test(removed.textContent.charAt(0))) {
+            text.parentNode.classList.add("pagedjs_hyphen");
+            text.data += "\\u2011";
+          }
+        }
+        // As paged.js does with the overflow: a footnote whose call left the
+        // page leaves it too (it comes back with its call).
+        function dropNotes(rendered, gone) {
+          var area = rendered.closest(".pagedjs_area");
+          if (!area) return;
+          Array.prototype.forEach.call(area.querySelectorAll(".pagedjs_footnote_area [data-note='footnote']"), function(note) {
+            if (gone.querySelector('[data-footnote-call="' + note.dataset.ref + '"]')) note.remove();
+          });
+          var notes = area.querySelector(".pagedjs_footnote_inner_content");
+          if (notes && notes.childNodes.length === 0) notes.parentElement.classList.add("pagedjs_footnote_empty");
+        }
+        class RhinoTableFit extends Paged.Handler {
+          renderNode(clone, node) {
+            if (clone.nodeName === "TABLE" && !node.hasAttribute("data-rhino-fit")) this.fit(clone, node);
+            var el = clone.nodeType === 1 ? clone : clone.parentElement;
+            var table = el && el.closest("table");
+            var cols = table && table.getAttribute("data-rhino-cols");
+            if (!cols) return;
+            if (!table.querySelector(":scope > colgroup")) {
+              var group = document.createElement("colgroup");
+              cols.split(",").forEach(function(w) {
+                var col = document.createElement("col");
+                col.setAttribute("width", w + "%");
+                group.appendChild(col);
+              });
+              table.insertBefore(group, table.firstChild);
+            }
+            // A page opening inside a row: paged.js rebuilds the row from the
+            // cell it was cut in. The cells before it come back empty, so that
+            // each column keeps its place.
+            var cell = el.closest("td, th"), src = (node.nodeType === 1 ? node : node.parentElement).closest("td, th");
+            if (!cell || !src || !table.hasAttribute("data-split-from") || cell.parentElement.firstElementChild !== cell) return;
+            if (src.getAttribute("data-ref") !== cell.getAttribute("data-ref")) return;
+            for (var prev = src.previousElementSibling; prev; prev = prev.previousElementSibling) {
+              cell.parentElement.insertBefore(prev.cloneNode(false), cell.parentElement.firstChild);
+            }
+          }
+          // Laid out whole once, where it is first placed: a copy of the table
+          // with all its rows. Too wide for the page, links and code in it may
+          // break anywhere, then its type shrinks down to 70 %, then any word
+          // may break. Its column widths are then kept for every page.
+          fit(clone, node) {
+            node.setAttribute("data-rhino-fit", "");
+            clone.setAttribute("data-rhino-fit", "");
+            if (!clone.parentNode || (node.parentElement && node.parentElement.closest("table"))) return;
+            var m = node.cloneNode(true);
+            clone.parentNode.insertBefore(m, clone.nextSibling);
+            // The first box of each: a long table runs on into the CSS columns
+            // of the page box, and its bounding box spans them all.
+            var first = function(e) { return e.getClientRects()[0].width; };
+            var room = first(clone);
+            var width = function() { return first(m); };
+            if (width() > room + 0.5) {
+              m.setAttribute("data-rhino-wrap", "links");
+              for (var i = 0, scale = 1; i < 8 && scale > 0.7 && width() > room + 0.5; i++) {
+                scale = Math.max(0.7, scale * room / width() * 0.99);
+                m.style.setProperty("--rh-table-scale", scale.toFixed(3));
+              }
+              if (width() > room + 0.5) m.setAttribute("data-rhino-wrap", "all");
+            }
+            var rows = m.rows, n = rows.length ? rows[0].cells.length : 0, total = width();
+            var even = n > 0 && Array.prototype.every.call(rows, function(r) { return r.cells.length === n; });
+            if (even && !m.querySelector(":scope > colgroup, [colspan]:not([colspan='1']), [rowspan]:not([rowspan='1'])")) {
+              m.setAttribute("data-rhino-cols", Array.prototype.map.call(rows[0].cells, function(c) {
+                return (first(c) / total * 100).toFixed(3);
+              }).join(","));
+            }
+            // A row taller than a page may break: kept whole, Chromium pushes
+            // it to the next column of the page box, paged.js then moves it to
+            // the next page, where the same happens again under the header.
+            var box = clone.closest(".pagedjs_page_content");
+            var limit = box ? box.getBoundingClientRect().height : Infinity;
+            Array.prototype.forEach.call(rows, function(r, i) {
+              var h = Array.prototype.reduce.call(r.getClientRects(), function(sum, b) { return sum + b.height; }, 0);
+              if (h > limit && node.rows[i]) node.rows[i].setAttribute("data-rhino-tall", "");
+            });
+            ["data-rhino-wrap", "data-rhino-cols", "style"].forEach(function(a) {
+              if (!m.hasAttribute(a)) return;
+              node.setAttribute(a, m.getAttribute(a));
+              clone.setAttribute(a, m.getAttribute(a));
+            });
+            m.remove();
+          }
+        }
         class RhinoTableHeader extends Paged.Handler {
           renderNode(clone, node) {
             var el = clone.nodeType === 1 ? clone : clone.parentElement;
@@ -598,12 +731,13 @@ function buildHandlersScript(): string {
             if (!head || src.getAttribute("data-ref") !== table.getAttribute("data-split-from")) return;
             var copy = head.cloneNode(true);
             copy.setAttribute("data-rhino-repeated", "");
-            table.insertBefore(copy, table.firstChild);
+            var group = table.querySelector(":scope > colgroup");
+            table.insertBefore(copy, group ? group.nextSibling : table.firstChild);
             // The page opens on a whole row, or on the body of the table when
             // paged.js cut right after the header (which it keeps with what follows).
             var first = clone.nodeName === "TR" ? node : clone.nodeName === "TBODY" ? node.querySelector(":scope > tr") : null;
             var box = table.closest(".pagedjs_page_content");
-            if (!first || !box) return;
+            if (!first || !box || first.hasAttribute("data-rhino-tall")) return;
             var row = first.cloneNode(true);
             if (clone.nodeName === "TR") clone.parentNode.insertBefore(row, clone); else clone.appendChild(row);
             // By height: a row that does not fit moves to the next CSS column of
@@ -643,14 +777,7 @@ function buildHandlersScript(): string {
               rest.setStartBefore(first);
               rest.setEndAfter(rendered.lastChild);
               var gone = rest.extractContents();
-              // As paged.js does with the overflow: a footnote whose call
-              // left the page leaves it too (it comes back with its call).
-              var area = rendered.closest(".pagedjs_area");
-              Array.prototype.forEach.call(area.querySelectorAll(".pagedjs_footnote_area [data-note='footnote']"), function(note) {
-                if (gone.querySelector('[data-footnote-call="' + note.dataset.ref + '"]')) note.remove();
-              });
-              var notes = area.querySelector(".pagedjs_footnote_inner_content");
-              if (notes && notes.childNodes.length === 0) notes.parentElement.classList.add("pagedjs_footnote_empty");
+              dropNotes(rendered, gone);
               moved = src;
             }
             if (!moved) return;
@@ -658,42 +785,52 @@ function buildHandlersScript(): string {
             token.offset = 0;
           }
         }
-        class RhinoWordBreak extends Paged.Handler {
+        class RhinoCut extends Paged.Handler {
           onOverflow(overflow, rendered, bounds) {
-            this.cut = null;
-            var text = overflow && overflow.startContainer, at = overflow && overflow.startOffset;
-            if (!text || text.nodeType !== 3 || !at) return;
-            var beyond = function(i) {
-              var r = document.createRange();
-              r.setStart(text, i);
-              r.setEnd(text, i + 1);
-              return Array.prototype.some.call(r.getClientRects(), function(b) {
-                return b.left >= Math.floor(bounds.right) || b.top >= Math.floor(bounds.bottom);
-              });
-            };
-            var cut = at;
-            while (cut > 0 && /[\\p{L}\\p{N}]/u.test(text.data.charAt(cut - 1)) && beyond(cut - 1)) cut--;
-            this.cut = text;
-            if (cut === at) return;
-            var fixed = overflow.cloneRange();
-            fixed.setStart(text, cut);
-            return fixed;
+            this.bounds = bounds;
+            var fixed = backOff(overflow, bounds) || overflow;
+            var at = fixed && fixed.startContainer;
+            this.cut = at && at.nodeType === 3 ? at : null;
+            this.cell = at ? (at.nodeType === 1 ? at : at.parentElement).closest("td, th") : null;
+            return fixed === overflow ? undefined : fixed;
+          }
+          onBreakToken(token, overflow) {
+            this.token = overflow ? token : null;
           }
           afterOverflowRemoved(removed) {
-            var text = this.cut;
-            this.cut = null;
-            if (!text || !text.parentNode) return;
-            var letter = /[\\p{L}\\p{N}]/u;
-            // Only where the text is hyphenated: a word wrapped anywhere (code)
-            // shows no hyphen at its line ends either.
-            if (getComputedStyle(text.parentNode).hyphens !== "auto") return;
-            if (letter.test(text.data.slice(-1)) && letter.test(removed.textContent.charAt(0))) {
-              text.parentNode.classList.add("pagedjs_hyphen");
-              text.data += "\\u2011";
+            var text = this.cut, cell = this.cell, token = this.token, bounds = this.bounds;
+            this.cut = this.cell = this.token = null;
+            hyphenAtCut(text, removed);
+            // A word broken anywhere, with no hyphen of Chromium's at the line
+            // end, may have no room for the one added at the cut (by paged.js
+            // or above): it wraps onto a line past the page, with the letter
+            // before it. The cut moves back a letter at a time.
+            var lastOnPage = function() {
+              var r = document.createRange();
+              r.setStart(text, text.data.length - 1);
+              r.setEnd(text, text.data.length);
+              return Array.prototype.every.call(r.getClientRects(), function(b) {
+                return b.left < bounds.right && b.bottom <= bounds.bottom + 1;
+              });
+            };
+            if (text && token && bounds && text.parentNode && text.data.slice(-1) === "\\u2011" && token.node.nodeType === 3) {
+              for (var i = 0; i < 4 && text.data.length > 2 && !lastOnPage(); i++) {
+                if (token.node.data.charAt(token.offset - 1) !== text.data.charAt(text.data.length - 2)) break;
+                text.data = text.data.slice(0, -2) + "\\u2011";
+                token.offset--;
+              }
+            }
+            // A cell cut right after a line break (the paragraphs of a table
+            // cell are lines ended by <br>) ends on an empty line once the rest
+            // is taken away. That line, past the page, takes the last line of
+            // text with it into the next CSS column, off the sheet. Only the
+            // page's copy loses the breaks; the next page starts after them.
+            while (cell && cell.lastChild && (cell.lastChild.nodeName === "BR" || (cell.lastChild.nodeType === 3 && !cell.lastChild.data.trim()))) {
+              cell.removeChild(cell.lastChild);
             }
           }
         }
-        Paged.registerHandlers(RhinoTableHeader, RhinoWordBreak);`;
+        Paged.registerHandlers(RhinoTableFit, RhinoTableHeader, RhinoCut);`;
 }
 
 /**

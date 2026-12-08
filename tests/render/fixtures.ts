@@ -354,6 +354,45 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   write("rh", buildMergedHtml(tries, "En-têtes", base, A, makeDocVars("En-têtes", "En-têtes", {})));
 }
 
+// tf: table widths (1.5). Each merged note starts a page.
+// - Large: eight columns and a long URL, wider than the page; the last
+//   column's markers were clipped from the PDF.
+// - Colonnes: a long table whose first rows are long in column A and last
+//   rows in column B: widths set by the rows of each page change from page to
+//   page, and grow the rows left on a page once paged.js takes the overflow
+//   away (seen on a real report: its first row then ran off the page).
+// - Haute: a row taller than a page, two long cells of numbered words, every
+//   one of which must reach the PDF.
+{
+  const nums = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}`).join(" ");
+  const large = `<table><thead><tr>${["Identifiant", "Catégories", "Dépendance", "Énoncé", "Drapeau", "Points", "Solution", "Référence"].map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${
+    Array.from({ length: 6 }, (_, i) => `<tr><td>${i + 1}</td><td>Identification</td><td>Messages</td><td>Retrouver le pseudonyme du suspect</td><td>Robinson</td><td>50</td><td>chercher le pseudo sur <a href="https://exemple.org/">https://exemple.org/un/chemin/assez/long/pour/sortir/de/la/page/${i + 1}</a></td><td>WIDE-${i + 1}</td></tr>`).join("")}</tbody></table>`;
+  const phrase = "une phrase assez longue pour occuper la colonne sur plusieurs lignes";
+  const colonnes = `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody>${
+    Array.from({ length: 60 }, (_, i) => i < 30 ? `<tr><td>COL-${i + 1} ${phrase}</td><td>court</td></tr>` : `<tr><td>COL-${i + 1}</td><td>${phrase} ${phrase}</td></tr>`).join("")}</tbody></table>`;
+  const haute = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>H</td><td>${nums("B", 700)}</td><td>${nums("C", 700)}</td><td>DFIN</td></tr><tr><td>2</td><td>APRES-HAUTE</td><td>x</td><td>x</td></tr></tbody></table>`;
+  write("tf", buildMergedHtml([
+    { title: "Large", bodyHtml: large },
+    { title: "Colonnes", bodyHtml: colonnes },
+    { title: "Haute", bodyHtml: haute },
+    { title: "Fin", bodyHtml: "<p>END-MARKER</p>" },
+  ], "Largeurs", base, A, makeDocVars("Largeurs", "Largeurs", {})));
+}
+
+// tc: a cell cut by a page, then checked again (1.5). Once paged.js has taken
+// the overflow away, the cell ends on the page with its bottom padding, which
+// can push its last line into the next CSS column, off the sheet (seen on a
+// real report). A row taller than a page, paragraphs of numbered words; a
+// spacer growing by 1 mm per merged note moves the cut over the lines.
+{
+  const cell = (t: number) => Array.from({ length: 20 }, (_, p) =>
+    Array.from({ length: 30 }, (_, w) => `t${t}x${String(p * 30 + w + 1).padStart(3, "0")}`).join(" ")).join("<br><br>");
+  const tries = Array.from({ length: 16 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((40 + i) * 3.7795)}"></svg></div><table><thead><tr><th>N</th><th>Texte</th><th>Fin</th></tr></thead><tbody><tr><td>${i + 1}</td><td>${cell(i + 1)}</td><td>fin</td></tr></tbody></table>` }));
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  write("tc", buildMergedHtml(tries, "Cellules", base, A, makeDocVars("Cellules", "Cellules", {})));
+}
+
 // hy: language and hyphenation (1.5). French running text, hyphenated by the
 // French rules; one merged note in English, one with hyphenation off. Built
 // like cap, a spacer growing by 1 mm per note, so that some page ends in the

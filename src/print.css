@@ -50,6 +50,7 @@
   --rh-code-block-text: #e0e6f0;
   --rh-zebra: #f7f9fc;
   --rh-th-size: 9pt;
+  --rh-table-scale: 1;
   --rh-th-case: none;
   --rh-th-tracking: normal;
   --rh-callout-title-background: rgba(0,0,0,0.03);
@@ -550,11 +551,20 @@ table {
   width: 100%;
   border-collapse: collapse;
   margin: 4mm 0;
-  font-size: 9pt;
+  font-size: calc(9pt * var(--rh-table-scale));
 }
+/* Set by the table handler (render.ts): the column widths of the whole table,
+   kept on every page; a table too wide for the page has its links and code,
+   then all its words, break anywhere, and its type shrunk (--rh-table-scale). */
+table[data-rhino-cols] { table-layout: fixed; }
+table[data-rhino-wrap] :is(td, th) :is(a, code),
+table[data-rhino-wrap="all"] :is(td, th) { overflow-wrap: anywhere; }
+:is(td, th) code { font-size: calc(8.5pt * var(--rh-table-scale)); }
 /* Tables and code blocks may split: kept whole, a long one is pushed to the
    next page and leaves its heading alone on a near-empty one. Rows stay whole. */
 tr { page-break-inside: avoid; break-inside: avoid; }
+/* Taller than a page (marked by the table handler): cut where the page ends. */
+tr[data-rhino-tall] { page-break-inside: auto; break-inside: auto; }
 thead {
   background: var(--rh-primary);
   color: var(--rh-on-primary);
@@ -566,7 +576,7 @@ th {
   padding: 2.5mm 3mm;
   text-align: left;
   font-weight: 600;
-  font-size: var(--rh-th-size);
+  font-size: calc(var(--rh-th-size) * var(--rh-table-scale));
   text-transform: var(--rh-th-case);
   letter-spacing: var(--rh-th-tracking);
 }

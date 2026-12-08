@@ -179,6 +179,40 @@ const INSPECT = `(() => {
       return r.bottom > box.bottom + 1 || r.left >= box.right - 1;
     }).map((tr) => norm(tr.innerText).slice(0, 60));
   });
+  // Text laid out past the bottom of the text box or in a CSS column beyond
+  // it: in the DOM, clipped from the PDF. Not the cover: a fixed height,
+  // whose middle is cut by design when too much is put in it (c4).
+  const offPage = content.flatMap((c) => {
+    const box = c.getBoundingClientRect(), out = [];
+    const walk = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.data.trim() || n.parentElement.closest(".cover, .rh-cover-page")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      if ([...range.getClientRects()].some((r) => r.width > 0 && (r.left >= box.right - 1 || r.top >= box.bottom - 1))) out.push(norm(n.data).slice(0, 40));
+    }
+    return out;
+  });
+  // A table cell running past the right edge of the text box, on its own
+  // page (not in a column beyond it): the table is wider than the page and
+  // the end of the cell is clipped from the PDF.
+  const wide = content.flatMap((c) => {
+    const box = c.getBoundingClientRect();
+    return [...c.querySelectorAll("td, th")].filter((cell) =>
+      [...cell.getClientRects()].some((r) => r.left < box.right - 1 && r.right > box.right + 1))
+      .map((cell) => norm(cell.innerText).slice(0, 40));
+  });
+  // The column widths of each piece of a table cut by pages: all pieces of a
+  // table should share them. Widths that follow the rows each page holds make
+  // the rows left on a page grow when paged.js takes the overflow away.
+  const pieces = {};
+  for (const t of all("table")) {
+    const ref = t.dataset.splitFrom || t.dataset.ref;
+    const row = t.querySelector(":scope > thead > tr, :scope > tbody > tr");
+    if (!ref || !row) continue;
+    (pieces[ref] = pieces[ref] || []).push([...row.cells].map((cell) => Math.round(cell.getBoundingClientRect().width)).join(","));
+  }
+  const columns = Object.values(pieces).filter((w) => new Set(w).size > 1).map((w) => w.join(" | "));
   const repeated = all("thead[data-rhino-repeated]").map((h) => norm(h.innerText));
   // Paragraphs cut by a page inside a word: the end of the piece before, the
   // start of the piece after.
@@ -188,7 +222,7 @@ const INSPECT = `(() => {
     if (!prev || /\\s$/.test(prev.textContent) || /^\\s/.test(cont.textContent)) return [];
     return [[prev.textContent.slice(-12), cont.textContent.slice(0, 12)]];
   });
-  return { pages, toc, structure, probes, olItems, stranded, headless, clipped, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  return { pages, toc, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -387,6 +421,27 @@ const SPECS = {
     check("hy: the page cuts a word where the line did", words.length > 0 && words.every(([, b]) => /^[^aeiouyàâéèêëîïôûù]/i.test(b)), JSON.stringify(words));
     check("hy: cut between two accented letters too", cuts.some(([a, b]) => a.endsWith("é\u2011") && b.startsWith("é")), JSON.stringify(cuts));
   },
+  tf: () => {
+    // Read from the PDF: text clipped off a page is still in the DOM.
+    if (!hasPdftotext) return skip("tf: every word of the tables in the PDF", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/tf.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const count = (re) => (t.match(re) ?? []).length;
+    const missing = ["B", "C"].flatMap((p) => Array.from({ length: 700 }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}`))
+      .filter((w) => count(new RegExp(`\\b${w}\\b`, "g")) !== 1);
+    check("tf: every word of a row taller than a page, once", missing.length === 0, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
+    check("tf: the last column of a table wider than the page", distinct(t, /WIDE-(\d)/g) === 6, t.match(/WIDE-\d/g)?.join(" "));
+    check("tf: all rows of a long table, and what follows the tables", distinct(t, /COL-(\d+)/g) === 60 && ["DFIN", "APRES-HAUTE", "END-MARKER"].every((w) => t.includes(w)));
+  },
+  tc: () => {
+    if (!hasPdftotext) return skip("tc: every word of the cut cells in the PDF", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/tc.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const seen = new Map();
+    for (const m of t.matchAll(/\bt(\d+)x(\d{3})\b/g)) seen.set(m[0], (seen.get(m[0]) ?? 0) + 1);
+    const missing = Array.from({ length: 16 }, (_, i) => Array.from({ length: 600 }, (_, w) => `t${i + 1}x${String(w + 1).padStart(3, "0")}`)).flat()
+      .filter((w) => seen.get(w) !== 1);
+    check("tc: every word of the cut cells, once", missing.length === 0, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
+    check("tc: END-MARKER", t.includes("END-MARKER"));
+  },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -556,7 +611,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "hy", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -601,6 +656,9 @@ await withChrome(async (browser) => {
     check(`${name}: no heading, callout title or table header left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
     check(`${name}: a table continued on a page repeats its header`, (res.headless ?? []).length === 0, JSON.stringify(res.headless));
     check(`${name}: no table row crosses the bottom of its page`, (res.clipped ?? []).length === 0, JSON.stringify(res.clipped));
+    check(`${name}: no text off the page`, (res.offPage ?? []).length === 0, JSON.stringify(res.offPage));
+    check(`${name}: no table wider than its page`, (res.wide ?? []).length === 0, JSON.stringify(res.wide));
+    check(`${name}: a table keeps its column widths from page to page`, (res.columns ?? []).length === 0, JSON.stringify(res.columns));
     check(`${name}: no injected script ran`, res.pwn === null && res.pwn2 === null, `__pwn=${res.pwn} __pwn2=${res.pwn2}`);
 
     SPECS[name]?.(res);
