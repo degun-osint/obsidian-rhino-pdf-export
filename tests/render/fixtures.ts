@@ -225,6 +225,10 @@ write("z5", buildMergedHtml(
 // and everything after, and still reports the end: the guard must say so.
 write("tr", buildHtml(`<p>AVANT</p><h3>Chaine</h3><p><strong>Suivi.</strong></p><div class="mermaid"><svg xmlns="http://www.w3.org/2000/svg" width="200" height="1200" viewBox="0 0 200 1200" style="max-width:100%;height:auto"><g><text x="20" y="100">un</text></g><g><text x="20" y="600">deux</text></g><g><text x="20" y="1100">trois</text></g></svg></div><p>APRES-MARK</p>`, "T", base, A, vars));
 
+// td: a document ending in a closed <details>. Its content has no layout box:
+// the truncation guard must not take it for lost.
+write("td", buildHtml(`<p>AVANT</p><details><summary>Plus</summary><p>CACHE</p></details>`, "T", base, A, vars));
+
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.

@@ -41,6 +41,8 @@ export class ExportModal extends Modal {
   private docConfigOpen = false;
   private preview: PreviewController | null = null;
   private cachedBodyHtml: string | null = null;
+  /** The page geometry cachedBodyHtml was rendered for. */
+  private cachedPage = "";
   private cachedTitle: string | null = null;
   private assetCache: AssetCache;
   private cachedFrontmatter: Record<string, unknown> = {};
@@ -348,7 +350,13 @@ export class ExportModal extends Modal {
   }
 
   private async prepareContent() {
-    if (this.cachedBodyHtml !== null) return;
+    // The body's diagrams are fitted to the page (renderNoteHtml): a new page
+    // size, orientation or margins needs a new body, or the preview lays out
+    // diagrams sized for another page.
+    const t = this.getEffectiveTheme();
+    const page = JSON.stringify([t.pageSize, t.orientation, t.margins]);
+    if (this.cachedBodyHtml !== null && this.cachedPage === page) return;
+    this.cachedPage = page;
 
     const mdContent = await this.app.vault.cachedRead(this.file);
     this.cachedFrontmatter = this.app.metadataCache.getFileCache(this.file)?.frontmatter ?? {};
@@ -357,7 +365,7 @@ export class ExportModal extends Modal {
       this.app,
       mdContent,
       this.file.path,
-      this.getEffectiveTheme()
+      t
     );
   }
 

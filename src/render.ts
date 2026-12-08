@@ -417,7 +417,8 @@ function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): s
     // it onto a page.
     function lastShown(el) {
       for (var c = el.lastElementChild; c; c = c.previousElementSibling) {
-        if (c.tagName !== "SCRIPT" && c.tagName !== "STYLE" && getComputedStyle(c).display !== "none") return c;
+        // A box of its own, or there is nothing to find on a page afterwards.
+        if (c.tagName !== "SCRIPT" && c.tagName !== "STYLE" && c.getClientRects().length > 0) return c;
       }
       return null;
     }
