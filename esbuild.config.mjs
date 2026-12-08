@@ -17,6 +17,8 @@ const banner = `/*!
  * Bundled fonts (SIL Open Font License 1.1):
  *   Inter — Copyright (c) 2016 The Inter Project Authors — https://github.com/rsms/inter
  *   JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors — https://github.com/JetBrains/JetBrainsMono
+ *   Archivo — Copyright 2020 The Archivo Project Authors — https://github.com/Omnibus-Type/Archivo
+ *   Spectral — Copyright 2017 The Spectral Project Authors — https://github.com/productiontype/Spectral
  *
  * Full license texts: THIRD_PARTY_NOTICES.md
  */`;

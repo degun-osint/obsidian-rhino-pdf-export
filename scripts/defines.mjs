@@ -27,5 +27,7 @@ export function bundleDefines(version) {
     // paged.js, they contain no `</` sequence that would break HTML parsing.
     "process.env.INTER_CSS": JSON.stringify(readVendoredCss("src/vendor/inter.css")),
     "process.env.JETBRAINS_MONO_CSS": JSON.stringify(readVendoredCss("src/vendor/jetbrains-mono.css")),
+    "process.env.ARCHIVO_CSS": JSON.stringify(readVendoredCss("src/vendor/archivo.css")),
+    "process.env.SPECTRAL_CSS": JSON.stringify(readVendoredCss("src/vendor/spectral.css")),
   };
 }

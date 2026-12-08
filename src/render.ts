@@ -12,6 +12,8 @@ import PRINT_CSS from "./print.css";
 const BUNDLED_FONTS: { pattern: RegExp; css: string }[] = [
   { pattern: /\bInter\b/i, css: process.env.INTER_CSS },
   { pattern: /\bJetBrains\s+Mono\b/i, css: process.env.JETBRAINS_MONO_CSS },
+  { pattern: /\bArchivo\b/i, css: process.env.ARCHIVO_CSS },
+  { pattern: /\bSpectral\b/i, css: process.env.SPECTRAL_CSS },
 ];
 
 /** Embed a bundled family only when the theme actually asks for it. */
