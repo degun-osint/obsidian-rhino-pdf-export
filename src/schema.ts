@@ -417,6 +417,14 @@ export const FIELDS = {
     kind: "enum", effect: "layout", variant: "hr", default: "gradient", values: ["gradient", "line", "dots"], doc: true,
     ui: { label: "Horizontal rules", options: [["gradient", "Gradient"], ["line", "Line in the rule color"], ["dots", "Three dots"]] },
   },
+  imageCaptions: {
+    kind: "enum", effect: "structure", default: "off", values: ["off", "below"], doc: true,
+    ui: {
+      label: "Image captions",
+      desc: "Under each image whose link gives a text, centered with it: ![[image.png|Caption]] or ![Caption](image.png). A size or a file name is no caption.",
+      options: [["off", "None"], ["below", "Below the image"]],
+    },
+  },
 
   pageSize: {
     kind: "enum", effect: "layout", default: "A4", values: PAGE_SIZES, doc: true,
@@ -526,7 +534,7 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   { heading: "Heading 4", fields: ["h4Size", "h4Weight", "h4Color", "h4Case", "h4LetterSpacing", "h4Decoration"] },
   {
     heading: "Components",
-    fields: ["listNumberStyle", "bulletStyle", "tableStyle", "tableHeader", "tableHeaderCase", "quoteStyle", "calloutStyle", "codeStyle", "ruleStyle"],
+    fields: ["listNumberStyle", "bulletStyle", "tableStyle", "tableHeader", "tableHeaderCase", "quoteStyle", "calloutStyle", "codeStyle", "ruleStyle", "imageCaptions"],
   },
   {
     heading: "Cover and contents",

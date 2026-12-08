@@ -104,6 +104,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -230,6 +231,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -348,6 +350,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -458,6 +461,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -573,6 +577,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -721,6 +726,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -886,6 +892,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "A3",
     "orientation": "landscape",
     "margins": {
@@ -1040,6 +1047,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -1182,6 +1190,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -1317,6 +1326,7 @@
     "calloutStyle": "obsidian",
     "codeStyle": "dark",
     "ruleStyle": "gradient",
+    "imageCaptions": "off",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {

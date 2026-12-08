@@ -347,6 +347,26 @@ img {
   height: auto;
 }
 
+/* --- Image captions (imageCaptions), from the text the image link gives.
+   The image and its caption are centered; the caption never starts a page
+   alone. --- */
+.rh-figure {
+  display: block;
+  margin: 3mm auto 0;
+  text-align: center;
+}
+img.rh-figure { max-width: 100%; }
+.rh-caption {
+  display: block;
+  margin: 1.5mm 0 3mm;
+  text-align: center;
+  font-size: 8.5pt;
+  font-style: italic;
+  color: var(--rh-text-muted);
+  break-before: avoid;
+  page-break-before: avoid;
+}
+
 /* --- Mermaid diagrams --- */
 /* Obsidian sizes most diagram types in absolute px, against a window far larger
    than a page. The height is capped in the markup by fitMermaidDiagrams(), not

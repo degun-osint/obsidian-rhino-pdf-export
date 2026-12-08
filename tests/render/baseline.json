@@ -43,6 +43,33 @@
   "Note A TEXTE-A Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page.",
   "Note B TEXTE-B Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page. Texte de remplissage pour occuper de la place dans la page."
  ],
+ "cap": [
+  "Essai 1 ESSAI-1 CAP-1 légende",
+  "Essai 2 ESSAI-2 CAP-2 légende",
+  "Essai 3 ESSAI-3 CAP-3 légende",
+  "Essai 4 ESSAI-4 CAP-4 légende",
+  "Essai 5 ESSAI-5 CAP-5 légende",
+  "Essai 6 ESSAI-6 CAP-6 légende",
+  "Essai 7 ESSAI-7 CAP-7 légende",
+  "Essai 8 ESSAI-8 CAP-8 légende",
+  "Essai 9 ESSAI-9",
+  "CAP-9 légende",
+  "Essai 10 ESSAI-10",
+  "CAP-10 légende",
+  "Essai 11 ESSAI-11",
+  "CAP-11 légende",
+  "Essai 12 ESSAI-12",
+  "CAP-12 légende",
+  "Essai 13 ESSAI-13",
+  "CAP-13 légende",
+  "Essai 14 ESSAI-14",
+  "CAP-14 légende",
+  "Essai 15 ESSAI-15",
+  "CAP-15 légende",
+  "Essai 16 ESSAI-16",
+  "CAP-16 légende",
+  "Fin END-MARKER"
+ ],
  "csp": [
   "remote: local: END-MARKER"
  ],

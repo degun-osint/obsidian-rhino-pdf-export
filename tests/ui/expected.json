@@ -1555,6 +1555,34 @@
    "setting": [
     [
      "name",
+     "Image captions"
+    ],
+    [
+     "desc",
+     "Under each image whose link gives a text, centered with it: ![[image.png|Caption]] or ![Caption](image.png). A size or a file name is no caption."
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "off",
+       "None"
+      ],
+      [
+       "below",
+       "Below the image"
+      ]
+     ],
+     "value": "off",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Cover and contents"
     ],
     "heading"
@@ -4036,6 +4064,19 @@
    ]
   },
   {
+   "control": "dropdown Image captions",
+   "effects": [
+    {
+     "value": "below",
+     "wrote": {
+      "imageCaptions": "below"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "toggle Cover page",
    "effects": [
     {
@@ -5746,6 +5787,7 @@
    "calloutStyle": "obsidian",
    "codeStyle": "dark",
    "ruleStyle": "gradient",
+   "imageCaptions": "off",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -5854,6 +5896,7 @@
   "calloutStyle": "obsidian",
   "codeStyle": "dark",
   "ruleStyle": "gradient",
+  "imageCaptions": "off",
   "pageSize": "A4",
   "orientation": "portrait",
   "margins": {
@@ -5957,6 +6000,7 @@
   "calloutStyle",
   "codeStyle",
   "ruleStyle",
+  "imageCaptions",
   "pageSize",
   "orientation",
   "margins",

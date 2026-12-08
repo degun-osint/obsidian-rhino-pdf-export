@@ -119,6 +119,7 @@ const INSPECT = `(() => {
       sheet: [Math.round(p.getBoundingClientRect().width), Math.round(p.getBoundingClientRect().height)],
       text: norm(c && c.innerText),
       heads: [...(c ? c.querySelectorAll("h1,h2,h3,h4,h5,h6") : [])].map((h) => norm(h.innerText)),
+      imgs: [...(c ? c.querySelectorAll("img[alt]") : [])].map((i) => i.alt),
       // Margin boxes with content, by position, and the header/footer rules.
       margins: Object.fromEntries([...p.querySelectorAll(".pagedjs_margin.hasContent")].map((m) =>
         [m.className.match(/pagedjs_margin-([a-z-]+)/)[1], norm(m.innerText)])),
@@ -321,6 +322,20 @@ const SPECS = {
       JSON.stringify(r.structure?.headings));
     tocPages("k2", r, ["Note A", "Note B"]);
   },
+  cap: (r) => {
+    const t = all(r.pages);
+    check("cap: END-MARKER, 16 captions, none from a file name or a size", t.includes("END-MARKER") && distinct(t, /CAP-(\d+) légende/g) === 16
+      && (t.match(/CAP-/g) ?? []).length === 16 && !/\bx\.png\b|\b300\b/.test(t), t.slice(-200));
+    const apart = [];
+    r.pages.forEach((p) => {
+      for (const m of p.text.matchAll(/CAP-(\d+) légende/g)) if (!p.imgs.includes(`CAP-${m[1]} légende`)) apart.push(m[1]);
+    });
+    check("cap: each caption on the page of its image", apart.length === 0, apart.join(","));
+    // The fixture reaches the case: an image pushed to the next page with its
+    // caption, its try's text left alone above.
+    check("cap: an image and its caption pushed to the next page together", r.pages.some((p) => p.imgs.length > 0 && p.text.startsWith("CAP-")),
+      r.pages.map((p) => `${p.imgs.length}:${p.text.slice(0, 20)}`).join(" | "));
+  },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -490,7 +505,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "td", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

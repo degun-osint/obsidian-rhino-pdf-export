@@ -306,3 +306,20 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
     [{ title: "Note A", bodyHtml: `<h2>Sous A</h2>${filler}` }, { title: "Note B", bodyHtml: `<h2>Sous B</h2>${para}` }],
     "Dossier", { ...base, showToc: true, numberHeadings: true, tocStyle: "leaders", tocDepth: "h2" }, A, makeDocVars("Dossier", "Dossier", {})));
 }
+
+// cap: image captions (1.5). A caption never starts a page without its
+// image. One image gives a file name, one a size: no caption.
+{
+  const img = (alt: string) => "data:image/svg+xml;base64," + Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220"><rect width="400" height="220" fill="#9ab"/><text x="20" y="40">${alt}</text></svg>`).toString("base64");
+  const fig = (n: number) => `<p><span class="internal-embed media-embed image-embed is-loaded" src="i${n}.png" alt="CAP-${n} légende"><img alt="CAP-${n} légende" width="200" src="${img(`IMG-${n}`)}"></span></p>`;
+  // One try per page, each a note of a merge (a merged note starts a page,
+  // by a stylesheet break: a break marker at a full page bottom would leave
+  // a blank page). A spacer growing by 1 mm, so that in some try the image
+  // ends right at the page bottom with no room left for its caption. An SVG:
+  // paged.js lays out an empty div with an inline height as nothing.
+  const tries = Array.from({ length: 16 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<p>ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((164 + i) * 3.7795)}"></svg></div>${fig(i + 1)}` }));
+  tries.push({ title: "Fin", bodyHtml: `<p><span class="internal-embed image-embed" src="x.png" alt="x.png"><img alt="x.png" src="${img("X")}"></span></p><p><img alt="300" src="${img("Y")}"></p><p>END-MARKER</p>` });
+  write("cap", buildMergedHtml(tries, "Légendes", { ...base, imageCaptions: "below" }, A, makeDocVars("Légendes", "Légendes", {})));
+}

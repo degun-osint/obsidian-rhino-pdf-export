@@ -181,7 +181,7 @@ const everyField: PdfTheme = {
   coverTemplate: "band", coverEyebrow: "Opération", coverHeader: "A\nB", coverFooter: "Diffusion", coverBackground: "#f4eadd",
   coverImagePath: "img/c.jpg",
   listNumberStyle: "circled", bulletStyle: "dash", tableStyle: "boxed", tableHeader: "rule", tableHeaderCase: "uppercase",
-  quoteStyle: "plain", calloutStyle: "bordered", codeStyle: "light", ruleStyle: "dots", tocDepth: "h2", tocStyle: "leaders",
+  quoteStyle: "plain", calloutStyle: "bordered", codeStyle: "light", ruleStyle: "dots", tocDepth: "h2", tocStyle: "leaders", imageCaptions: "below",
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
@@ -359,6 +359,30 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
   }
   for (const ok of ["68, 138, 255", "#027aff", "rgb(1, 2, 3)", "rgba(1, 2, 3, 0.5)"]) check(`callouts: pinned color accepted: ${ok}`, isCalloutColor(ok));
   for (const bad of ["var(--x)", "red", "1, 2", "rgb(1,2,3);background:url(x)", "url(https://x)", ""]) check(`callouts: pinned color refused: ${bad}`, !isCalloutColor(bad));
+}
+
+// 9a'. 1.5 image captions: the text the image link gives, never a size or a
+// file name; markup in it stays text; off by default.
+{
+  const cap = { ...base, imageCaptions: "below" as const };
+  const embed = (alt: string | null, src = "photo.png") =>
+    `<p><span class="internal-embed media-embed image-embed is-loaded" src="${src}"${alt === null ? "" : ` alt="${alt}"`}><img${alt === null ? "" : ` alt="${alt}"`} src="file:///v/a/${encodeURI(src)}"></span></p>`;
+  const captions = (html: string) => [...html.matchAll(/<span class="rh-caption">(.*?)<\/span>/g)].map((m) => m[1]);
+  const one = buildHtml(embed("Vue aérienne"), "T", cap, NO_ASSETS, vars);
+  check("captions: wiki embed caption under its embed",
+    one.includes('<span class="internal-embed media-embed image-embed is-loaded rh-figure" src="photo.png" alt="Vue aérienne"><img alt="Vue aérienne" src="file:///v/a/photo.png"></span><span class="rh-caption">Vue aérienne</span></p>'),
+    one.match(/<p><span class="internal-embed.*?<\/p>/)?.[0]);
+  const bare = buildHtml('<p><img alt="Légende md" src="https://ex.com/i.png"></p>', "T", cap, NO_ASSETS, vars);
+  check("captions: bare image caption", bare.includes('<img alt="Légende md" src="https://ex.com/i.png" class="rh-figure"><span class="rh-caption">Légende md</span>'),
+    bare.match(/<p><img.*?<\/p>/)?.[0]);
+  for (const [label, html] of [
+    ["no alt", embed(null)], ["empty alt", embed("")], ["size", embed("300")], ["size WxH", embed("300x200")],
+    ["file name", embed("photo.png")], ["file name without extension", embed("photo")], ["file name with a space", embed("ma photo.png", "ma photo.png")],
+  ] as const) check(`captions: ${label} gives none`, captions(buildHtml(html, "T", cap, NO_ASSETS, vars)).length === 0);
+  const evil = buildHtml(embed("&lt;img src=x onerror=alert(1)&gt;"), "T", cap, NO_ASSETS, vars);
+  check("captions: markup in a caption stays text", captions(evil)[0] === "&lt;img src=x onerror=alert(1)&gt;" && !pwned(evil), captions(evil)[0]);
+  check("captions: off by default", captions(buildHtml(embed("Vue"), "T", base, NO_ASSETS, vars)).length === 0 && !buildHtml(embed("Vue"), "T", base, NO_ASSETS, vars).includes("rh-figure\""));
+  check("captions: in a merge", captions(buildMergedHtml([{ title: "A", bodyHtml: embed("Vue") }], "M", cap, NO_ASSETS, vars))[0] === "Vue");
 }
 
 // 9b. 1.5, D1: with a cover, the body's first heading 1 is dropped when it

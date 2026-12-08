@@ -357,6 +357,49 @@ function applyUrlDisplay(html: string, mode: PdfTheme["urlDisplay"]): string {
 }
 
 /**
+ * The text an image link gives, as a caption: `![[image.png|Caption]]` and
+ * `![Caption](image.png)` both reach the img as its alt. Not a size
+ * (`|300`, `|300x200`, which Obsidian may leave in alt) nor the file name,
+ * which some renderers write there when the link gives no text.
+ */
+function captionOf(img: Element): string {
+  const alt = (img.getAttribute("alt") ?? "").replace(/\s+/g, " ").trim();
+  if (!alt || /^\d+(x\d+)?$/i.test(alt)) return "";
+  const embed = img.parentElement?.closest(".internal-embed");
+  const names = [embed?.getAttribute("src"), img.getAttribute("src")].flatMap((src) => {
+    if (!src) return [];
+    let file = src.split(/[?#]/)[0].split("/").pop() ?? "";
+    try {
+      file = decodeURIComponent(file);
+    } catch {
+      // A raw "%" in the name: compared as is.
+    }
+    return [file, file.replace(/\.[^.]+$/, "")];
+  });
+  return names.includes(alt) ? "" : alt;
+}
+
+/**
+ * Captions under images (imageCaptions). The image, or the embed holding it,
+ * becomes a centered block followed by the caption, a block span: inside a
+ * <p> a block element would close the paragraph when the document is parsed
+ * again. Not wrapped together: a block kept whole and taller than a page
+ * vanishes from the PDF (paged.js); the caption avoids a break before it.
+ */
+function applyImageCaptions(html: string): string {
+  if (!html.includes("<img")) return html;
+  const root = parseBody(html);
+  for (const img of Array.from(root.querySelectorAll("img[alt]"))) {
+    const caption = captionOf(img);
+    if (!caption) continue;
+    const figure = img.parentElement?.closest(".internal-embed") ?? img;
+    figure.classList.add("rh-figure");
+    figure.after(root.createSpan({ cls: "rh-caption", text: caption }));
+  }
+  return root.innerHTML;
+}
+
+/**
  * Callout types print.css colors itself (`.callout[data-callout="…"]`). Any
  * other type takes the color Obsidian gives it, when it has one of its own
  * (renderNoteHtml pins it), or the theme's accent. A unit test keeps this
@@ -692,6 +735,7 @@ export function buildHtml(
     if (theme.showToc) toc = buildTocHtml(extracted.headings, theme);
   }
   processedBody = normalizeCalloutColors(applyUrlDisplay(processedBody, theme.urlDisplay));
+  if (theme.imageCaptions === "below") processedBody = applyImageCaptions(processedBody);
 
   const body = [
     ...coverAndRunning(theme, title, assets, vars, coverInfo, coverBreak),
@@ -838,7 +882,8 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
-  const sectionsHtml = normalizeCalloutColors(applyUrlDisplay(processedSections, theme.urlDisplay));
+  let sectionsHtml = normalizeCalloutColors(applyUrlDisplay(processedSections, theme.urlDisplay));
+  if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
 
   // Table of contents for merged document
   let toc = "";
