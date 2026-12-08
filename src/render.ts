@@ -56,6 +56,17 @@ export function printableWidthCss(theme: PdfTheme): string {
 }
 
 /**
+ * The page size for paged.js, as two lengths. Its own names are A4, A5,
+ * letter, legal…: "Letter", "Legal" and "Tabloid" matched none, so paged.js
+ * fell back to its default, Letter portrait, and dropped "landscape" with
+ * them (it only turns a size it recognised).
+ */
+function pageSizeCss(theme: PdfTheme): string {
+  const dims = PAGE_DIMS[theme.pageSize] ?? PAGE_DIMS.A4;
+  return theme.orientation === "landscape" ? `${dims.h} ${dims.w}` : `${dims.w} ${dims.h}`;
+}
+
+/**
  * The printable height of a page, as a CSS expression, minus a few millimetres
  * of slack so a rounding error cannot push an element one pixel past the break.
  */
@@ -117,7 +128,7 @@ ${bundledFontFaces(theme)}
 ${fontFaceCss}
 
 @page {
-  size: ${theme.pageSize}${theme.orientation === "landscape" ? " landscape" : ""};
+  size: ${pageSizeCss(theme)};
   margin: ${m.top} ${m.right} ${m.bottom} ${m.left};${boxes.map(([zone, el]) => `
   @${zone.box} {
     content: element(${el});

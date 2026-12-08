@@ -374,6 +374,15 @@ check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") &
     boxes[0] === "top-center=element(classification)" && boxes.slice(1).every((b) => b.endsWith("=none")) && boxes.length > 2, boxes.join(" "));
 }
 
+// 9d. Page size: two lengths, which paged.js reads whatever the format's name
+// ("Letter landscape" was not one of its names: Letter portrait came out).
+{
+  const sizeOf = (t: Partial<PdfTheme>) => /@page \{\s*size: ([^;]+);/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...createBlankTheme(), ...t }, NO_ASSETS, vars)))?.[1];
+  check("page size: A4 portrait", sizeOf({ pageSize: "A4" }) === "210mm 297mm", sizeOf({ pageSize: "A4" }));
+  check("page size: Letter landscape, swapped", sizeOf({ pageSize: "Letter", orientation: "landscape" }) === "11in 8.5in", sizeOf({ pageSize: "Letter", orientation: "landscape" }));
+  check("page size: Tabloid", sizeOf({ pageSize: "Tabloid" }) === "11in 17in");
+}
+
 // 9c. SVGs fitted to the page (fit-svg.ts): attribute arithmetic only.
 {
   const box = { w: 600, h: 900 };
