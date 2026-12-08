@@ -338,9 +338,10 @@ const SPECS = {
   },
   th: (r) => {
     const t = all(r.pages);
-    check("th: END-MARKER, all 64 rows", t.includes("END-MARKER") && distinct(t, /ROW-(\d+-\d)/g) === 64);
+    check("th: END-MARKER, all 96 rows", t.includes("END-MARKER") && distinct(t, /ROW-(\d+-\d)/g) === 96);
     // The fixture reaches the case: a header pushed to the next page with its rows.
     check("th: a table pushed whole to the next page", r.pages.some((p) => p.text.startsWith("HEAD-")), r.pages.map((p) => p.text.slice(0, 14)).join(" | "));
+    check("th: a heading pushed to the next page with its table", r.pages.some((p) => p.text.startsWith("TITRE-")), r.pages.map((p) => p.text.slice(0, 14)).join(" | "));
   },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),

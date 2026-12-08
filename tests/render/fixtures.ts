@@ -324,12 +324,13 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
 }
 
 // th: a table header never alone at a page bottom (1.4 left it there, rows on
-// the next page). Built like cap: a spacer growing by 1 mm per merged note.
+// the next page), nor a heading right before it with the header (odd tries).
+// Built like cap: a spacer growing by 1 mm per merged note.
 {
   const table = (n: number) => `<table><thead><tr><th>HEAD-${n}</th><th>Valeur</th></tr></thead><tbody>${
     Array.from({ length: 4 }, (_, i) => `<tr><td>ROW-${n}-${i + 1}</td><td>x</td></tr>`).join("")}</tbody></table>`;
-  const tries = Array.from({ length: 16 }, (_, i) => ({ title: `Essai ${i + 1}`,
-    bodyHtml: `<p>ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((190 + i) * 3.7795)}"></svg></div>${table(i + 1)}` }));
+  const tries = Array.from({ length: 24 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<p>ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((180 + i) * 3.7795)}"></svg></div>${i % 2 ? `<h4>TITRE-${i + 1}</h4>` : ""}${table(i + 1)}` }));
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("th", buildMergedHtml(tries, "Tableaux", base, A, makeDocVars("Tableaux", "Tableaux", {})));
 }

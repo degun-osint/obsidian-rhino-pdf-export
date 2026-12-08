@@ -394,7 +394,7 @@ export const FIELDS = {
     ui: { label: "Tables", options: [["zebra", "Striped rows"], ["lined", "Lines between rows"], ["boxed", "Boxed cells"]] },
   },
   tableHeader: {
-    kind: "enum", effect: "paint", variant: "th", default: "filled", values: ["filled", "rule"], doc: true,
+    kind: "enum", effect: "layout", variant: "th", default: "filled", values: ["filled", "rule"], doc: true,
     ui: { label: "Table header", options: [["filled", "Filled with the primary color"], ["rule", "Primary text over a rule"]] },
   },
   tableHeaderCase: {
