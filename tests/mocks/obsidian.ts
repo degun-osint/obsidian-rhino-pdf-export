@@ -69,6 +69,7 @@ class MockComponent {
   setIcon(v: string) { return this.set("icon", v); }
   setTooltip(v: string) { return this.set("tooltip", v); }
   setWarning() { return this.set("warning", true); }
+  setDestructive() { return this.set("destructive", true); }
   setCta() { return this.set("cta", true); }
   setDisabled(v: boolean) { return this.set("disabled", v); }
   onChange(fn: Handler) { this.handler = fn; return this; }
@@ -82,8 +83,10 @@ export class TextComponent extends MockComponent {}
 export class DropdownComponent extends MockComponent {}
 
 export class Setting {
+  settingEl = new MockElement("div");
   nameEl = new MockElement("div");
   descEl = new MockElement("div");
+  controlEl = new MockElement("div");
   private entry: Record<string, unknown> = { setting: [] as unknown[] };
   private label = "";
   constructor(_container: MockElement) { log.push(this.entry); }
@@ -114,7 +117,11 @@ export class Setting {
 
 export class PluginSettingTab {
   containerEl = new MockElement("div");
+  /** Calls of update() and refreshDomState(), for the test to read. */
+  calls = { update: 0, refreshDomState: 0 };
   constructor(public app: unknown, public plugin: unknown) {}
+  update() { this.calls.update++; }
+  refreshDomState() { this.calls.refreshDomState++; }
 }
 
 export class Notice {

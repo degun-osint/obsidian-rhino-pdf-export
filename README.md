@@ -91,6 +91,8 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 
 ## Installation
 
+Requires Obsidian 1.13 or later, desktop only. On an older Obsidian, the community plugin browser offers 1.5.0, the last version that runs there.
+
 ### From Obsidian
 
 Settings → Community plugins → Browse → search "Rhino PDF Export" → Install → Enable. Or get it there : https://community.obsidian.md/plugins/rhino-pdf-export
@@ -464,8 +466,9 @@ Settings → Rhino PDF Export:
 
 - Browse built-in themes
 - Duplicate any theme, built-ins included, to start from it
-- Create / edit / delete custom themes
+- Create custom themes with **+**; each opens on a page of its own, to edit, export, duplicate or delete it
 - Import / export themes as JSON
+- Search: Obsidian's settings search finds every theme setting, listed under the theme's name
 - Per theme: colors, logo (vault path), cover page, subtitle, cover info block, table of contents (+ custom title), heading numbering, header logo, header text, pagination format, footer text, external link display, classification banner (text + color), watermark (text, color, opacity, size, rotation), legal notice, PDF metadata, fonts, embedded font files, font size, page size, orientation, margins, page break before headings (H1/H2/H3); since 1.5, palette, heading font and per-level heading settings, language and hyphenation, component styles, image captions, cover template, table of contents depth and style, header and footer zones, custom CSS
 - Header/footer/classification text support variables (see [Help & reference](#help--reference))
 
