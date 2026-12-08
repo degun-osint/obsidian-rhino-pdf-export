@@ -381,6 +381,12 @@ img.rh-figure { max-width: 100%; }
 .mermaid svg {
   max-width: 100%;
   height: auto;
+  /* A block, not a replaced element on a line of text: a diagram ending
+     2 px above the page bottom went missing from Obsidian's PDF (Chromium
+     150), its line growing by the text's descent past the page when
+     printed. Chrome 158 prints it: guarded by a unit test, not a render. */
+  display: block;
+  margin: 0 auto;
 }
 /* Fallback only: renderNoteHtml() pins the family Obsidian measured with on
    each diagram, and that inline value wins over this one. */

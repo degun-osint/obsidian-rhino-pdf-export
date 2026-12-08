@@ -454,6 +454,9 @@ const unused = [...fromTheme].filter((v) => !used.has(v));
 check("print.css: every theme field's property is used", unused.length === 0, unused.join(", "));
 const overlap = [...fromTheme].filter((v) => declaredInSheet.has(v));
 check("print.css: no theme property also declared in the sheet", overlap.length === 0, overlap.join(", "));
+// A diagram on a line of text could vanish from Obsidian's PDF at a page
+// bottom (see the rule); the render tests' Chrome does not show it.
+check("print.css: a diagram's SVG is a block", /\.mermaid svg \{[^}]*display: block;/.test(PRINT_CSS));
 check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
 const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
 check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") && rootBlock.includes("--rh-watermark-rotation: -30deg;"), rootBlock);
