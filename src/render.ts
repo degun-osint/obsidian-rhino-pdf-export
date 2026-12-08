@@ -689,7 +689,7 @@ export function buildHtml(
   if (theme.showToc || theme.numberHeadings) {
     const extracted = extractHeadings(processedBody, { numbered: theme.numberHeadings });
     processedBody = extracted.html;
-    if (theme.showToc) toc = buildTocHtml(extracted.headings, theme.tocTitle || "Table of Contents");
+    if (theme.showToc) toc = buildTocHtml(extracted.headings, theme);
   }
   processedBody = normalizeCalloutColors(applyUrlDisplay(processedBody, theme.urlDisplay));
 
@@ -843,7 +843,7 @@ export function buildMergedHtml(
   // Table of contents for merged document
   let toc = "";
   if (theme.showToc) {
-    toc = buildTocHtml(allHeadings, theme.tocTitle || "Table of Contents");
+    toc = buildTocHtml(allHeadings, theme);
   }
 
   const body = [
@@ -916,17 +916,23 @@ function extractHeadings(
 }
 
 /**
- * Build a table of contents HTML block from headings.
+ * Build a table of contents HTML block from headings, down to the theme's
+ * depth: the list only, the headings keep their ids and numbers. With dot
+ * leaders, the text and an empty filler before the page number (a::after,
+ * target-counter) are flex items of the link.
  */
-function buildTocHtml(headings: Heading[], tocTitle = "Table of Contents"): string {
+function buildTocHtml(allHeadings: Heading[], theme: PdfTheme): string {
+  const headings = allHeadings.filter((h) => theme.tocDepth === "h3" || h.level === 2);
   if (headings.length === 0) return "";
+  const leaders = theme.tocStyle === "leaders";
   const items = headings.map((h) => {
     const cls = h.level === 3 ? ' class="toc-h3"' : "";
-    return `<li${cls}><a href="#${h.id}">${numberSpan(h.num)}${escapeHtml(h.text)}</a></li>`;
+    const text = leaders ? `<span class="toc-text">${escapeHtml(h.text)}</span><span class="toc-leader"></span>` : escapeHtml(h.text);
+    return `<li${cls}><a href="#${h.id}">${numberSpan(h.num)}${text}</a></li>`;
   }).join("\n      ");
   return `
     <div class="toc">
-      <h2>${escapeHtml(tocTitle)}</h2>
+      <h2>${escapeHtml(theme.tocTitle || "Table of Contents")}</h2>
       <ul>
       ${items}
       </ul>

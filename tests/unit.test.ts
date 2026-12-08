@@ -181,7 +181,7 @@ const everyField: PdfTheme = {
   coverTemplate: "band", coverEyebrow: "Opération", coverHeader: "A\nB", coverFooter: "Diffusion", coverBackground: "#f4eadd",
   coverImagePath: "img/c.jpg",
   listNumberStyle: "circled", bulletStyle: "dash", tableStyle: "boxed", tableHeader: "rule", tableHeaderCase: "uppercase",
-  quoteStyle: "plain", calloutStyle: "bordered", codeStyle: "light", ruleStyle: "dots",
+  quoteStyle: "plain", calloutStyle: "bordered", codeStyle: "light", ruleStyle: "dots", tocDepth: "h2", tocStyle: "leaders",
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],

@@ -844,6 +844,32 @@ html[data-rh-code="light"] {
   font-weight: 600;
 }
 
+/* Dot leaders (tocStyle). The link is a flex row: number, text, a filler
+   carrying the dots, the page number (::after, target-counter). They line up
+   on the last line of a wrapped entry, the heading number on its first. The
+   empty filler sits on the baseline, its dotted border just above it. */
+:where(html[data-rh-toc="leaders"]) .toc li {
+  padding: 1.5mm 0;
+  border-bottom: none;
+}
+:where(html[data-rh-toc="leaders"]) .toc li:not(.toc-h3) { color: var(--rh-text); font-weight: 600; }
+:where(html[data-rh-toc="leaders"]) .toc li a { display: flex; align-items: last baseline; }
+:where(html[data-rh-toc="leaders"]) .toc li a::after { float: none; padding-left: 2mm; }
+:where(html[data-rh-toc="leaders"]) .toc .rhino-heading-num {
+  flex: none;
+  align-self: baseline;
+  width: 9mm;
+  color: var(--rh-accent);
+  font-weight: 600;
+}
+.toc-text { flex: 0 1 auto; }
+.toc-leader {
+  flex: 1 1 0;
+  min-width: 6mm;
+  margin-left: 2mm;
+  border-bottom: 1px dotted var(--rh-toc-leader);
+}
+
 /* --- Legal notice --- */
 .legal-footer {
   margin-top: 15mm;

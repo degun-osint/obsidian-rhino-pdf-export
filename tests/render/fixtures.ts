@@ -294,3 +294,15 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
     calloutStyle: "bordered", ruleStyle: "line", primaryColor: "#0c3b5c", accentColor: "#c45c26", ruleColor: "#bbbbbb",
   }, A, vars));
 }
+
+// k1, k2: table of contents (1.5). k1: dot leaders, numbered, a title long
+// enough to wrap, headings spread over several pages. k2: a merge down to
+// the notes only (tocDepth h2), leaders: the notes' headings keep their ids.
+{
+  const long = "Un titre de section assez long pour passer sur deux lignes dans le sommaire, avec des mots en plus";
+  write("k1", buildHtml(`<h2>Alpha</h2>${filler}<h3>Alpha un</h3>${para}<h2>${long}</h2>${filler}<h3>Long un</h3>${para}<h2>Gamma</h2>${para}`, "Doc",
+    { ...base, showToc: true, numberHeadings: true, tocStyle: "leaders", tocTitle: "Sommaire" }, A, vars));
+  write("k2", buildMergedHtml(
+    [{ title: "Note A", bodyHtml: `<h2>Sous A</h2>${filler}` }, { title: "Note B", bodyHtml: `<h2>Sous B</h2>${para}` }],
+    "Dossier", { ...base, showToc: true, numberHeadings: true, tocStyle: "leaders", tocDepth: "h2" }, A, makeDocVars("Dossier", "Dossier", {})));
+}

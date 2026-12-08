@@ -205,6 +205,22 @@ export const FIELDS = {
     exportUi: { label: "Table of contents" },
   },
   tocTitle: { kind: "text", effect: "structure", default: "Table of Contents", doc: true, ui: { label: "Table of contents title" } },
+  tocDepth: {
+    kind: "enum", effect: "structure", default: "h3", values: ["h2", "h3"], doc: true,
+    ui: {
+      label: "Table of contents depth",
+      desc: "In a merge, the notes alone or the notes and their headings",
+      options: [["h2", "Headings 2"], ["h3", "Headings 2 and 3"]],
+    },
+  },
+  tocStyle: {
+    kind: "enum", effect: "structure", variant: "toc", default: "rule", values: ["rule", "leaders"], doc: true,
+    ui: {
+      label: "Table of contents style",
+      desc: "Leaders: dots up to the page number, top entries in bold, numbers in the accent color",
+      options: [["rule", "Dotted line under each entry"], ["leaders", "Dot leaders"]],
+    },
+  },
   subtitle: {
     kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Subtitle" },
@@ -515,7 +531,7 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   {
     heading: "Cover and contents",
     fields: ["showCover", "coverTemplate", "titleHeadingInBody", "subtitle", "coverEyebrow", "coverHeader", "coverFooter", "coverInfoFields",
-      "coverBackground", "coverImagePath", "showToc", "tocTitle", "numberHeadings"],
+      "coverBackground", "coverImagePath", "showToc", "tocTitle", "tocDepth", "tocStyle", "numberHeadings"],
   },
   {
     heading: "Header and footer",

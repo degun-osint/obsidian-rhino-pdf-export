@@ -1789,6 +1789,62 @@
    "setting": [
     [
      "name",
+     "Table of contents depth"
+    ],
+    [
+     "desc",
+     "In a merge, the notes alone or the notes and their headings"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "h2",
+       "Headings 2"
+      ],
+      [
+       "h3",
+       "Headings 2 and 3"
+      ]
+     ],
+     "value": "h3",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Table of contents style"
+    ],
+    [
+     "desc",
+     "Leaders: dots up to the page number, top entries in bold, numbers in the accent color"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "rule",
+       "Dotted line under each entry"
+      ],
+      [
+       "leaders",
+       "Dot leaders"
+      ]
+     ],
+     "value": "rule",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Number headings"
     ],
     [
@@ -4264,6 +4320,30 @@
    ]
   },
   {
+   "control": "dropdown Table of contents depth",
+   "effects": [
+    {
+     "value": "h3",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Table of contents style",
+   "effects": [
+    {
+     "value": "leaders",
+     "wrote": {
+      "tocStyle": "leaders"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "toggle Number headings",
    "effects": [
     {
@@ -5593,6 +5673,8 @@
    "titleHeadingInBody": false,
    "showToc": false,
    "tocTitle": "Table of Contents",
+   "tocDepth": "h3",
+   "tocStyle": "rule",
    "subtitle": "",
    "coverInfoFields": [],
    "showHeaderLogo": false,
@@ -5699,6 +5781,8 @@
   "titleHeadingInBody": false,
   "showToc": false,
   "tocTitle": "Table of Contents",
+  "tocDepth": "h3",
+  "tocStyle": "rule",
   "subtitle": "",
   "coverInfoFields": [],
   "showHeaderLogo": false,
@@ -5802,6 +5886,8 @@
   "titleHeadingInBody",
   "showToc",
   "tocTitle",
+  "tocDepth",
+  "tocStyle",
   "subtitle",
   "showHeaderLogo",
   "headerLogoHeight",

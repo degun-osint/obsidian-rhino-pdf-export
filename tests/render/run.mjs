@@ -311,6 +311,16 @@ const SPECS = {
     "ol-li": (p) => p.list === "none" && p.beforeBg === ACCENT,
     "ul-li": (p) => p.list === "square" && p.marker === ACCENT,
   }),
+  k1: (r) => {
+    check("k1: TOC down to headings 3", r.toc.length === 5 && r.toc[1].startsWith("1.1"), JSON.stringify(r.toc));
+    tocPages("k1", r, ["Alpha", "Alpha un", "Un titre de section", "Long un", "Gamma"]);
+  },
+  k2: (r) => {
+    check("k2: TOC down to the notes", JSON.stringify(r.toc) === JSON.stringify(["1. Note A", "2. Note B"]), JSON.stringify(r.toc));
+    check("k2: the notes' headings keep their ids", (r.structure?.headings ?? []).filter(([, id]) => /^toc-/.test(id)).length === 2,
+      JSON.stringify(r.structure?.headings));
+    tocPages("k2", r, ["Note A", "Note B"]);
+  },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -378,6 +388,25 @@ function variants(name, r, expect) {
   const numbered = (label, n) => lines.some((l) => new RegExp(`^\\s*${n}\\s+${label}-${n}\\b`).test(l));
   const wrong = [...Array.from({ length: 30 }, (_, i) => ["ITEM", i + 1]), ["START", 5], ["START", 6]].filter(([l, n]) => !numbered(l, n));
   check(`${name}: list numbers continue across pages, start="5" kept`, wrong.length === 0, JSON.stringify(wrong));
+}
+
+/**
+ * Dot leaders: each TOC entry ends its last line with the page of its
+ * heading, read from the PDF (target-counter is pseudo-element content). A
+ * wrapped entry has its number on its last line.
+ */
+function tocPages(name, r, entries) {
+  if (!hasPdftotext) return skip(`${name}: TOC page numbers`, "no pdftotext");
+  const pages = spawnSync("pdftotext", ["-layout", `${dir}/${name}.pdf`, "-"], { encoding: "utf8" }).stdout.split("\f");
+  const tocPage = r.pages.findIndex((p) => p.text.startsWith("Sommaire") || p.text.startsWith("Table of Contents"));
+  const lines = (pages[tocPage] ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const wrong = entries.filter((e) => {
+    const page = r.pages.findIndex((p, i) => i !== tocPage && p.heads.some((h) => h.includes(e))) + 1;
+    const at = lines.findIndex((l) => l.includes(e.slice(0, 20)));
+    const end = lines.slice(at, at + 3).find((l) => /\s\d+$/.test(l));
+    return at < 0 || !end || !new RegExp(`[^\\d]${page}$`).test(end);
+  });
+  check(`${name}: each TOC entry ends with its page`, wrong.length === 0, `${wrong.join(" | ")}\n${lines.join("\n")}`);
 }
 
 /** Every component of the specimen reached the PDF. */
@@ -461,7 +490,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "td", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
