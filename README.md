@@ -2,6 +2,22 @@
 
 Export Markdown notes to beautifully styled PDFs with configurable themes: colors, logo, header/footer, watermark, PDF bookmarks, legal notice.
 
+## What's new in 1.5.0
+
+Theme customization. Every new setting defaults to the 1.4 look.
+
+- **Palette and headings**: text, muted, surface and rule colors; a heading font; size, weight, color, case, letter spacing and decoration for headings 1 to 4
+- **Header and footer zones**: six zones with their own text, `{page}`, `{section}`, `{logo}`, `{classification}`, and optional rules
+- **Cover templates**: "Band" and "Minimal", full-page covers with an eyebrow, a header, a classification stamp, an info grid, a background color or image
+- **Component styles**: numbered lists, bullets, tables, table header, quotes, callouts, code blocks, horizontal rules
+- **Table of contents** depth and dot leaders, **image captions**
+- **Language and hyphenation**, per theme or per note
+- **Tables across pages**: the header row repeats on each page, columns keep their widths, a table wider than the page is fitted to it
+- **Text no longer lost in tables and code blocks**: rows and code lines cut off at the bottom of a page are now carried to the next one
+- **Changes to existing exports**: the title is no longer printed twice with a cover, page 1 keeps its header and footer without one, Letter landscape, Legal and Tabloid sizes are applied, the classification shows on the cover
+
+See [CHANGELOG.md](CHANGELOG.md) for the full list, and how to get the 1.4 behavior back.
+
 ## What's new in 1.4.0
 
 Groundwork for theme customization, with PDFs identical to 1.3.4. Visible changes:
@@ -39,7 +55,7 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 - **Progress and cancel**: each export shows its progress and can be cancelled without leaving a file behind
 - **Batch export**: export all notes in a folder with one click (right-click on folder)
 - **Merge mode**: combine all notes in a folder into a single PDF with a full table of contents
-- **Table of contents**: auto-generated from H2/H3 headings, clickable, with page numbers and customizable title
+- **Table of contents**: auto-generated from H2 and H3 headings (or H2 only), clickable, with page numbers, customizable title and optional dot leaders
 - **Heading numbering**: optional automatic numbering of H2/H3 (1, 1.1, …), synced with the table of contents
 - **External links**: optionally show link URLs inline or as page footnotes
 - **YAML frontmatter**: override theme settings per note via the `rhino-pdf` key, including which theme to use
@@ -47,6 +63,13 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 - **Obsidian callouts**: full callout rendering with colors and icons (all standard types + [Callout Manager](https://github.com/eth-p/obsidian-callout-manager) compatibility)
 - **Watermark**: optional text watermark on every page (configurable text, color, opacity, font size, rotation)
 - **Dynamic headers/footers**: header, footer and classification text support `{title}`, `{filename}`, `{author}`, `{date}`, `{time}` and `{fm.key}` (any frontmatter field), resolved at export time
+- **Header and footer zones**: left, center and right, top and bottom, each with its own text; page number, current section, logo and classification can go in any of them
+- **Palette and headings**: text, muted, surface and rule colors; heading font; size, weight, color, case, letter spacing and decoration per heading level
+- **Cover templates**: classic, or a full-page "Band" or "Minimal" cover with an optional background image
+- **Component styles**: numbered lists, bullets, tables, table header, quotes, callouts, code blocks and horizontal rules each come in a few styles
+- **Image captions**: the text of an image link printed under the image
+- **Language and hyphenation**: document language and automatic hyphenation, per theme or per note
+- **Tables across pages**: header row repeated, column widths kept, wide tables fitted to the page
 - **PDF bookmarks**: clickable outline (H1/H2/H3) generated automatically in the PDF, visible in any PDF reader's sidebar
 - **PDF metadata** (optional, per theme): title/author/subject/keywords written into the document properties, read from the note frontmatter
 - **Classification banner**: optional text (e.g. "RESTRICTED") centered on every page, including the cover
@@ -101,7 +124,7 @@ Three layers, resolved in this order — **the export modal wins, then the note,
 
 | Layer | Holds | Edited in |
 |---|---|---|
-| **Theme** | The charter: colors, fonts, logo, margins, page size, legal notice | Settings → theme editor |
+| **Theme** | The charter: colors, fonts, headings, components, header and footer zones, cover template, logo, margins, page size, legal notice | Settings → theme editor |
 | **Note** | What is specific to this document: subtitle, watermark, classification, cover info | The `rhino-pdf` frontmatter key |
 | **Export** | A one-off change, before hitting Export | The "This document" section |
 
@@ -122,6 +145,9 @@ rhino-pdf:
   headerText: "{title} — {date}"
   classificationText: "RESTRICTED"
   pageBreakBeforeH2: true
+  language: fr                   # hyphenation follows the French rules
+  hyphenation: auto
+  footerLeft: "{section}"        # quoted, like every value holding `{`
   coverInfo: [author, case_id]   # cover info block for this note
   order: 2                       # position in a merged folder export
   margins:
@@ -146,7 +172,7 @@ Unknown or invalid keys are ignored rather than applied, and the export modal sh
 
 ### Text variables
 
-Header, footer and classification text resolve these placeholders at export time:
+Header, footer, header and footer zones, classification, and the cover's eyebrow, header and footer resolve these placeholders at export time:
 
 | Variable | Value |
 |---|---|
@@ -156,6 +182,16 @@ Header, footer and classification text resolve these placeholders at export time
 | `{date}` | Export date (locale format) |
 | `{time}` | Export time (locale format) |
 | `{fm.KEY}` | Any frontmatter field, e.g. `{fm.case_id}` |
+
+Header text, footer text and the six zones, drawn on every page, also accept:
+
+| Variable | Value |
+|---|---|
+| `{page}` | Page number |
+| `{pages}` | Total page count |
+| `{section}` | The last heading of the "Section heading" level met on the page or before it (heading 2 by default) |
+| `{logo}` | The theme's logo |
+| `{classification}` | The classification text |
 
 ### Manual page break
 
@@ -188,7 +224,7 @@ rhino-pdf:
 
 ### Classification banner
 
-Set **Classification text** in the theme editor (or `classificationText` in frontmatter) to print a centered banner on every page, cover included. It supports the text variables above, so `DIFFUSION RESTREINTE — {fm.case_id}` works. Color is configurable.
+Set **Classification text** in the theme editor (or `classificationText` in frontmatter) to print a centered banner on every page, cover included (a stamp on the band and minimal covers). It supports the text variables above, so `DIFFUSION RESTREINTE — {fm.case_id}` works. Color is configurable.
 
 ### PDF metadata
 
@@ -218,7 +254,7 @@ The selection is remembered where you save it: **Save to note** writes `coverInf
 
 ### Embedded fonts
 
-A font named in **Body font** / **Code font** must be installed on the machine running the export, or it falls back silently. To avoid that, drop the font files in your vault and reference them under **Settings → theme → Embedded fonts**: they get inlined into the PDF, so the document renders identically everywhere.
+A font named in **Body font** / **Heading font** / **Code font** must be installed on the machine running the export, or it falls back silently. To avoid that, drop the font files in your vault and reference them under **Settings → theme → Embedded fonts**: they get inlined into the PDF, so the document renders identically everywhere.
 
 Drop your font files in the vault, then either:
 
@@ -265,6 +301,124 @@ table of contents.
 Table-of-contents entries link to their heading and are clickable in the exported
 PDF (in addition to the PDF bookmarks/outline shown in a reader's sidebar).
 
+### Table of contents depth and style
+
+**Table of contents depth** (`tocDepth`) lists headings 2 (`h2`) or headings 2 and 3 (`h3`, the default). In a merged export, `h2` lists the notes alone and `h3` the notes and their headings.
+
+**Table of contents style** (`tocStyle`): `rule` puts a dotted line under each entry (the 1.4 look); `leaders` draws dots up to the page number, sets top entries in bold and page numbers in the accent color.
+
+### Title heading and first page
+
+With a cover page, the note's first heading 1 is left out of the body when it repeats the title already printed on the cover; in a merged export, a note's first heading 1 that repeats its title. Turn on **Keep the title heading in the body** (`titleHeadingInBody: true`) to keep it, as in 1.4.
+
+Page 1 has no header, footer or page number only when it is a cover. **Bare first page** (`bareFirstPage: true`) makes page 1 bare whatever it holds, as in 1.4.
+
+### Header and footer zones
+
+Theme editor → **Header and footer zones**: three zones at the top of each page (`headerLeft`, `headerCenter`, `headerRight`), three at the bottom (`footerLeft`, `footerCenter`, `footerRight`). Each takes a text with the [variables](#text-variables), page number and current section included.
+
+A zone left empty shows what the settings above it put there, so a theme that sets none looks like 1.4:
+
+| Zone | When empty |
+|---|---|
+| Header left | the header text |
+| Header center | the classification |
+| Header right | the header logo |
+| Footer center | the page number and the footer text |
+| Footer left, footer right | nothing |
+
+- `{page}` or `{pages}` in any zone removes the page number from the footer center, so it is not printed twice.
+- A zone holds two lines at most; longer text ends with an ellipsis.
+- **Section heading** (`sectionLevel`: `h1`, `h2` or `h3`) picks the heading `{section}` shows. Cover and table-of-contents titles are never taken.
+- **Rule under the header** and **Rule above the footer** draw a line across the text width, in the rule color. Size, color, case and letter spacing of the header and footer text have their own settings.
+
+In the frontmatter, quote zone values: unquoted, `footerLeft: {page}` is read by YAML as a mapping, rejected, and the zone stays empty.
+
+```yaml
+rhino-pdf:
+  headerLeft: "{title}"
+  headerRight: "{classification}"
+  footerLeft: "{section}"
+  footerRight: "{page} / {pages}"
+```
+
+### Cover templates
+
+**Cover template** (`coverTemplate`), under Cover and contents:
+
+- `classic`: the title block at the top of page 1, as before.
+- `band` and `minimal`: a full page of its own, without header or footer. Top to bottom: the logo and **Cover header** (one line per line), with the classification as a stamp in its color beside them, **Cover eyebrow** (a small line above the title), the title, the subtitle, the cover info block as a two-column grid, **Cover footer**. "Band" sets the top block and the footer on bands of the primary color.
+
+**Cover background** sets the page color of these two templates, and **Cover image** (a vault path) a picture shown full page behind them. The title holds four lines at most; if the cover is too full, the middle part is clipped and the header and footer keep their place.
+
+The template is not offered in the export dialog: set it in the theme, or per note with `coverTemplate: band`.
+
+### Headings and colors
+
+The **Colors** group sets the **Text color** (running text), **Muted text color** (lower table-of-contents entries, legal notice title), **Surface color** (inline code, callouts without a color of their own) and **Rule color** (lines between table rows, the cover info block, header and footer rules).
+
+**Heading font** takes a CSS font stack like the body font; `inherit` (the default) uses the body font. Headings 1 to 4 each have their group:
+
+| Setting | Key (heading 2) | Values |
+|---|---|---|
+| Size | `h2Size` | a CSS length, e.g. `14pt` |
+| Weight | `h2Weight` | 100 to 900 |
+| Color | `h2Color` | `primary`, `accent`, `text`, `muted` |
+| Case | `h2Case` | `none`, `uppercase` |
+| Letter spacing | `h2LetterSpacing` | e.g. `0.05em` |
+| Decoration | `h2Decoration` | `none`, `rule` (full width), `bar` (short, in the accent color) |
+
+Defaults reproduce 1.4: heading 2 in 14 pt with a rule, heading 3 in 11 pt in the accent color, heading 4 at the body size. Heading 1 has its own style since 1.5: 20 pt, primary color.
+
+### Component styles
+
+Theme editor → **Components**. The first value is the default, the 1.4 look.
+
+| Setting | Key | Values |
+|---|---|---|
+| Numbered lists | `listNumberStyle` | `default`, `big`, `circled` |
+| Bullet lists | `bulletStyle` | `default` (discs), `dash`, `square` |
+| Tables | `tableStyle` | `zebra` (striped rows), `lined`, `boxed` |
+| Table header | `tableHeader` | `filled` (primary color), `rule` (primary text over a rule) |
+| Table header case | `tableHeaderCase` | `none`, `uppercase` (also smaller and letter-spaced) |
+| Quotes | `quoteStyle` | `tinted`, `bar`, `plain` (italic, indented) |
+| Callouts | `calloutStyle` | `obsidian` (tinted, with a bar), `flat`, `bordered` |
+| Code blocks | `codeStyle` | `dark`, `light` (surface and text colors) |
+| Horizontal rules | `ruleStyle` | `gradient`, `line`, `dots` |
+| Image captions | `imageCaptions` | `off`, `below` |
+
+Big and circled numbers, in the accent color, apply to top-level lists, and keep counting across pages. Dashes and squares leave task checkboxes alone.
+
+### Image captions
+
+With **Image captions** set to `below`, the text of an image link is printed under the image, centered with it: `![[image.png|Caption]]` or `![Caption](image.png)`. A size (`![[image.png|300]]`) or a file name is never taken for a caption. A caption never starts a page without its image.
+
+### Language and hyphenation
+
+**Language** (`language`) is the language of the text, as a BCP 47 tag: `en` (the default), `fr`, `de-CH`, `pt-BR`… It becomes the document's language, and hyphenation follows its rules.
+
+**Hyphenation** (`hyphenation`: `off` by default, or `auto`) breaks long words at line ends, in the running text only: headings, table headers, code, links, diagrams, the cover, the table of contents and the header and footer are never hyphenated.
+
+Both can be set per note. In a merged export, each note keeps its own language and hyphenation.
+
+Hyphenation uses your system's dictionary for the language. It is checked on macOS; Windows and Linux are not checked yet. Without a dictionary for the language, nothing is hyphenated and the export is otherwise unchanged.
+
+```yaml
+rhino-pdf:
+  language: fr
+  hyphenation: auto
+```
+
+### Tables across pages
+
+- A table cut by a page repeats its header row on each page it continues on. The only exception: a row that fits on a page alone but not under the header takes that page without it.
+- Column widths are measured once on the whole table and kept on every page.
+- A table wider than the page is fitted to it: long links and inline code first become breakable anywhere, then the table text shrinks, down to 70 %, then any word may break.
+- A row taller than a page is split across pages. The cells after the one the page cuts start on the next page, leaving the rest of their column empty on the first.
+- A table header, or a heading right before a table, is never left alone at the bottom of a page.
+
+Tables with merged cells (`colspan`, `rowspan`, HTML only) keep their widths free from page to page.
+
 ## Callouts
 
 All standard Obsidian callout types are supported with their colors and icons:
@@ -272,6 +426,8 @@ All standard Obsidian callout types are supported with their colors and icons:
 `note`, `abstract`/`summary`/`tldr`, `info`, `tip`/`hint`/`important`, `success`/`check`/`done`, `question`/`help`/`faq`, `warning`/`caution`/`attention`, `failure`/`fail`/`missing`, `danger`/`error`, `bug`, `example`, `quote`/`cite`
 
 Nested callouts are supported. Custom callouts from the [Callout Manager](https://github.com/eth-p/obsidian-callout-manager) plugin are also supported (colors via CSS custom properties) — custom icons are not carried over, but styling (color, background) is preserved.
+
+A callout type colored by a CSS snippet, your Obsidian theme or Callout Manager keeps that color in the PDF. The color is read from the Obsidian of whoever exports the note: on a machine set up differently, the same note can come out in other colors. The standard types keep the plugin's own palette. A callout title is never left alone at the bottom of a page. The **Callouts** setting offers three looks (see [Component styles](#component-styles)).
 
 ## Theme Configuration
 
@@ -281,7 +437,7 @@ Settings → Rhino PDF Export:
 - Duplicate any theme, built-ins included, to start from it
 - Create / edit / delete custom themes
 - Import / export themes as JSON
-- Per theme: colors, logo (vault path), cover page, subtitle, cover info block, table of contents (+ custom title), heading numbering, header logo, header text, pagination format, footer text, external link display, classification banner (text + color), watermark (text, color, opacity, size, rotation), legal notice, PDF metadata, fonts, embedded font files, font size, page size, orientation, margins, page break before headings (H1/H2/H3)
+- Per theme: colors, logo (vault path), cover page, subtitle, cover info block, table of contents (+ custom title), heading numbering, header logo, header text, pagination format, footer text, external link display, classification banner (text + color), watermark (text, color, opacity, size, rotation), legal notice, PDF metadata, fonts, embedded font files, font size, page size, orientation, margins, page break before headings (H1/H2/H3); since 1.5, palette, heading font and per-level heading settings, language and hyphenation, component styles, image captions, cover template, table of contents depth and style, header and footer zones
 - Header/footer/classification text support variables (see [Help & reference](#help--reference))
 
 ## Development
@@ -321,6 +477,7 @@ src/
 ├── export.ts         # Shared note → PDF pipeline + asset cache
 ├── font-meta.ts      # sfnt/woff/woff2 parser: family, weight, style
 ├── font-picker.ts    # Vault font autocomplete + folder import
+├── fit-svg.ts        # Scales diagrams and SVG drawings to the printable page
 ├── render.ts         # HTML generation + generated part of the stylesheet
 ├── print.css         # Static print stylesheet, driven by CSS variables
 ├── session.ts        # Private per-session temporary folder (paged.js, documents)

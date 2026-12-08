@@ -4,6 +4,90 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - unreleased
+
+Theme customization: palette, headings, header and footer zones, cover
+templates, component styles, language and hyphenation. Every new setting
+defaults to the 1.4 look, but existing exports still change in places: see
+**Changed**, which says how to get the old behavior back where there is a way.
+
+### Added
+- **Palette**: text, muted text, surface and rule colors, in a new "Colors"
+  group of the theme editor.
+- **Headings**: a heading font, and for headings 1 to 4 their size, weight,
+  color (primary, accent, text or muted), case, letter spacing and decoration
+  (none, a full-width rule, a short bar).
+- **Header and footer zones**: three zones at the top of each page, three at
+  the bottom, each with its own text. Besides the usual variables they accept
+  `{page}`, `{pages}`, `{section}` (the last heading of a chosen level met on
+  the page or before it), `{logo}` and `{classification}`; so do the header
+  and footer texts. Size, color, case and letter spacing of that text, and
+  optional rules under the header and above the footer. A zone left empty
+  shows what 1.4 put there; a zone holds two lines at most.
+- **Cover templates**: besides the classic cover, "Band" and "Minimal" are a
+  full page of their own, with an eyebrow line, a multi-line header, the
+  classification as a stamp, an info grid, a footer, a background color and an
+  optional full-page image. Set per theme or in the frontmatter.
+- **Component styles**: numbered lists (plain, big or circled numbers),
+  bullets (discs, dashes, squares), tables (striped, lined, boxed), table
+  header (filled or a rule, uppercase or not), quotes, callouts, code blocks
+  (dark or light) and horizontal rules.
+- **Table of contents**: depth (headings 2, or 2 and 3; in a merge, notes
+  alone or notes and their headings) and dot leaders.
+- **Image captions**: the text of an image link (`![[image.png|Caption]]`,
+  `![Caption](image.png)`) printed under the image. A size or a file name is
+  never taken for a caption.
+- **Language and hyphenation**: the document language (a tag such as `en`,
+  `fr` or `de-CH`) and automatic hyphenation of the running text, both
+  overridable per note, and kept per note in a merged export. Hyphenation
+  uses the system's dictionary for the language: checked on macOS, not yet
+  on Windows or Linux, and without a dictionary nothing is hyphenated.
+- SVG drawings written in a note are scaled to fit the page, like diagrams.
+- Callout types colored by a CSS snippet, your Obsidian theme or Callout
+  Manager keep that color in the PDF.
+
+### Changed
+- **The title is no longer printed twice.** With a cover page, the first
+  heading 1 that repeats the title is left out of the body. In a merged
+  export, the same goes for a note's first heading 1 that repeats its title.
+  "Keep the title heading in the body" brings the heading back.
+- **Page 1 keeps its header and footer** when it is not a cover. "Bare first
+  page" restores the 1.4 behavior.
+- Heading 1 now has a style of its own (20 pt, primary color), adjustable like
+  the other levels.
+- The classification banner now shows on the cover page too, as the
+  documentation always said.
+- A table header, a callout title, a heading 1 or 4 to 6, or a heading
+  followed by a table, is never left alone at the bottom of a page. Documents
+  that had one get one page break moved.
+- **Repeated table header**: a table cut by a page repeats its header row on
+  each page it continues on. There is no setting for it, and long tables can
+  take an extra page or two.
+- Tables keep the same column widths on every page. A table wider than the
+  page is fitted to it: long links and code first become breakable anywhere,
+  then the text shrinks (down to 70 %), then any word may break.
+- In a table row taller than a page, the cells after the one the page cuts
+  start on the next page, leaving the rest of their column empty on the first.
+- Custom callout colors come from the Obsidian setup of whoever exports the
+  note, so the same note can come out with other colors on another machine.
+
+### Fixed
+- **Text lost from tables and code blocks.** Lines or whole rows could be cut
+  off at the bottom of a page and missing from the PDF, without a warning: in
+  tables wider than the page, rows that grew after a page break, rows taller
+  than a page, cells with blank lines, and code blocks whose cut fell on an
+  indented line (one code line lost per cut).
+- **Page sizes.** Letter landscape, Legal and Tabloid came out as Letter
+  portrait.
+- A note whose content paged.js cannot lay out (an SVG with text, taller than
+  a page) lost everything after it in silence. The export now warns that the
+  PDF may be incomplete.
+- The title taken from a note's first heading kept its markdown (`**`,
+  `[[…]]`) on the cover, in the header and in the PDF properties.
+- After changing the page size, orientation or margins in the export dialog,
+  the preview laid out diagrams sized for the previous page. The exported PDF
+  was right.
+
 ## [1.4.0] - 2026-12-07
 
 Groundwork for theme customization. PDFs come out identical to 1.3.4: every
