@@ -271,8 +271,7 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
 <h2>Listes</h2>${para}
 <ol data-probe="ol">${items}</ol>
 <ol start="5"><li>START-5 ${words(5)}</li><li>START-6 ${words(5)}</li></ol>
-<ul><li data-probe="ul-li">Puce<ul><li>Sous-puce</li></ul></li><li>Puce deux</li></ul>
-<ul class="contains-task-list"><li data-task="" class="task-list-item" data-probe="task-li"><input type="checkbox" class="task-list-item-checkbox">Tâche</li></ul>
+<ul class="contains-task-list"><li data-probe="ul-li">Puce<ul><li>Sous-puce</li></ul></li><li>Puce deux</li><li data-task="" class="task-list-item" data-probe="task-li"><input type="checkbox" class="task-list-item-checkbox">Tâche</li></ul>
 <h2>Tableau</h2>
 <table><thead><tr><th data-probe="th">Colonne</th><th>Texte</th></tr></thead><tbody>${rows}</tbody></table>
 <h2>Citation et callouts</h2>
@@ -322,4 +321,15 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
     bodyHtml: `<p>ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((164 + i) * 3.7795)}"></svg></div>${fig(i + 1)}` }));
   tries.push({ title: "Fin", bodyHtml: `<p><span class="internal-embed image-embed" src="x.png" alt="x.png"><img alt="x.png" src="${img("X")}"></span></p><p><img alt="300" src="${img("Y")}"></p><p>END-MARKER</p>` });
   write("cap", buildMergedHtml(tries, "Légendes", { ...base, imageCaptions: "below" }, A, makeDocVars("Légendes", "Légendes", {})));
+}
+
+// th: a table header never alone at a page bottom (1.4 left it there, rows on
+// the next page). Built like cap: a spacer growing by 1 mm per merged note.
+{
+  const table = (n: number) => `<table><thead><tr><th>HEAD-${n}</th><th>Valeur</th></tr></thead><tbody>${
+    Array.from({ length: 4 }, (_, i) => `<tr><td>ROW-${n}-${i + 1}</td><td>x</td></tr>`).join("")}</tbody></table>`;
+  const tries = Array.from({ length: 16 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<p>ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((190 + i) * 3.7795)}"></svg></div>${table(i + 1)}` }));
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  write("th", buildMergedHtml(tries, "Tableaux", base, A, makeDocVars("Tableaux", "Tableaux", {})));
 }

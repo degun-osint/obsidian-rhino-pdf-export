@@ -546,7 +546,13 @@ table {
 /* Tables and code blocks may split: kept whole, a long one is pushed to the
    next page and leaves its heading alone on a near-empty one. Rows stay whole. */
 tr { page-break-inside: avoid; break-inside: avoid; }
-thead { background: var(--rh-primary); color: var(--rh-on-primary); }
+thead {
+  background: var(--rh-primary);
+  color: var(--rh-on-primary);
+  /* Never alone at a page bottom, its rows on the next page. */
+  break-after: avoid;
+  page-break-after: avoid;
+}
 th {
   padding: 2.5mm 3mm;
   text-align: left;
@@ -754,10 +760,12 @@ strong { font-weight: 700; color: var(--rh-strong); }
   text-align: center;
 }
 
-/* Bullet lists, not task lists nor the table of contents. */
-:where(html[data-rh-ul="dash"]) :where(ul:not(.contains-task-list, .toc ul)) > li { list-style-type: "\2013\00a0\00a0"; }
-:where(html[data-rh-ul="square"]) :where(ul:not(.contains-task-list, .toc ul)) > li { list-style-type: square; }
-:where(html[data-rh-ul="dash"], html[data-rh-ul="square"]) :where(ul:not(.contains-task-list, .toc ul)) > li::marker {
+/* Bullet lists, not the table of contents. Task items keep their look; a
+   list mixing tasks and bullets is one ul (contains-task-list), whose
+   plain items take the variant. */
+:where(html[data-rh-ul="dash"]) :where(ul:not(.toc ul)) > li:not(.task-list-item) { list-style-type: "\2013\00a0\00a0"; }
+:where(html[data-rh-ul="square"]) :where(ul:not(.toc ul)) > li:not(.task-list-item) { list-style-type: square; }
+:where(html[data-rh-ul="dash"], html[data-rh-ul="square"]) :where(ul:not(.toc ul)) > li:not(.task-list-item)::marker {
   color: var(--rh-accent);
 }
 

@@ -157,9 +157,9 @@ const INSPECT = `(() => {
     const after = getComputedStyle(e, "::after");
     probes.tocTitle = { border: getComputedStyle(e).borderBottomWidth, after: after.content };
   }
-  // A heading or a callout title with nothing after it on its page: left
+  // A heading, a callout title or a table header with nothing after it on its page: left
   // alone at the bottom.
-  const stranded = all("h1,h2,h3,h4,h5,h6,.callout-title").filter((h) => !h.closest(".cover")).filter((h) => {
+  const stranded = all("h1,h2,h3,h4,h5,h6,.callout-title,thead").filter((h) => !h.closest(".cover")).filter((h) => {
     for (let e = h; e && !e.classList.contains("pagedjs_page_content"); e = e.parentElement) if (e.nextElementSibling) return false;
     return true;
   }).map((h) => norm(h.innerText));
@@ -336,6 +336,12 @@ const SPECS = {
     check("cap: an image and its caption pushed to the next page together", r.pages.some((p) => p.imgs.length > 0 && p.text.startsWith("CAP-")),
       r.pages.map((p) => `${p.imgs.length}:${p.text.slice(0, 20)}`).join(" | "));
   },
+  th: (r) => {
+    const t = all(r.pages);
+    check("th: END-MARKER, all 64 rows", t.includes("END-MARKER") && distinct(t, /ROW-(\d+-\d)/g) === 64);
+    // The fixture reaches the case: a header pushed to the next page with its rows.
+    check("th: a table pushed whole to the next page", r.pages.some((p) => p.text.startsWith("HEAD-")), r.pages.map((p) => p.text.slice(0, 14)).join(" | "));
+  },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -505,7 +511,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "td", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -547,7 +553,7 @@ await withChrome(async (browser) => {
     check(`${name}: no blank page`, blank.length === 0, `pages ${blank.join(",")}`);
     const titleOnly = pages.flatMap((p, i) => (!p.cover && p.heads.length && p.text === p.heads.join(" ") ? [i + 1] : []));
     check(`${name}: no page holding a heading alone`, titleOnly.length === 0, `pages ${titleOnly.join(",")}`);
-    check(`${name}: no heading or callout title left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
+    check(`${name}: no heading, callout title or table header left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
     check(`${name}: no injected script ran`, res.pwn === null && res.pwn2 === null, `__pwn=${res.pwn} __pwn2=${res.pwn2}`);
 
     SPECS[name]?.(res);
