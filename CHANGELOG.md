@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-08
+
+Requires Obsidian 1.13 or later: older versions of Obsidian keep 1.5.0.
+The settings tab moves to Obsidian's declarative settings, and the warnings
+of Obsidian's review are gone.
+
+### Changed
+- **Settings**: the tab uses Obsidian's declarative settings, so the settings
+  search finds every theme setting, listed under the theme's name. Each
+  custom theme opens on a page of its own, with its export, duplicate and
+  delete buttons at the top; **+** next to "Custom themes" creates one. A
+  value the theme cannot use (a length, a font list, a language tag, a custom
+  CSS that would load something) is refused with the reason under the
+  setting, and not saved.
+- Exports started from a popout window render the note in that window.
+
+### Fixed
+- Two warnings of Obsidian's CSS review: the print stylesheet no longer uses
+  `!important` (the diagram zoom buttons of Obsidian 1.15 are removed from
+  the document instead of hidden) nor the `break-*` properties next to their
+  `page-break-*` twins. PDFs are unchanged, pixel for pixel.
+
 ## [1.5.0] - 2026-12-08
 
 Theme customization: palette, headings, header and footer zones, cover
@@ -390,6 +412,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[1.5.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.1
 [1.5.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.0
 [1.4.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.4.0
 [1.3.4]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.4
