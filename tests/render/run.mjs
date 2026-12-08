@@ -163,7 +163,23 @@ const INSPECT = `(() => {
     for (let e = h; e && !e.classList.contains("pagedjs_page_content"); e = e.parentElement) if (e.nextElementSibling) return false;
     return true;
   }).map((h) => norm(h.innerText));
-  return { pages, toc, structure, probes, olItems, stranded, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  // A table continued from the previous page without a header (its own, when
+  // paged.js cut right before it, or the copy), unless its first row fits the
+  // page only without one (data-rhino-headless).
+  const headless = all("table[data-split-from]:not([data-rhino-headless])").filter((t) => !t.querySelector(":scope > thead"))
+    .map((t) => norm(t.innerText).slice(0, 60));
+  // A table row outside the text box: the repeated header's height was not
+  // counted, and the row is clipped from the PDF. What overflows the box goes
+  // to a CSS column to its right, not below it.
+  const clipped = content.flatMap((c) => {
+    const box = c.getBoundingClientRect();
+    return [...c.querySelectorAll("tr")].filter((tr) => {
+      const r = tr.getBoundingClientRect();
+      return r.bottom > box.bottom + 1 || r.left >= box.right - 1;
+    }).map((tr) => norm(tr.innerText).slice(0, 60));
+  });
+  const repeated = all("thead[data-rhino-repeated]").map((h) => norm(h.innerText));
+  return { pages, toc, structure, probes, olItems, stranded, headless, clipped, repeated, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -555,6 +571,8 @@ await withChrome(async (browser) => {
     const titleOnly = pages.flatMap((p, i) => (!p.cover && p.heads.length && p.text === p.heads.join(" ") ? [i + 1] : []));
     check(`${name}: no page holding a heading alone`, titleOnly.length === 0, `pages ${titleOnly.join(",")}`);
     check(`${name}: no heading, callout title or table header left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
+    check(`${name}: a table continued on a page repeats its header`, (res.headless ?? []).length === 0, JSON.stringify(res.headless));
+    check(`${name}: no table row crosses the bottom of its page`, (res.clipped ?? []).length === 0, JSON.stringify(res.clipped));
     check(`${name}: no injected script ran`, res.pwn === null && res.pwn2 === null, `__pwn=${res.pwn} __pwn2=${res.pwn2}`);
 
     SPECS[name]?.(res);

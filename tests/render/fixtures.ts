@@ -334,3 +334,22 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("th", buildMergedHtml(tries, "Tableaux", base, A, makeDocVars("Tableaux", "Tableaux", {})));
 }
+
+// rh: a table's header repeated on each page it continues on (1.5). The
+// header's height must count when the page is filled: rows of a fixed height,
+// growing by 1 mm per merged note, so that on some page the room left under
+// the last row is less than a header (a header added after the layout pushes
+// that row off the page). Last try: a row nearly as tall as the text box, in
+// the middle of a table, which fits a page alone but not under a header. (As
+// the first row, it would not fit under the table's own header either: 1.4
+// leaves that header alone on a page, the rows off the sheet, then lays the
+// rows out again one per page. Nothing is lost, the header is out of reach.)
+{
+  const svg = (mm: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round(mm * 3.7795)}"></svg>`;
+  const table = (n: number, heights: number[]) => `<table><thead><tr><th>HEAD-${n}</th><th>Valeur</th></tr></thead><tbody>${
+    heights.map((mm, i) => `<tr><td>R-${n}-${i + 1}</td><td>${svg(mm)}</td></tr>`).join("")}</tbody></table>`;
+  const tries = Array.from({ length: 12 }, (_, i) => ({ title: `Essai ${i + 1}`, bodyHtml: table(i + 1, Array<number>(Math.ceil(600 / (20 + i))).fill(20 + i)) }));
+  tries.push({ title: "Haute", bodyHtml: `<p>HAUTE</p>${table(13, [20, 236, 20])}` });
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  write("rh", buildMergedHtml(tries, "En-têtes", base, A, makeDocVars("En-têtes", "En-têtes", {})));
+}

@@ -552,6 +552,60 @@ function buildLegal(theme: PdfTheme): string {
 }
 
 /**
+ * paged.js handlers, registered before the layout starts.
+ *
+ * A table cut by a page continues in a copy of the table that paged.js
+ * rebuilds at the top of the next page (`data-split-from`), without its
+ * header. The header is copied into it as soon as the first row (or a piece
+ * of it) is placed there, from the renderNode hook: before paged.js looks for
+ * an overflow, so the header's height counts and the page holds one row less.
+ * The copy keeps its data-ref, so that should an overflow ever fall inside it,
+ * paged.js maps it back to the real header rather than to nothing.
+ *
+ * A row that fits a page alone may not fit under the header, and rows are
+ * never split (print.css): paged.js would then place neither and drop the
+ * rest of the document. When a whole row opens the page, a copy of it is
+ * measured under the header first; if it fits only without, that page goes
+ * without the header. A page opening inside a row (a cell's text split by
+ * paged.js) is not measured: that row is being split anyway.
+ */
+function buildHandlersScript(): string {
+  return `
+        class RhinoTableHeader extends Paged.Handler {
+          renderNode(clone, node) {
+            var el = clone.nodeType === 1 ? clone : clone.parentElement;
+            var table = el && el.closest("table[data-split-from]");
+            // Once per page: the first row (or piece of one) placed in the table.
+            if (!table || table.hasAttribute("data-rhino-headless") || table.querySelector(":scope > thead")) return;
+            if (table.querySelectorAll("tr").length > (clone.nodeName === "TBODY" ? 0 : 1)) return;
+            var src = (node.nodeType === 1 ? node : node.parentElement).closest("table");
+            var head = src && src.querySelector(":scope > thead");
+            if (!head || src.getAttribute("data-ref") !== table.getAttribute("data-split-from")) return;
+            var copy = head.cloneNode(true);
+            copy.setAttribute("data-rhino-repeated", "");
+            table.insertBefore(copy, table.firstChild);
+            // The page opens on a whole row, or on the body of the table when
+            // paged.js cut right after the header (which it keeps with what follows).
+            var first = clone.nodeName === "TR" ? node : clone.nodeName === "TBODY" ? node.querySelector(":scope > tr") : null;
+            var box = table.closest(".pagedjs_page_content");
+            if (!first || !box) return;
+            var row = first.cloneNode(true);
+            if (clone.nodeName === "TR") clone.parentNode.insertBefore(row, clone); else clone.appendChild(row);
+            // By height: a row that does not fit moves to the next CSS column of
+            // the page box, to the right, and its own position says nothing.
+            var top = copy.getBoundingClientRect();
+            var over = top.bottom + row.getBoundingClientRect().height - box.getBoundingClientRect().bottom;
+            row.remove();
+            if (over > 0 && over <= top.height) {
+              copy.remove();
+              table.setAttribute("data-rhino-headless", "");
+            }
+          }
+        }
+        Paged.registerHandlers(RhinoTableHeader);`;
+}
+
+/**
  * Build the <script> blocks that run paged.js and signal render completion.
  *
  * Completion protocol (read by pdf.ts):
@@ -610,6 +664,10 @@ function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): s
     });
     window.PagedConfig = {
       auto: true,
+      // Handlers are read when the layout starts, after this; paged.js is
+      // loaded by then (it calls this), and nothing runs if it never loads.
+      before: function() {${buildHandlersScript()}
+      },
       after: function(flow) {${buildOutlineScript()}${buildWatermarkScript(theme)}
         var pageCount = (flow && flow.total) || document.querySelectorAll(".pagedjs_page").length;
         // Present is not enough: what a page cannot hold flows into a CSS
