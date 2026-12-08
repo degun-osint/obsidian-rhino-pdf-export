@@ -223,6 +223,11 @@ if (dossierTheme) {
   const marked = html.replace("<ol>", '<ol data-probe="ol">').replace("<thead><tr><th>Date</th>", '<thead data-probe="th"><tr><th>Date</th>');
   const config = validateDocConfig(fm["rhino-pdf"]);
   const title = String(fm.title);
+  // dtr: the same note with Report, whose date column is narrow enough for
+  // Chromium to break a date at its hyphens ("2026-03-" / "02").
+  const report = BUILTIN_THEMES.find((t) => t.id === "report");
+  if (report) write("dtr", buildHtml(marked, title, resolveTheme(report, config), A, makeDocVars(title, "demo-dossier", fm),
+    coverInfoRows(fm, config.coverInfo ?? report.coverInfoFields)));
   write("dos", buildHtml(marked, title, resolveTheme(dossierTheme, config), A, makeDocVars(title, "demo-dossier", fm),
     coverInfoRows(fm, config.coverInfo ?? dossierTheme.coverInfoFields)));
 }

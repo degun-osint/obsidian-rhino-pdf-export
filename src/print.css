@@ -531,6 +531,9 @@ code {
   font-weight: 500;
 }
 
+/* An ISO date is never broken at its hyphens (keepDatesWhole). */
+.rh-date { white-space: nowrap; }
+
 .copy-code-button, .code-block-flair {
   display: none !important;
 }

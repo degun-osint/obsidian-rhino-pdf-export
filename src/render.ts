@@ -359,6 +359,35 @@ function applyUrlDisplay(html: string, mode: PdfTheme["urlDisplay"]): string {
 }
 
 /**
+ * Keep ISO dates (2026-03-02) on one line. Chromium may break after any
+ * hyphen, and a narrow table column printed "2026-03-" over "02". Not in
+ * code, links, drawings or the URLs applyUrlDisplay wrote out.
+ */
+const ISO_DATE = /\b(\d{4}-\d{2}-\d{2})\b/;
+function keepDatesWhole(html: string): string {
+  if (!ISO_DATE.test(html)) return html;
+  const root = parseBody(html);
+  const skip = "pre, code, a, svg, script, style, .rhino-url, .rhino-footnote, .rh-date";
+  const texts: Text[] = [];
+  const walk = (node: Node) => {
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === 3) {
+        if (ISO_DATE.test((child as Text).data)) texts.push(child as Text);
+      } else if (child.nodeType === 1 && !(child as Element).matches(skip)) {
+        walk(child);
+      }
+    }
+  };
+  walk(root);
+  for (const text of texts) {
+    // The captured dates are the odd parts.
+    const parts = text.data.split(new RegExp(ISO_DATE.source, "g"));
+    text.replaceWith(...parts.map((p, i) => (i % 2 ? root.createSpan({ cls: "rh-date", text: p }) : p)).filter((p) => p !== ""));
+  }
+  return root.innerHTML;
+}
+
+/**
  * The text an image link gives, as a caption: `![[image.png|Caption]]` and
  * `![Caption](image.png)` both reach the img as its alt. Not a size
  * (`|300`, `|300x200`, which Obsidian may leave in alt) nor the file name,
@@ -1079,7 +1108,7 @@ export function buildHtml(
     processedBody = extracted.html;
     if (theme.showToc) toc = buildTocHtml(extracted.headings, theme);
   }
-  processedBody = normalizeCalloutColors(applyUrlDisplay(processedBody, theme.urlDisplay));
+  processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(processedBody, theme.urlDisplay)));
   if (theme.imageCaptions === "below") processedBody = applyImageCaptions(processedBody);
 
   const body = [
@@ -1241,7 +1270,7 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
-  let sectionsHtml = normalizeCalloutColors(applyUrlDisplay(processedSections, theme.urlDisplay));
+  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(processedSections, theme.urlDisplay)));
   if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
 
   // Table of contents for merged document

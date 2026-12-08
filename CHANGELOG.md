@@ -97,6 +97,8 @@ defaults to the 1.4 look, but existing exports still change in places: see
 - With Obsidian 1.15, diagrams were printed with their zoom buttons.
 - A diagram ending just above the bottom of a page could be missing from the
   PDF, its space left blank, without a warning.
+- Dates written as `2026-03-02` were broken at a hyphen in narrow table
+  columns ("2026-03-" over "02"). They now stay on one line.
 - A heading followed by a diagram or a colored callout could be left alone
   at the bottom of a page, and a page break set on such an element (by the
   theme's custom CSS) was ignored.

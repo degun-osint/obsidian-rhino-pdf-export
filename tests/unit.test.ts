@@ -397,6 +397,21 @@ check("C2: merged TOC matches the body", merged.heads.every(([id, n]) => merged.
 const plain = buildHtml("<h2>Alpha</h2>", "T", { ...numbered, numberHeadings: false }, NO_ASSETS, vars);
 check("C2: no numbers when numbering is off", !plain.includes("rhino-heading-num\">"));
 
+// 6a. ISO dates are kept on one line, except in code, links and URLs.
+{
+  const src = '<table><tr><td>2026-03-02</td><td>du 2026-03-02 au 2026-04-01.</td></tr></table>'
+    + '<p><code>2026-05-05</code> <a href="https://x.org/2026-06-06">2026-06-06</a> 12026-07-07 2026-08-08T10 v2026-09-09</p><pre>2026-10-10</pre>';
+  const dated = (html: string) => [...html.matchAll(/<span class="rh-date">([^<]*)<\/span>/g)].map((m) => m[1]);
+  const want = ["2026-03-02", "2026-03-02", "2026-04-01"];
+  const one = buildHtml(src, "T", { ...base, showCover: false, showToc: false, urlDisplay: "inline" }, NO_ASSETS, vars);
+  check("dates: wrapped in text and cells, not in code, links, URLs or longer tokens", stable(dated(one)) === stable(want), stable(dated(one)));
+  check("dates: the text around them is kept", one.includes("du <span class=\"rh-date\">2026-03-02</span> au <span class=\"rh-date\">2026-04-01</span>."));
+  const many = buildMergedHtml([{ title: "A", bodyHtml: src }], "M", { ...base, showCover: false, showToc: false }, NO_ASSETS, vars);
+  check("dates: also in a merged export", stable(dated(many)) === stable(want), stable(dated(many)));
+  const noDate = buildHtml("<p>a &amp; b</p>", "T", { ...base, showCover: false, showToc: false }, NO_ASSETS, vars);
+  check("dates: a note without one is left as it was", !noDate.slice(noDate.indexOf("<body")).includes("rh-date"));
+}
+
 // 6b. Lot 4: the transforms work on a parsed DOM, not on the string. The
 // regular expressions of 1.3 stopped at the first ">" of an attribute.
 const arrow = buildHtml('<h2 data-heading="A > B" dir="auto">A &gt; B</h2><p>x</p>', "T", { ...base, showCover: false }, NO_ASSETS, vars);
