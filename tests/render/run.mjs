@@ -339,6 +339,39 @@ const SPECS = {
       check(`f: page ${i + 1} starts with ${n}`, (r.pages[i]?.text ?? "").startsWith(n), r.pages[i]?.text.slice(0, 40)));
   },
   csp: (r) => check("csp: END-MARKER", all(r.pages).includes("END-MARKER")),
+  // Phase 2 acceptance: the demonstration note with the Dossier theme.
+  dos: (r) => {
+    const p1 = r.pages[0] ?? { text: "", margins: {} };
+    check("dos: band cover alone on page 1, no header or footer", p1.cover && p1.text.includes("Operation Lighthouse")
+      && Object.values(p1.margins ?? {}).every((t) => t === ""), p1.text.slice(0, 80));
+    if (hasPdftoppm()) {
+      const [img] = rasterize(`${dir}/dos.pdf`);
+      const px = (x, y) => [...img.rgb.subarray((y * img.w + x) * 3, (y * img.w + x) * 3 + 3)].join(",");
+      check("dos: cover band in the primary color over the cover background", px(4, 4) === "11,60,93" && px(4, img.h >> 1) === "243,233,220",
+        `${px(4, 4)} / ${px(4, img.h >> 1)}`);
+    }
+    check("dos: contents down to headings 3", r.toc.length === 14 && r.toc[0] === "1. Executive summary" && r.toc[2].startsWith("2.1"), JSON.stringify(r.toc));
+    tocPages("dos", r, ["Executive summary", "What happened?", "Timeline", "Actors", "Conclusion"]);
+    check("dos: big numbers", JSON.stringify(r.olItems) === JSON.stringify([["1", false, '"1"'], ["2", false, '"2"'], ["3", false, '"3"']]), JSON.stringify(r.olItems));
+    check("dos: filled table header", r.probes.th?.bg === "rgb(11, 60, 93)" && r.probes.th?.color === "rgb(255, 255, 255)", JSON.stringify(r.probes.th));
+    const first = r.pages.findIndex((p) => p.text.includes("2026-03-02")), last = r.pages.findIndex((p) => p.text.includes("2026-11-13"));
+    const heads = r.pages.flatMap((p, i) => (p.text.includes("DATE EVENT SOURCE RATING") ? [i] : []));
+    check("dos: the table changes page and its header repeats", first >= 0 && last > first && heads.includes(first) && heads.includes(last), `${first} ${last} ${heads}`);
+    const zones = (i) => r.pages[i]?.margins ?? {};
+    const z = zones(2), n = r.pages.length;
+    check("dos: three-zone header", (z["top-left"] ?? "").startsWith("OPERATION LIGHTHOUSE") && z["top-center"] === "EXERCISE · FICTIONAL DOCUMENT"
+      && z["top-right"] === "NORTHWIND ANALYSIS UNIT", JSON.stringify(z));
+    // The section and the page number are generated content: read in the PDF.
+    if (!hasPdftotext) return skip("dos: three-zone footer with the section", "pdftotext not found, install poppler");
+    // Letter spacing makes pdftotext split the words: compared without spaces.
+    const bare = (t) => t.replace(/\s+/g, "");
+    const foot = [band("dos", 3, "bottom"), band("dos", n, "bottom")].map(bare);
+    const want = [`1. EXECUTIVE SUMMARY EXERCISE · FICTIONAL DOCUMENT 3 / ${n}`, `7. CONCLUSION EXERCISE · FICTIONAL DOCUMENT ${n} / ${n}`].map(bare);
+    check("dos: three-zone footer with the section", JSON.stringify(foot) === JSON.stringify(want), JSON.stringify(foot));
+    const fonts = spawnSync("pdffonts", [`${dir}/dos.pdf`], { encoding: "utf8" });
+    if (fonts.error) return skip("dos: Archivo and Spectral embedded", "pdffonts not found, install poppler");
+    check("dos: Archivo and Spectral embedded", /\+Archivo/.test(fonts.stdout) && /\+Spectral/.test(fonts.stdout), fonts.stdout);
+  },
   pb: (r) => sheetColors("pb", r, () => [244, 234, 221]),
   // The band cover's head and foot bands reach the edges: on it, only the
   // left edge at mid-height, which is the cover's own background.
@@ -467,6 +500,7 @@ const SPECS = {
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
+  ...Object.fromEntries(["minimal", "dossier", "report", "academic", "memo"].map((id) => [`b-${id}`, (r) => specimenComplete(`b-${id}`, r)])),
 };
 
 /**
@@ -568,7 +602,7 @@ function variants(name, r, expect) {
 function tocPages(name, r, entries) {
   if (!hasPdftotext) return skip(`${name}: TOC page numbers`, "no pdftotext");
   const pages = spawnSync("pdftotext", ["-layout", `${dir}/${name}.pdf`, "-"], { encoding: "utf8" }).stdout.split("\f");
-  const tocPage = r.pages.findIndex((p) => p.text.startsWith("Sommaire") || p.text.startsWith("Table of Contents"));
+  const tocPage = r.pages.findIndex((p) => p.text.startsWith("Sommaire") || p.text.startsWith("Table of Contents") || p.text.startsWith("Contents"));
   const lines = (pages[tocPage] ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
   const wrong = entries.filter((e) => {
     const page = r.pages.findIndex((p, i) => i !== tocPage && p.heads.some((h) => h.includes(e))) + 1;
@@ -591,6 +625,8 @@ function specimenComplete(name, r) {
 /** Pixel and structure comparison of `name` with its reference build (--against). */
 async function compareWithRef(browser, name, current) {
   const refHtml = `${refDir}/${name}.html`;
+  // A fixture of something the reference does not have (a built-in theme).
+  if (!existsSync(refHtml)) return console.log(`INFO  ${name}: not built by the reference`);
   const strip = (f) => readFileSync(f, "utf8").replace(/nonce-[A-Za-z0-9+/=_-]+|nonce="[^"]*"/g, "nonce");
   const htmlSame = strip(refHtml) === strip(`${dir}/${name}.html`);
   if (sameHtml) check(`${name}: HTML identical to ref`, htmlSame);
@@ -660,7 +696,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

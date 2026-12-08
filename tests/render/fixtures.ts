@@ -7,9 +7,10 @@
 // reproduces a bug fixed in 1.3.4 (see CHANGELOG.md); the letter names are
 // those of the original audit.
 import "../dom-setup.mjs";
-import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, type MergedSection } from "../../src/render";
+import { buildHtml, buildMergedHtml, coverInfoRows, makeDocVars, NO_ASSETS, type MergedSection } from "../../src/render";
+import { resolveTheme, validateDocConfig } from "../../src/frontmatter";
 import PAGED_JS from "../../src/vendor/paged.polyfill.txt";
-import { createBlankTheme } from "../../src/themes";
+import { BUILTIN_THEMES, createBlankTheme } from "../../src/themes";
 import type { PdfTheme } from "../../src/types";
 import * as fs from "fs";
 import { pathToFileURL } from "url";
@@ -107,6 +108,66 @@ write("cc", buildMergedHtml(
   const bg = { pageBackground: "#f4eadd", headerText: "{title}", headerRule: true, footerRule: true };
   write("pb", buildHtml(bodyPb, "Doc", { ...base, ...bg, showCover: true, showToc: true }, A, vars));
   write("pb2", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${filler}`, "Doc", { ...base, ...bg, showCover: true, coverTemplate: "band", coverBackground: "#dde8f4" }, A, vars));
+}
+
+// dos: the demonstration note of the Dossier theme (docs/demo-dossier.md),
+// read from the file itself, with the built-in theme as shipped and its
+// rhino-pdf block resolved as an export does. Phase 2 acceptance: band cover,
+// contents with dot leaders, big numbers, a filled table header repeated when
+// the table changes page, three-zone header and footer with the section.
+// The markdown is turned into Obsidian-like HTML by a converter that knows
+// only what the note uses; Obsidian itself renders it in the app check.
+// Built against a src/ without the theme (--against an older commit): skipped.
+const dossierTheme = BUILTIN_THEMES.find((t) => t.id === "dossier");
+if (dossierTheme) {
+  // From the repository root (npm runs there): the reference build lives elsewhere.
+  const md = fs.readFileSync(`${process.cwd()}/docs/demo-dossier.md`, "utf8");
+  const [, yaml, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(md) ?? [];
+  // YAML: scalars, quoted strings, [a, b] lists, one nested map, |- blocks.
+  const scalar = (v: string): unknown => {
+    v = v.trim();
+    if (/^".*"$/.test(v)) return JSON.parse(v);
+    if (/^\[.*\]$/.test(v)) return v.slice(1, -1).split(",").map((x) => x.trim());
+    return v;
+  };
+  const fm: Record<string, unknown> = {};
+  const lines = yaml.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const top = /^([\w-]+):\s*(.*)$/.exec(lines[i]);
+    if (!top) continue;
+    if (top[2]) { fm[top[1]] = scalar(top[2]); continue; }
+    const map: Record<string, unknown> = {};
+    while (i + 1 < lines.length && lines[i + 1].startsWith("  ")) {
+      const kv = /^  ([\w-]+):\s*(.*)$/.exec(lines[++i]);
+      if (!kv) continue;
+      if (kv[2] !== "|-") { map[kv[1]] = scalar(kv[2]); continue; }
+      const block: string[] = [];
+      while (i + 1 < lines.length && lines[i + 1].startsWith("    ")) block.push(lines[++i].slice(4));
+      map[kv[1]] = block.join("\n");
+    }
+    fm[top[1]] = map;
+  }
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const html = body.trim().split(/\n\s*\n/).map((block) => {
+    const ls = block.split("\n");
+    const h = /^(#{1,4}) (.*)$/.exec(ls[0]);
+    if (h) return `<h${h[1].length} data-heading="${esc(h[2])}" dir="auto">${inline(h[2])}</h${h[1].length}>`;
+    if (ls[0].startsWith("> ")) return `<blockquote><p>${inline(ls.map((l) => l.slice(2)).join(" "))}</p></blockquote>`;
+    if (/^\d+\. /.test(ls[0])) return `<ol>${ls.map((l) => `<li>${inline(l.replace(/^\d+\. /, ""))}</li>`).join("")}</ol>`;
+    if (ls[0].startsWith("|")) {
+      const cells = (l: string) => l.slice(1, -1).split("|").map((c) => inline(c.trim()));
+      return `<table><thead><tr>${cells(ls[0]).map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${
+        ls.slice(2).map((l) => `<tr>${cells(l).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+    return `<p>${inline(ls.join(" "))}</p>`;
+  }).join("\n")
+    // Test markers only, on the first numbered list and table header.
+    .replace("<ol>", '<ol data-probe="ol">').replace("<thead>", '<thead data-probe="th">');
+  const config = validateDocConfig(fm["rhino-pdf"]);
+  const title = String(fm.title);
+  write("dos", buildHtml(html, title, resolveTheme(dossierTheme, config), A, makeDocVars(title, "demo-dossier", fm),
+    coverInfoRows(fm, config.coverInfo ?? dossierTheme.coverInfoFields)));
 }
 
 // Specimens for the phase 1 refactor ("same render"): every component the
@@ -458,4 +519,11 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("hy", buildMergedHtml(tries, "Césure", { ...base, language: "fr", hyphenation: "auto", headerLeft: "Caractéristiquement extraordinaire {section}" }, A,
     makeDocVars("Césure", "Césure", {})));
+}
+
+// b-<id>: every built-in theme on the specimen, as shipped, for the common
+// checks and the specimen's completeness.
+for (const t of BUILTIN_THEMES) {
+  write(`b-${t.id}`, buildHtml(specimen(`b-${t.id}`), "Rapport spécimen", t, loudAssets, loudVars,
+    [{ label: "Author", value: "Analyste" }, { label: "Date", value: "2026-12-07" }]));
 }

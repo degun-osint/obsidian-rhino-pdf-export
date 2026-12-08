@@ -7,7 +7,7 @@
 // a real browser: see tests/render/.
 import "./dom-setup.mjs";
 import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading, headingPlainText, STYLED_CALLOUTS, isCalloutColor } from "../src/render";
-import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack, isLangTag } from "../src/frontmatter";
+import { validateDocConfig, resolveTheme, resolveBaseTheme, sanitizeTheme, isFontStack, isLangTag } from "../src/frontmatter";
 import { customCssProblem } from "../src/css-guard";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
@@ -293,6 +293,28 @@ for (const [css, why] of CSS_BAD) {
   check("custom CSS: not a string, refused", sanitizeTheme({ ...createBlankTheme(), customCss: 5 } as unknown as PdfTheme, createBlankTheme()).theme.customCss === "");
   const fm = validateDocConfig({ customCss: "h2 { color: red }" });
   check("custom CSS: not overridable from a note", !("customCss" in fm.overrides) && fm.ignoredKeys.includes("customCss"));
+}
+
+// 4c. Lot 7: built-in themes. Minimal stays first (the fallback of every
+// export), ids and names are unique, and a custom theme named like a built-in
+// keeps the notes pinned to it: a built-in added by an update must not take
+// them over.
+{
+  const ids = BUILTIN_THEMES.map((t) => t.id), names = BUILTIN_THEMES.map((t) => t.name.toLowerCase());
+  check("built-ins: Minimal first", ids[0] === "minimal");
+  check("built-ins: ids and names unique", new Set(ids).size === ids.length && new Set(names).size === names.length, ids.join(","));
+  check("built-ins: Minimal, Dossier, Report, Academic, Memo", ids.join(",") === "minimal,dossier,report,academic,memo", ids.join(","));
+  const mine = { ...createBlankTheme(), id: "custom-1", name: "Report", primaryColor: "#123456" };
+  const all = [...BUILTIN_THEMES, mine];
+  const pick = (theme: string) => resolveBaseTheme(all, validateDocConfig({ theme }), BUILTIN_THEMES[0]);
+  check("built-ins: a custom theme of the same name wins", pick("report").id === "custom-1" && pick("Report").id === "custom-1" && pick("custom-1").id === "custom-1",
+    `${pick("report").id} ${pick("Report").id}`);
+  check("built-ins: by name otherwise", pick("Dossier").id === "dossier" && pick("academic").id === "academic");
+  check("built-ins: unknown theme falls back", pick("nope").id === "minimal");
+  const css = (t: PdfTheme) => buildHtml(body, "T", t, NO_ASSETS, vars);
+  const dossier = css(BUILTIN_THEMES.find((t) => t.id === "dossier")!);
+  check("built-ins: Dossier embeds Archivo and Spectral", /font-family:\s*'Archivo'/.test(dossier) && /font-family:\s*'Spectral'/.test(dossier));
+  check("built-ins: a Georgia theme embeds neither", !/'Archivo'|'Spectral'|font-family:\s*'Inter'/.test(css(BUILTIN_THEMES[0])));
 }
 
 // 5. Watermark: multi-line, quotes, backslashes, </script> all stay in a string.

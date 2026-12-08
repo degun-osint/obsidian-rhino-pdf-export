@@ -13,6 +13,7 @@ Theme customization. Every new setting defaults to the 1.4 look.
 - **Table of contents** depth and dot leaders, **image captions**
 - **Language and hyphenation**, per theme or per note
 - **Custom CSS** per theme, for what the settings do not cover
+- **Four new built-in themes**: Dossier, Report, Academic and Memo, with the Archivo and Spectral fonts bundled; [`docs/demo-dossier.md`](docs/demo-dossier.md) is a note to try Dossier on
 - **Tables across pages**: the header row repeats on each page, columns keep their widths, a table wider than the page is fitted to it
 - **Text no longer lost in tables and code blocks**: rows and code lines cut off at the bottom of a page are now carried to the next one
 - **Changes to existing exports**: the title is no longer printed twice with a cover, page 1 keeps its header and footer without one, Letter landscape, Legal and Tabloid sizes are applied, the classification shows on the cover
@@ -48,7 +49,7 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 
 ## Features
 
-- **Built-in themes**: Minimal (clean, serif)
+- **Built-in themes**: Minimal (clean, serif), Dossier (investigation report: band cover, dotted contents, three-zone header and footer, Archivo and Spectral), Report (Inter, classic cover), Academic (Spectral, numbered headings, captions), Memo (no cover, compact). Duplicate one to make it yours
 - **Custom themes**: create and configure your own themes (colors, logo, fonts, margins, legal notice)
 - **Theme import/export**: share themes as JSON files
 - **Theme persistence**: custom themes are stored in `.obsidian/rhino-pdf-themes.json`, outside the plugin folder (survives plugin updates)
@@ -85,7 +86,7 @@ Configuration is now layered: **the theme carries the defaults, the note overrid
 - **Legal notice**: optional block at the end of the document
 - **CSS Paged Media**: rendered via paged.js (running headers, margin boxes, page counters)
 - **Embedded fonts**: reference font files from your vault (woff2, woff, ttf, otf) and they are inlined into the PDF — same rendering on every machine, even if the font is not installed
-- **Offline**: paged.js and the Inter / JetBrains Mono fonts are bundled locally. The export itself fetches nothing: the only network requests are images the note links to on the web (`![](https://…)`), which Obsidian already loads to display the note. A note without web images exports air-gapped
+- **Offline**: paged.js and the Inter, JetBrains Mono, Archivo and Spectral fonts are bundled locally, and a PDF only carries the ones its theme uses. The export itself fetches nothing: the only network requests are images the note links to on the web (`![](https://…)`), which Obsidian already loads to display the note. A note without web images exports air-gapped
 - **Private temporary files**: the documents being previewed or exported are written to a temporary folder readable by your account only, removed when the plugin unloads
 
 ## Installation
@@ -158,6 +159,8 @@ rhino-pdf:
 ```
 
 Every theme field is supported except `id`, `name` and `builtin` — a note must not be able to rename the theme it resolves against.
+
+`theme:` looks for your own themes first: a theme of yours named "Report" is the one a note asking for `theme: Report` gets, not the built-in one.
 
 Values must be **valid YAML**. Quote anything containing `{`, `:` or `#`, or YAML will read it as structure:
 
@@ -275,7 +278,7 @@ Add one row per weight and style you actually use — with only a regular file, 
 
 Supported formats are woff2 (recommended), woff, ttf and otf. Font collections (`.ttc`) are not supported — `@font-face` cannot use them. An embedded family takes precedence over a system font of the same name. If a file is missing or invalid, the export tells you rather than quietly falling back.
 
-Inter and JetBrains Mono are already bundled with the plugin — no need to add them.
+Inter, JetBrains Mono, Archivo and Spectral are already bundled with the plugin — no need to add them. A theme that names one of them gets the bundled version, even where the font is installed on the system; an embedded family of the same name still takes precedence.
 
 ### External links
 

@@ -47,6 +47,13 @@ defaults to the 1.4 look, but existing exports still change in places: see
   `data:` URLs only, and `@import`, `image-set()` and escapes outside strings
   are refused, so a shared theme cannot make the export load anything. Not
   settable from a note.
+- **Built-in themes**: Dossier (an investigation report: band cover, contents
+  with dot leaders, big list numbers, filled table header, header and footer
+  in three zones with the current section), Report, Academic and Memo, next
+  to Minimal. `docs/demo-dossier.md` is a note made to be exported with
+  Dossier.
+- **Archivo and Spectral** are bundled, like Inter and JetBrains Mono. A PDF
+  only embeds the bundled fonts its theme names.
 - SVG drawings written in a note are scaled to fit the page, like diagrams.
 - Callout types colored by a CSS snippet, your Obsidian theme or Callout
   Manager keep that color in the PDF.
@@ -73,6 +80,9 @@ defaults to the 1.4 look, but existing exports still change in places: see
   then the text shrinks (down to 70 %), then any word may break.
 - In a table row taller than a page, the cells after the one the page cuts
   start on the next page, leaving the rest of their column empty on the first.
+- A theme or note that names Archivo or Spectral now gets the bundled fonts,
+  even where they are installed on the system. A font file embedded by the
+  theme under the same family name still wins.
 - Custom callout colors come from the Obsidian setup of whoever exports the
   note, so the same note can come out with other colors on another machine.
 

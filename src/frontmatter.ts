@@ -343,6 +343,9 @@ export function countOverrides(config: DocConfig): number {
 /**
  * Resolve which theme a document is based on: the one pinned by `theme:`
  * (by id, then by name, case-insensitive), else the caller's fallback.
+ * The user's own themes are searched before the built-ins: a built-in added
+ * by an update must not take over notes pinned to a custom theme that
+ * already bore its name.
  */
 export function resolveBaseTheme(
   allThemes: PdfTheme[],
@@ -351,9 +354,14 @@ export function resolveBaseTheme(
 ): PdfTheme {
   if (!config.theme) return fallback;
   const key = config.theme.trim().toLowerCase();
+  // Custom themes first: a built-in's id is its name in lower case, so
+  // `theme: Report` would otherwise reach the built-in through its id.
+  const ranked = [...allThemes.filter((t) => !t.builtin), ...allThemes.filter((t) => t.builtin)];
   return (
-    allThemes.find((t) => t.id.toLowerCase() === key) ??
-    allThemes.find((t) => t.name.toLowerCase() === key) ??
+    ranked.find((t) => !t.builtin && t.id.toLowerCase() === key) ??
+    ranked.find((t) => !t.builtin && t.name.toLowerCase() === key) ??
+    ranked.find((t) => t.id.toLowerCase() === key) ??
+    ranked.find((t) => t.name.toLowerCase() === key) ??
     fallback
   );
 }
