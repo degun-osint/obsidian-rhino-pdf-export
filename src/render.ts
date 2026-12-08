@@ -1,5 +1,5 @@
 import type { PdfTheme, DocVars, PdfMetadata, InfoRow } from "./types";
-import { sanitizeTheme } from "./frontmatter";
+import { isLangTag, sanitizeTheme } from "./frontmatter";
 import { createBlankTheme } from "./themes";
 import { fieldDef, PAGE_DIMS, THEME_KEYS } from "./schema";
 import PRINT_CSS from "./print.css";
@@ -568,6 +568,14 @@ function buildLegal(theme: PdfTheme): string {
  * measured under the header first; if it fits only without, that page goes
  * without the header. A page opening inside a row (a cell's text split by
  * paged.js) is not measured: that row is being split anyway.
+ *
+ * A word hyphenated at the last line of a page: Chromium hangs the hyphen on
+ * the letter after the break, whose box then spans the hyphen at the line end
+ * and the letter itself on the next page. paged.js measures that union, keeps
+ * the letter and cuts one too late (resp-onsabilité). RhinoWordBreak moves
+ * the cut back before any letter with a box past the page. paged.js then adds
+ * a hyphen only after an ASCII letter (\w); the one after an accented letter
+ * is added here, where the text is hyphenated (hyphens: auto) only.
  */
 function buildHandlersScript(): string {
   return `
@@ -602,7 +610,42 @@ function buildHandlersScript(): string {
             }
           }
         }
-        Paged.registerHandlers(RhinoTableHeader);`;
+        class RhinoWordBreak extends Paged.Handler {
+          onOverflow(overflow, rendered, bounds) {
+            this.cut = null;
+            var text = overflow && overflow.startContainer, at = overflow && overflow.startOffset;
+            if (!text || text.nodeType !== 3 || !at) return;
+            var beyond = function(i) {
+              var r = document.createRange();
+              r.setStart(text, i);
+              r.setEnd(text, i + 1);
+              return Array.prototype.some.call(r.getClientRects(), function(b) {
+                return b.left >= Math.floor(bounds.right) || b.top >= Math.floor(bounds.bottom);
+              });
+            };
+            var cut = at;
+            while (cut > 0 && /[\\p{L}\\p{N}]/u.test(text.data.charAt(cut - 1)) && beyond(cut - 1)) cut--;
+            this.cut = text;
+            if (cut === at) return;
+            var fixed = overflow.cloneRange();
+            fixed.setStart(text, cut);
+            return fixed;
+          }
+          afterOverflowRemoved(removed) {
+            var text = this.cut;
+            this.cut = null;
+            if (!text || !text.parentNode) return;
+            var letter = /[\\p{L}\\p{N}]/u;
+            // Only where the text is hyphenated: a word wrapped anywhere (code)
+            // shows no hyphen at its line ends either.
+            if (getComputedStyle(text.parentNode).hyphens !== "auto") return;
+            if (letter.test(text.data.slice(-1)) && letter.test(removed.textContent.charAt(0))) {
+              text.parentNode.classList.add("pagedjs_hyphen");
+              text.data += "\\u2011";
+            }
+          }
+        }
+        Paged.registerHandlers(RhinoTableHeader, RhinoWordBreak);`;
 }
 
 /**
@@ -751,7 +794,7 @@ function assembleDocument(css: string, theme: PdfTheme, body: string, pagedJsUrl
   const safeCss = css.replace(/<\//g, "<\\/");
   const nonce = randomNonce();
   return `<!DOCTYPE html>
-<html lang="en"${variantAttributes(theme)}>
+<html lang="${escapeHtml(theme.language)}"${variantAttributes(theme)}>
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(nonce)}">
@@ -858,6 +901,9 @@ export interface MergedSection {
   title: string;
   bodyHtml: string;
   pageBreaks?: { h1: boolean; h2: boolean; h3: boolean };
+  /** The note's language and hyphenation, when they may differ from the batch theme's. */
+  language?: string;
+  hyphenation?: string;
 }
 
 /**
@@ -866,6 +912,17 @@ export interface MergedSection {
  * section instead. The section's own title is excluded: it already starts a
  * page, and breaking before it would leave a blank one.
  */
+/**
+ * A merged note's own language and hyphenation, on its section: hyphenation
+ * follows the nearest lang attribute, and print.css's hyphens rule is
+ * inherited from the nearest element carrying the variant.
+ */
+function sectionLanguage(s: MergedSection): string {
+  const lang = s.language && isLangTag(s.language) ? ` lang="${s.language.trim()}"` : "";
+  const hyphens = s.hyphenation === "auto" || s.hyphenation === "off" ? ` data-rh-hyphens="${s.hyphenation}"` : "";
+  return lang + hyphens;
+}
+
 function buildSectionPageBreakCss(sections: MergedSection[]): string {
   const rules: string[] = [];
   sections.forEach((s, i) => {
@@ -935,7 +992,7 @@ export function buildMergedHtml(
       }
     }
 
-    return `<div class="merged-section" data-sec="${i}">
+    return `<div class="merged-section" data-sec="${i}"${sectionLanguage(s)}>
       <h2 id="${sectionId}" class="merged-section-title">${numberSpan(num)}${escapeHtml(s.title)}</h2>
       ${sectionBody}
     </div>`;

@@ -491,6 +491,15 @@ h5, h6 { page-break-after: avoid; }
 }
 
 p { margin: 2mm 0; text-align: justify; }
+
+/* Hyphenation, by the rules of the nearest lang attribute. Inherited from the
+   nearest element carrying the variant: <html>, or a merged note's section.
+   Running text only: no heading, code, link, cover, table of contents, header
+   or footer zone, and no diagram label (Mermaid sized its boxes unhyphenated). */
+:where([data-rh-hyphens="auto"]) { hyphens: auto; }
+:where([data-rh-hyphens="off"]) { hyphens: manual; }
+h1, h2, h3, h4, h5, h6, th, pre, code, kbd, a, svg, .cover, .toc, .pagedjs_margin { hyphens: manual; }
+
 ul, ol { margin: 2mm 0 2mm 5mm; padding-left: 5mm; }
 li { margin-bottom: 1.5mm; }
 

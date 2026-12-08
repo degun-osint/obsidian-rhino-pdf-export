@@ -7,7 +7,7 @@
 // reproduces a bug fixed in 1.3.4 (see CHANGELOG.md); the letter names are
 // those of the original audit.
 import "../dom-setup.mjs";
-import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS } from "../../src/render";
+import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, type MergedSection } from "../../src/render";
 import PAGED_JS from "../../src/vendor/paged.polyfill.txt";
 import { createBlankTheme } from "../../src/themes";
 import type { PdfTheme } from "../../src/types";
@@ -352,4 +352,30 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   tries.push({ title: "Haute", bodyHtml: `<p>HAUTE</p>${table(13, [20, 236, 20])}` });
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("rh", buildMergedHtml(tries, "En-têtes", base, A, makeDocVars("En-têtes", "En-têtes", {})));
+}
+
+// hy: language and hyphenation (1.5). French running text, hyphenated by the
+// French rules; one merged note in English, one with hyphenation off. Built
+// like cap, a spacer growing by 1 mm per note, so that some page ends in the
+// middle of a hyphenated word, some of them after an accented letter. Headings,
+// code, links, table headers and the header zones stay whole (probes).
+{
+  const sentence = "Le développement extraordinairement déséquilibré des établissements préférés réévalue indépendamment la responsabilité caractéristique.".split(" ");
+  // Turned by one word per try, so that other words end a page.
+  const turned = (n: number) => "<p>" + Array.from({ length: 8 * sentence.length }, (_, i) => sentence[(i + n) % sentence.length]).join(" ") + "</p>";
+  const fr = turned(0);
+  const en = "<p>" + "The internationalization of extraordinarily unbalanced establishments independently reevaluates characteristic responsibilities. ".repeat(8) + "</p>";
+  const probes = `<h2 data-probe="hy-h2">Caractéristiquement</h2><p data-probe="hy-p">x</p><pre data-probe="hy-pre"><code>x</code></pre><p><a data-probe="hy-a" href="https://example.org">lien</a></p>`;
+  const tries: MergedSection[] = Array.from({ length: 14 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<p>HY-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((170 + i) * 3.7795)}"></svg></div>${turned(i)}` }));
+  tries.unshift({ title: "Sondes", bodyHtml: probes });
+  // A page cut between two accented letters of a hyphenated paragraph: paged.js
+  // only adds its hyphen after an ASCII letter. No dictionary word does it
+  // reliably here, so a run of letters wrapped anywhere.
+  tries.push({ title: "Accents", bodyHtml: `<p data-probe="hy-run" style="overflow-wrap: anywhere">${"é".repeat(9000)}</p>` });
+  tries.push({ title: "English", bodyHtml: en.replace("<p>", '<p data-probe="hy-en">'), language: "en" });
+  tries.push({ title: "Sans césure", bodyHtml: fr.replace("<p>", '<p data-probe="hy-off">'), hyphenation: "off" });
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  write("hy", buildMergedHtml(tries, "Césure", { ...base, language: "fr", hyphenation: "auto", headerLeft: "Caractéristiquement extraordinaire {section}" }, A,
+    makeDocVars("Césure", "Césure", {})));
 }

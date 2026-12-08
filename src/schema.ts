@@ -148,13 +148,15 @@ interface Common {
 
 /**
  * - text: any string. color, length, font: a string that is written into the
- *   stylesheet, hence whitelisted (frontmatter.ts).
+ *   stylesheet, hence whitelisted (frontmatter.ts). lang: a language tag,
+ *   written into lang attributes, whitelisted too.
  * - margins: four lengths. keyList: frontmatter keys. fonts: CustomFont[].
  */
 export type FieldDef = Common &
   (
     | { kind: "text"; default: string }
     | ({ kind: "color" | "length" | "font"; default: string } & CssVar)
+    | { kind: "lang"; default: string }
     | { kind: "boolean"; default: boolean }
     | ({ kind: "number"; default: number; min: number; max: number } & CssVar)
     | ({ kind: "enum"; default: string; values: readonly string[] } & EnumCss)
@@ -350,6 +352,18 @@ export const FIELDS = {
   },
   codeFont: { kind: "font", effect: "layout", css: { var: "--rh-font-code" }, default: "'JetBrains Mono', monospace", doc: true, ui: { label: "Code font" } },
   bodyFontSize: { kind: "length", effect: "layout", css: { var: "--rh-font-size" }, default: "10pt", doc: true, ui: { label: "Font size" } },
+  language: {
+    kind: "lang", effect: "layout", default: "en", doc: true,
+    ui: { label: "Language", desc: "Language of the text, as a tag such as en, fr or de-CH. Hyphenation follows its rules.", placeholder: "en" },
+  },
+  hyphenation: {
+    kind: "enum", effect: "layout", variant: "hyphens", default: "off", values: ["off", "auto"], doc: true,
+    ui: {
+      label: "Hyphenation",
+      desc: "Break long words at line ends, in the running text. Needs the system's dictionary for the language: without one, nothing is hyphenated.",
+      options: [["off", "Off"], ["auto", "Automatic"]],
+    },
+  },
   // Not overridable: a note could point it at any file of the vault.
   customFonts: { kind: "fonts", effect: "layout", default: [], ui: { label: "Embedded fonts" } },
 
@@ -527,7 +541,7 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
     desc: "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected.",
     fields: ["pageBreakBeforeH1", "pageBreakBeforeH2", "pageBreakBeforeH3"],
   },
-  { heading: "Typography", fields: ["bodyFont", "headingFont", "codeFont", "bodyFontSize", "customFonts"] },
+  { heading: "Typography", fields: ["bodyFont", "headingFont", "codeFont", "bodyFontSize", "language", "hyphenation", "customFonts"] },
   { heading: "Heading 1", fields: ["h1Size", "h1Weight", "h1Color", "h1Case", "h1LetterSpacing", "h1Decoration"] },
   { heading: "Heading 2", fields: ["h2Size", "h2Weight", "h2Color", "h2Case", "h2LetterSpacing", "h2Decoration"] },
   { heading: "Heading 3", fields: ["h3Size", "h3Weight", "h3Color", "h3Case", "h3LetterSpacing", "h3Decoration"] },

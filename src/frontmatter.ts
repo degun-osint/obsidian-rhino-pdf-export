@@ -57,6 +57,16 @@ export function isFontFamily(value: string): boolean {
 }
 
 /**
+ * A BCP 47 language tag, as far as its shape goes: a 2 or 3 letter language,
+ * then subtags of letters and digits (fr, en-GB, de-CH-1996, zh-Hant-TW).
+ * Written into lang attributes.
+ */
+const LANG_RE = /^[a-z]{2,3}(-[a-z0-9]{1,8}){0,4}$/i;
+export function isLangTag(value: string): boolean {
+  return LANG_RE.test(value.trim());
+}
+
+/**
  * A single weight ("400") or a variable-font range ("100 900").
  * CSS allows any value from 1 to 1000, not just multiples of 100 — Inter's
  * wght axis really is 100–900, and some fonts go to 1000.
@@ -137,6 +147,10 @@ function coerceField(spec: FieldDef, v: unknown): unknown {
     case "font": {
       const s = coerceText(v)?.trim();
       return s && isFontStack(s) ? s : null;
+    }
+    case "lang": {
+      const s = coerceText(v)?.trim();
+      return s && isLangTag(s) ? s : null;
     }
     case "keyList":
     case "fonts":

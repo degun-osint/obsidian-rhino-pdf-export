@@ -560,6 +560,53 @@
    "setting": [
     [
      "name",
+     "Language"
+    ],
+    [
+     "desc",
+     "Language of the text, as a tag such as en, fr or de-CH. Hyphenation follows its rules."
+    ],
+    {
+     "kind": "text",
+     "placeholder": "en",
+     "value": "en",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Hyphenation"
+    ],
+    [
+     "desc",
+     "Break long words at line ends, in the running text. Needs the system's dictionary for the language: without one, nothing is hyphenated."
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "auto",
+       "Automatic"
+      ]
+     ],
+     "value": "off",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Embedded fonts"
     ],
     "heading"
@@ -3058,6 +3105,42 @@
      "wrote": {},
      "saved": 0,
      "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "text Language",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "red}",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 0,
+     "invalid": true
+    }
+   ]
+  },
+  {
+   "control": "dropdown Hyphenation",
+   "effects": [
+    {
+     "value": "auto",
+     "wrote": {
+      "hyphenation": "auto"
+     },
+     "saved": 1,
+     "invalid": false
     }
    ]
   },
@@ -5753,6 +5836,8 @@
    "headingFont": "inherit",
    "codeFont": "'SF Mono', 'Fira Code', monospace",
    "bodyFontSize": "11pt",
+   "language": "en",
+   "hyphenation": "off",
    "customFonts": [],
    "h1Size": "20pt",
    "h1Weight": 700,
@@ -5862,6 +5947,8 @@
   "headingFont": "inherit",
   "codeFont": "'JetBrains Mono', monospace",
   "bodyFontSize": "10pt",
+  "language": "en",
+  "hyphenation": "off",
   "customFonts": [],
   "h1Size": "20pt",
   "h1Weight": 700,
@@ -5967,6 +6054,8 @@
   "headingFont",
   "codeFont",
   "bodyFontSize",
+  "language",
+  "hyphenation",
   "h1Size",
   "h1Weight",
   "h1Color",

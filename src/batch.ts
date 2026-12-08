@@ -344,8 +344,9 @@ export class BatchExportModal extends Modal {
         const title = extractTitle(this.app, file, mdContent);
         const bodyHtml = await renderNoteHtml(this.app, mdContent, file.path, theme);
 
-        // A merged PDF has one stylesheet, so only the per-note page breaks can
-        // vary; colors, fonts and margins come from the batch theme.
+        // A merged PDF has one stylesheet, so only the per-note page breaks,
+        // language and hyphenation can vary; colors, fonts and margins come
+        // from the batch theme.
         const noteTheme = resolveTheme(theme, readDocConfig(this.app, file));
         sections.push({
           title,
@@ -355,6 +356,8 @@ export class BatchExportModal extends Modal {
             h2: noteTheme.pageBreakBeforeH2,
             h3: noteTheme.pageBreakBeforeH3,
           },
+          language: noteTheme.language,
+          hyphenation: noteTheme.hyphenation,
         });
       } catch (err: unknown) {
         failed.push(file.basename);

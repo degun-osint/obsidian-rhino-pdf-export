@@ -3,7 +3,7 @@ import type RhinoPdfExport from "./main";
 import type { CustomFont, PdfTheme } from "./types";
 import { EDITOR_GROUPS, FIELDS, fieldDef, MARGIN_SIDES, migrateTheme, storedTheme, type ThemeKey } from "./schema";
 import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
-import { isCssLength, isFontFamily, isFontStack, isFontWeight, sanitizeTheme } from "./frontmatter";
+import { isCssLength, isFontFamily, isFontStack, isFontWeight, isLangTag, sanitizeTheme } from "./frontmatter";
 import { readFontMetadata } from "./font-meta";
 import { FontFileSuggest, FontFolderModal, fontFilesIn, readFontFiles } from "./font-picker";
 
@@ -327,6 +327,9 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
         return;
       case "font":
         this.addValidated(c, label, get, set, isFontStack, { desc, placeholder });
+        return;
+      case "lang":
+        this.addValidated(c, label, get, set, isLangTag, { desc, placeholder });
         return;
       case "boolean":
         this.addToggle(c, label, get, set, { desc });

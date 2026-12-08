@@ -57,6 +57,8 @@
     "headingFont": "inherit",
     "codeFont": "Menlo, monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [
      {
       "family": "Marianne",
@@ -184,6 +186,8 @@
     "headingFont": "inherit",
     "codeFont": "'JetBrains Mono', monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [
      {
       "family": "Ok",
@@ -316,6 +320,8 @@
     "headingFont": "inherit",
     "codeFont": "'JetBrains Mono', monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [],
     "h1Size": "20pt",
     "h1Weight": 700,
@@ -427,6 +433,8 @@
     "headingFont": "inherit",
     "codeFont": "'JetBrains Mono', monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [],
     "h1Size": "20pt",
     "h1Weight": 700,
@@ -543,6 +551,8 @@
     "headingFont": "inherit",
     "codeFont": "'JetBrains Mono', monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [],
     "h1Size": "20pt",
     "h1Weight": 700,
@@ -679,6 +689,8 @@
     "headingFont": "inherit",
     "codeFont": "Menlo, monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [
      {
       "family": "Marianne",
@@ -845,6 +857,8 @@
     "headingFont": "inherit",
     "codeFont": "Menlo, monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [
      {
       "family": "Marianne",
@@ -1000,6 +1014,8 @@
     "headingFont": "inherit",
     "codeFont": "Menlo, monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [
      {
       "family": "Marianne",
@@ -1143,6 +1159,8 @@
     "headingFont": "inherit",
     "codeFont": "Menlo, monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [
      {
       "family": "Marianne",
@@ -1279,6 +1297,8 @@
     "headingFont": "inherit",
     "codeFont": "Menlo, monospace",
     "bodyFontSize": "10pt",
+    "language": "en",
+    "hyphenation": "off",
     "customFonts": [
      {
       "family": "Marianne",

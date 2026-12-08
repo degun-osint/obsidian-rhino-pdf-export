@@ -148,6 +148,7 @@ const INSPECT = `(() => {
       spacing: cs.letterSpacing, border: cs.borderBottomWidth, after: after.content, afterWidth: after.width,
       bg: cs.backgroundColor, bgImage: cs.backgroundImage, borderLeft: cs.borderLeftWidth, borderTop: cs.borderTopWidth,
       fontStyle: cs.fontStyle, list: cs.listStyleType, marker: getComputedStyle(e, "::marker").color,
+      hyphens: cs.hyphens, lang: e.closest("[lang]")?.lang ?? null,
       before: before.content, beforeBg: before.backgroundColor, beforeSize: before.fontSize }];
   }));
   // Items of the list marked data-probe="ol", in page order: number, split
@@ -179,7 +180,15 @@ const INSPECT = `(() => {
     }).map((tr) => norm(tr.innerText).slice(0, 60));
   });
   const repeated = all("thead[data-rhino-repeated]").map((h) => norm(h.innerText));
-  return { pages, toc, structure, probes, olItems, stranded, headless, clipped, repeated, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  // Paragraphs cut by a page inside a word: the end of the piece before, the
+  // start of the piece after.
+  const wordCuts = all("p[data-split-from]").flatMap((cont) => {
+    const pieces = all('p[data-ref="' + cont.dataset.splitFrom + '"]');
+    const prev = pieces[pieces.indexOf(cont) - 1];
+    if (!prev || /\\s$/.test(prev.textContent) || /^\\s/.test(cont.textContent)) return [];
+    return [[prev.textContent.slice(-12), cont.textContent.slice(0, 12)]];
+  });
+  return { pages, toc, structure, probes, olItems, stranded, headless, clipped, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -359,6 +368,25 @@ const SPECS = {
     check("th: a table pushed whole to the next page", r.pages.some((p) => p.text.startsWith("HEAD-")), r.pages.map((p) => p.text.slice(0, 14)).join(" | "));
     check("th: a heading pushed to the next page with its table", r.pages.some((p) => p.text.startsWith("TITRE-")), r.pages.map((p) => p.text.slice(0, 14)).join(" | "));
   },
+  hy: (r) => {
+    const p = r.probes;
+    check("hy: running text hyphenated, in the theme's language", p["hy-p"]?.hyphens === "auto" && p["hy-p"]?.lang === "fr", JSON.stringify(p["hy-p"]));
+    check("hy: headings, code and links never hyphenated", ["hy-h2", "hy-pre", "hy-a"].every((k) => p[k]?.hyphens === "manual"),
+      JSON.stringify(["hy-h2", "hy-pre", "hy-a"].map((k) => p[k]?.hyphens)));
+    check("hy: a merged note keeps its own language and hyphenation", p["hy-en"]?.lang === "en" && p["hy-off"]?.hyphens === "manual",
+      JSON.stringify([p["hy-en"]?.lang, p["hy-off"]?.hyphens]));
+    const zones = r.pages.flatMap((pg) => Object.values(pg.margins)).filter((t) => t.startsWith("Caract"));
+    check("hy: header zones never hyphenated", zones.length > 0 && zones.every((t) => t.startsWith("Caractéristiquement extraordinaire")), zones[0]);
+    const cuts = r.wordCuts ?? [];
+    check("hy: a word cut by a page ends with a hyphen", cuts.length > 0 && cuts.every(([a]) => a.endsWith("\u2011")), JSON.stringify(cuts));
+    // Where Chromium hyphenated the line: these French words always leave a
+    // consonant at the start of the next part (res-ponsabilité). paged.js 0.4.3
+    // alone cuts one letter later (resp-onsabilité): it measures the letter
+    // after the hyphen on the line of the hyphen.
+    const words = cuts.filter(([a]) => !a.endsWith("éé\u2011"));
+    check("hy: the page cuts a word where the line did", words.length > 0 && words.every(([, b]) => /^[^aeiouyàâéèêëîïôûù]/i.test(b)), JSON.stringify(words));
+    check("hy: cut between two accented letters too", cuts.some(([a, b]) => a.endsWith("é\u2011") && b.startsWith("é")), JSON.stringify(cuts));
+  },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -528,7 +556,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "hy", "td", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

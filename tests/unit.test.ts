@@ -7,7 +7,7 @@
 // a real browser: see tests/render/.
 import "./dom-setup.mjs";
 import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading, headingPlainText, STYLED_CALLOUTS, isCalloutColor } from "../src/render";
-import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack } from "../src/frontmatter";
+import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack, isLangTag } from "../src/frontmatter";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
 import { fieldDef, THEME_KEYS } from "../src/schema";
@@ -167,7 +167,7 @@ const everyField: PdfTheme = {
   coverInfoFields: ["author"], showHeaderLogo: !blankT.showHeaderLogo, headerLogoHeight: "9mm", headerText: "{title}",
   showPagination: !blankT.showPagination, paginationFormat: "Page {page}", footerText: "pied", urlDisplay: "footnote",
   numberHeadings: !blankT.numberHeadings, showLegal: !blankT.showLegal, legalTitle: "Légal", legalText: "texte",
-  bodyFont: "Georgia, serif", codeFont: "Menlo, monospace", bodyFontSize: "12pt",
+  bodyFont: "Georgia, serif", codeFont: "Menlo, monospace", bodyFontSize: "12pt", language: "fr-CH", hyphenation: "auto",
   customFonts: [{ family: "Marianne", path: "f/M.woff2", weight: "700", style: "italic" }],
   pageSize: "Letter", orientation: "landscape", margins: { top: "1mm", right: "2mm", bottom: "3mm", left: "4mm" },
   pageBreakBeforeH1: !blankT.pageBreakBeforeH1, pageBreakBeforeH2: !blankT.pageBreakBeforeH2,
@@ -193,6 +193,24 @@ check("every-field theme covers PdfTheme", missing.length === 0, missing.join(",
 const ef = sanitizeTheme(everyField, createBlankTheme());
 check("idempotent: every field non-default", stable(ef.theme) === stable(everyField) && ef.reset.length === 0,
   Object.keys(everyField).filter((k) => stable((ef.theme as any)[k]) !== stable((everyField as any)[k])).join(","));
+
+// 3c. Language (1.5): a tag written into lang attributes, on <html> and on a
+// merged note's section. The section's comes from the note, not the theme.
+for (const ok of ["en", "fr", "de-CH", "zh-Hant-TW", "de-CH-1996", "FR", " fr "]) check(`language accepted: ${ok}`, isLangTag(ok));
+for (const bad of ["", "f", "french", "fr_FR", "fr-", 'fr" onload="x', "fr ch", "-fr"]) check(`language rejected: ${JSON.stringify(bad)}`, !isLangTag(bad));
+{
+  const lang = (html: string) => /<html lang="([^"]*)"/.exec(html)?.[1];
+  check("language: written on <html>", lang(buildHtml(body, "T", { ...base, language: "fr" }, NO_ASSETS, vars)) === "fr");
+  check("language: an invalid one falls back to en", lang(buildHtml(body, "T", { ...base, language: "fr_FR" }, NO_ASSETS, vars)) === "en");
+  check("language: from the frontmatter", resolveTheme(base, validateDocConfig({ language: "de", hyphenation: "auto" })).language === "de");
+  const merged = buildMergedHtml([{ title: "A", bodyHtml: body, language: "de", hyphenation: "off" }, { title: "B", bodyHtml: body, language: PAYLOAD, hyphenation: PAYLOAD }],
+    "M", { ...base, language: "fr", hyphenation: "auto" }, NO_ASSETS, vars);
+  const secs = [...new DOMParser().parseFromString(merged, "text/html").querySelectorAll(".merged-section")];
+  check("language: a merged note's own, on its section", secs[0]?.getAttribute("lang") === "de" && secs[0]?.getAttribute("data-rh-hyphens") === "off",
+    secs[0]?.outerHTML.slice(0, 80));
+  check("language: a merged note's invalid one is dropped", safe(merged) && !secs[1]?.hasAttribute("lang") && !secs[1]?.hasAttribute("data-rh-hyphens"),
+    secs[1]?.outerHTML.slice(0, 80));
+}
 
 // 4. The guard alone: font-face CSS is not part of the theme, so validation
 // never sees it. Only assembleDocument() stands between it and the document.
