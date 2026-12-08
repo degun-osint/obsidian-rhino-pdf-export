@@ -569,6 +569,13 @@ function buildLegal(theme: PdfTheme): string {
  * without the header. A page opening inside a row (a cell's text split by
  * paged.js) is not measured: that row is being split anyway.
  *
+ * Removing the overflow can make the rows left on the page taller: an auto
+ * table shares its width by the length of the content it holds, and the rows
+ * that left took theirs with them. paged.js never checks again, and a row that
+ * grew past the bottom is clipped from the PDF (seen on a real report's
+ * timeline, not reproduced by a synthetic fixture). Such rows go to the next
+ * page as well: the break token moves back to the first of them.
+ *
  * A word hyphenated at the last line of a page: Chromium hangs the hyphen on
  * the letter after the break, whose box then spans the hyphen at the line end
  * and the letter itself on the next page. paged.js measures that union, keeps
@@ -608,6 +615,47 @@ function buildHandlersScript(): string {
               copy.remove();
               table.setAttribute("data-rhino-headless", "");
             }
+          }
+          onBreakToken(token, overflow) {
+            this.token = overflow ? token : null;
+          }
+          // Rows that grew off the page once the overflow was removed: they go
+          // to the next page too, from the first one. Never the page's first
+          // row: it would come back to the same place every page.
+          afterOverflowRemoved(removed, rendered) {
+            var token = this.token, box = rendered.closest(".pagedjs_page_content");
+            this.token = null;
+            if (!token || !box) return;
+            var bounds = box.getBoundingClientRect(), moved = null;
+            var outside = function(tr) {
+              var r = tr.getBoundingClientRect();
+              return r.left >= bounds.right - 1 || r.bottom > bounds.bottom + 1;
+            };
+            for (;;) {
+              var rows = Array.prototype.filter.call(rendered.querySelectorAll("tbody > tr"), outside);
+              var first = rows[0];
+              if (!first || !first.previousElementSibling) break;
+              var src = this.chunker.source.querySelector('[data-ref="' + first.getAttribute("data-ref") + '"]');
+              if (!src) break;
+              // The row and all that follows it on the page; the table and its
+              // ancestors keep what comes before.
+              var rest = document.createRange();
+              rest.setStartBefore(first);
+              rest.setEndAfter(rendered.lastChild);
+              var gone = rest.extractContents();
+              // As paged.js does with the overflow: a footnote whose call
+              // left the page leaves it too (it comes back with its call).
+              var area = rendered.closest(".pagedjs_area");
+              Array.prototype.forEach.call(area.querySelectorAll(".pagedjs_footnote_area [data-note='footnote']"), function(note) {
+                if (gone.querySelector('[data-footnote-call="' + note.dataset.ref + '"]')) note.remove();
+              });
+              var notes = area.querySelector(".pagedjs_footnote_inner_content");
+              if (notes && notes.childNodes.length === 0) notes.parentElement.classList.add("pagedjs_footnote_empty");
+              moved = src;
+            }
+            if (!moved) return;
+            token.node = moved;
+            token.offset = 0;
           }
         }
         class RhinoWordBreak extends Paged.Handler {
