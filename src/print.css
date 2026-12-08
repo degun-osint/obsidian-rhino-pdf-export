@@ -528,6 +528,11 @@ code {
 .copy-code-button, .code-block-flair {
   display: none !important;
 }
+/* Obsidian 1.15 draws diagrams itself (svg.pele) and puts zoom buttons next
+   to them (.pele-zoom, inline display: flex): only the drawing is printed. */
+.mermaid > :not(svg), .pele-zoom {
+  display: none !important;
+}
 pre {
   background: var(--rh-code-block-background);
   color: var(--rh-code-block-text);

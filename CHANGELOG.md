@@ -94,6 +94,7 @@ defaults to the 1.4 look, but existing exports still change in places: see
   indented line (one code line lost per cut).
 - **Page sizes.** Letter landscape, Legal and Tabloid came out as Letter
   portrait.
+- With Obsidian 1.15, diagrams were printed with their zoom buttons.
 - A heading followed by a diagram or a colored callout could be left alone
   at the bottom of a page, and a page break set on such an element (by the
   theme's custom CSS) was ignored.
