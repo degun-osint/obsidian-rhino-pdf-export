@@ -363,8 +363,11 @@ function footerTotals(name, r, from = 2) {
  */
 const STALLS = { x3: 8000 };
 
-/** Fixtures expected to fail fast, with this error. Not compared with --against. */
-const FAILS = { nopaged: "paged.js failed to load" };
+/** Fixtures expected to fail fast, with this status and first error. Not compared with --against. */
+const FAILS = {
+  nopaged: ["error", "paged.js failed to load"],
+  tr: ["truncated", "the layout stopped before the end of the document"],
+};
 
 /** Pages 2+ of a cover + TOC document: "[]" until the page holding `heading`, "[heading]" from there. */
 function sectionTops(name, r, heading) {
@@ -375,7 +378,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -393,8 +396,9 @@ await withChrome(async (browser) => {
     const pages = r.data?.pages ?? [];
     const res = { ...r.data, pages };
     if (name in FAILS) {
+      const [status, msg] = FAILS[name];
       const first = String(r.errors[0]?.msg ?? "");
-      check(`${name}: reports "${FAILS[name]}" (${r.ms} ms)`, r.state?.status === "error" && first.startsWith(FAILS[name]) && r.ms < 5000,
+      check(`${name}: reports ${status}, "${msg}" (${r.ms} ms)`, r.state?.status === status && first.startsWith(msg) && r.ms < 5000,
         `${JSON.stringify(r.state)} ${first}`);
       continue;
     }

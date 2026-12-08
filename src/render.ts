@@ -409,12 +409,39 @@ function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): s
       var t = e.target;
       if (t && t.tagName === "SCRIPT" && t.nonce === "${nonce}") fail("paged.js failed to load: " + t.src);
     }, true);
+    // Truncation guard. paged.js gives up on an element it can never place (an
+    // SVG taller than the text box) and still reports the end of the layout,
+    // with everything after it missing (in the DOM, clipped off the page).
+    // Mark the deepest last shown element before paged.js reads the body (it
+    // starts on this same event, its listener comes later), and check it made
+    // it onto a page.
+    function lastShown(el) {
+      for (var c = el.lastElementChild; c; c = c.previousElementSibling) {
+        if (c.tagName !== "SCRIPT" && c.tagName !== "STYLE" && getComputedStyle(c).display !== "none") return c;
+      }
+      return null;
+    }
+    document.addEventListener("readystatechange", function() {
+      if (document.readyState !== "interactive") return;
+      var el = document.body, next;
+      while (el && el.tagName.toLowerCase() !== "svg" && (next = lastShown(el))) el = next;
+      if (el && el !== document.body) el.setAttribute("data-rhino-last", "");
+    });
     window.PagedConfig = {
       auto: true,
       after: function(flow) {${buildOutlineScript()}${buildWatermarkScript(theme)}
         var pageCount = (flow && flow.total) || document.querySelectorAll(".pagedjs_page").length;
+        // Present is not enough: what a page cannot hold flows into a CSS
+        // column to its right, off the sheet, and is clipped from the PDF.
+        var truncated = !Array.prototype.some.call(document.querySelectorAll(".pagedjs_pages [data-rhino-last]"), function(e) {
+          var area = e.closest(".pagedjs_page_content");
+          if (!area) return true;
+          var r = e.getBoundingClientRect(), a = area.getBoundingClientRect();
+          return r.left < a.right && r.right >= a.left;
+        });
+        if (truncated) window.__rhinoErrors.push({msg: "the layout stopped before the end of the document, an element taller than a page could not be placed"});
         var signalReady = function() {
-          window.__rhinoState = { status: "done", pages: pageCount };
+          window.__rhinoState = { status: truncated ? "truncated" : "done", pages: pageCount };
           document.title = "PAGED_READY";
         };
         var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();

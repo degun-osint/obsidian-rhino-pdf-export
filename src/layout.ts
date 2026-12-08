@@ -5,7 +5,8 @@
  */
 
 export interface PagedState {
-  status: "done" | "timeout" | "error" | "timeout-node";
+  /** truncated: paged.js finished but the end of the document is missing from the pages. */
+  status: "done" | "timeout" | "error" | "timeout-node" | "truncated";
   pages: number;
 }
 

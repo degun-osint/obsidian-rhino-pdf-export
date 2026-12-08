@@ -13,7 +13,8 @@ import {
   resolveImagePaths,
   type RenderAssets,
 } from "./render";
-import { isFontFamily, isFontWeight } from "./frontmatter";
+import { isFontFamily, isFontWeight, sanitizeTheme } from "./frontmatter";
+import { createBlankTheme } from "./themes";
 import { generatePdf } from "./pdf";
 import { throwIfCancelled, type ExportProgress } from "./layout";
 import { pagedJsUrl } from "./session";
@@ -95,9 +96,15 @@ export async function renderNoteHtml(
   sourcePath: string,
   theme?: PdfTheme
 ): Promise<string> {
+  // The page the diagrams are fitted to must be the one buildHtml() lays out,
+  // which revalidates the theme: an invalid or missing margin falls back to its
+  // default there, so it does here. Fitted against the bare page instead, a
+  // diagram ends up taller than the text box and paged.js drops the rest of
+  // the document.
+  const page = theme ? sanitizeTheme(theme, createBlankTheme()).theme : undefined;
   const host = createRenderHost(
-    theme ? printableWidthCss(theme) : "170mm",
-    theme ? printableHeightCss(theme) : "247mm"
+    page ? printableWidthCss(page) : "170mm",
+    page ? printableHeightCss(page) : "247mm"
   );
   const component = new Component();
   component.load();
