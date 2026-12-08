@@ -148,7 +148,7 @@ const INSPECT = `(() => {
       spacing: cs.letterSpacing, border: cs.borderBottomWidth, after: after.content, afterWidth: after.width,
       bg: cs.backgroundColor, bgImage: cs.backgroundImage, borderLeft: cs.borderLeftWidth, borderTop: cs.borderTopWidth,
       fontStyle: cs.fontStyle, list: cs.listStyleType, marker: getComputedStyle(e, "::marker").color,
-      hyphens: cs.hyphens, lang: e.closest("[lang]")?.lang ?? null,
+      hyphens: cs.hyphens, lang: e.closest("[lang]")?.lang ?? null, width: Math.round(e.getBoundingClientRect().width),
       before: before.content, beforeBg: before.backgroundColor, beforeSize: before.fontSize }];
   }));
   // Items of the list marked data-probe="ol", in page order: number, split
@@ -421,7 +421,11 @@ const SPECS = {
     check("hy: the page cuts a word where the line did", words.length > 0 && words.every(([, b]) => /^[^aeiouyàâéèêëîïôûù]/i.test(b)), JSON.stringify(words));
     check("hy: cut between two accented letters too", cuts.some(([a, b]) => a.endsWith("é\u2011") && b.startsWith("é")), JSON.stringify(cuts));
   },
-  tf: () => {
+  tf: (r) => {
+    // 240 px wide, it shrinks with its column (max-width: 100 %): 121 px, as
+    // in an auto table. Measured before it loaded, its column would collapse
+    // to the cell padding.
+    check("tf: an image in a table keeps its column", r.probes["tf-img"]?.width >= 100, JSON.stringify(r.probes["tf-img"]?.width));
     // Read from the PDF: text clipped off a page is still in the DOM.
     if (!hasPdftotext) return skip("tf: every word of the tables in the PDF", "pdftotext not found, install poppler");
     const t = spawnSync("pdftotext", ["-raw", `${dir}/tf.pdf`, "-"], { encoding: "utf8" }).stdout;
@@ -430,7 +434,7 @@ const SPECS = {
       .filter((w) => count(new RegExp(`\\b${w}\\b`, "g")) !== 1);
     check("tf: every word of a row taller than a page, once", missing.length === 0, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
     check("tf: the last column of a table wider than the page", distinct(t, /WIDE-(\d)/g) === 6, t.match(/WIDE-\d/g)?.join(" "));
-    check("tf: all rows of a long table, and what follows the tables", distinct(t, /COL-(\d+)/g) === 60 && ["DFIN", "APRES-HAUTE", "END-MARKER"].every((w) => t.includes(w)));
+    check("tf: all rows of a long table, and what follows the tables", distinct(t, /COL-(\d+)/g) === 60 && ["DFIN", "APRES-HAUTE", "APRES-PLIE", "END-MARKER"].every((w) => t.includes(w)));
   },
   tc: () => {
     if (!hasPdftotext) return skip("tc: every word of the cut cells in the PDF", "pdftotext not found, install poppler");
@@ -440,6 +444,11 @@ const SPECS = {
     const missing = Array.from({ length: 16 }, (_, i) => Array.from({ length: 600 }, (_, w) => `t${i + 1}x${String(w + 1).padStart(3, "0")}`)).flat()
       .filter((w) => seen.get(w) !== 1);
     check("tc: every word of the cut cells, once", missing.length === 0, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
+    const lines = new Map();
+    for (const m of t.matchAll(/\bq(\d+)l(\d{3})\b/g)) lines.set(m[0], (lines.get(m[0]) ?? 0) + 1);
+    const lost = Array.from({ length: 16 }, (_, i) => Array.from({ length: 90 }, (_, l) => `q${i + 1}l${String(l + 1).padStart(3, "0")}`)).flat()
+      .filter((w) => lines.get(w) !== 1);
+    check("tc: every line of the cut code blocks, once", lost.length === 0, `${lost.length} missing or repeated: ${lost.slice(0, 12).join(" ")}`);
     check("tc: END-MARKER", t.includes("END-MARKER"));
   },
   s1: (r) => specimenComplete("s1", r),

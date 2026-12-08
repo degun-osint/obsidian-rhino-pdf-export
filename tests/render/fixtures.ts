@@ -371,7 +371,14 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   const colonnes = `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody>${
     Array.from({ length: 60 }, (_, i) => i < 30 ? `<tr><td>COL-${i + 1} ${phrase}</td><td>court</td></tr>` : `<tr><td>COL-${i + 1}</td><td>${phrase} ${phrase}</td></tr>`).join("")}</tbody></table>`;
   const haute = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>H</td><td>${nums("B", 700)}</td><td>${nums("C", 700)}</td><td>DFIN</td></tr><tr><td>2</td><td>APRES-HAUTE</td><td>x</td><td>x</td></tr></tbody></table>`;
+  // An image in a cell, without a width attribute: the copy is measured
+  // before paged.js waits for images, its size must still count. A table in a
+  // closed <details> has no box to measure.
+  const pic = "data:image/svg+xml;base64," + Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60"><rect width="240" height="60" fill="#9ab"/></svg>`).toString("base64");
+  const image = `<table><thead><tr><th>Image</th><th>Texte</th></tr></thead><tbody><tr><td><img data-probe="tf-img" alt="IMG-TF" src="${pic}"></td><td>${phrase} ${phrase} ${phrase}</td></tr></tbody></table>`
+    + `<details><summary>Plié</summary><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>PLIE</td></tr></tbody></table></details><p>APRES-PLIE</p>`;
   write("tf", buildMergedHtml([
+    { title: "Image", bodyHtml: image },
     { title: "Large", bodyHtml: large },
     { title: "Colonnes", bodyHtml: colonnes },
     { title: "Haute", bodyHtml: haute },
@@ -389,6 +396,11 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
     Array.from({ length: 30 }, (_, w) => `t${t}x${String(p * 30 + w + 1).padStart(3, "0")}`).join(" ")).join("<br><br>");
   const tries = Array.from({ length: 16 }, (_, i) => ({ title: `Essai ${i + 1}`,
     bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((40 + i) * 3.7795)}"></svg></div><table><thead><tr><th>N</th><th>Texte</th><th>Fin</th></tr></thead><tbody><tr><td>${i + 1}</td><td>${cell(i + 1)}</td><td>fin</td></tr></tbody></table>` }));
+  // The same in a code block: cut after the indentation of a line, its copy
+  // on the page ends on a line of blanks. Indented lines, numbered.
+  const code = (t: number) => `<pre><code>{\n${Array.from({ length: 90 }, (_, l) => `    "k": "q${t}l${String(l + 1).padStart(3, "0")}",`).join("\n")}\n}</code></pre>`;
+  for (let i = 0; i < 16; i++) tries.push({ title: `Code ${i + 1}`,
+    bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((140 + i) * 3.7795)}"></svg></div>${code(i + 1)}` });
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("tc", buildMergedHtml(tries, "Cellules", base, A, makeDocVars("Cellules", "Cellules", {})));
 }

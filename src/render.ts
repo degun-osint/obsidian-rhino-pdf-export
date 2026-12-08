@@ -624,6 +624,34 @@ function buildHandlersScript(): string {
           fixed.setStart(text, cut);
           return fixed;
         }
+        // A cut in a code block after the indentation of a line: back to the
+        // start of that line. The page's copy would end on a line of blanks,
+        // which takes the last line of code off the page with it; the next
+        // page keeps the indentation.
+        function preCut(overflow) {
+          var at = overflow && overflow.startContainer;
+          var pre = at && (at.nodeType === 1 ? at : at.parentElement).closest("pre");
+          if (!pre) return null;
+          var before = document.createRange();
+          before.setStart(pre, 0);
+          before.setEnd(at, overflow.startOffset);
+          var texts = [], walk = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+          for (var n = walk.nextNode(); n; n = walk.nextNode()) if (before.intersectsNode(n)) texts.push(n);
+          for (var k = texts.length - 1; k >= 0; k--) {
+            var t = texts[k];
+            for (var i = (t === at ? overflow.startOffset : t.data.length) - 1; i >= 0; i--) {
+              var c = t.data.charAt(i);
+              if (c === "\\n") {
+                if (t === at && i + 1 === overflow.startOffset) return null;
+                var fixed = overflow.cloneRange();
+                fixed.setStart(t, i + 1);
+                return fixed;
+              }
+              if (c !== " " && c !== "\\t") return null;
+            }
+          }
+          return null;
+        }
         // The hyphen paged.js adds only after an ASCII letter. Only where the
         // text is hyphenated: a word wrapped anywhere (code) shows no hyphen at
         // its line ends either.
@@ -684,9 +712,11 @@ function buildHandlersScript(): string {
             clone.parentNode.insertBefore(m, clone.nextSibling);
             // The first box of each: a long table runs on into the CSS columns
             // of the page box, and its bounding box spans them all.
-            var first = function(e) { return e.getClientRects()[0].width; };
+            var first = function(e) { var r = e.getClientRects()[0]; return r ? r.width : 0; };
             var room = first(clone);
             var width = function() { return first(m); };
+            // Not laid out (a closed <details>, display: none): nothing to measure.
+            if (!room || !width()) { m.remove(); return; }
             if (width() > room + 0.5) {
               m.setAttribute("data-rhino-wrap", "links");
               for (var i = 0, scale = 1; i < 8 && scale > 0.7 && width() > room + 0.5; i++) {
@@ -789,17 +819,18 @@ function buildHandlersScript(): string {
           onOverflow(overflow, rendered, bounds) {
             this.bounds = bounds;
             var fixed = backOff(overflow, bounds) || overflow;
+            fixed = preCut(fixed) || fixed;
             var at = fixed && fixed.startContainer;
             this.cut = at && at.nodeType === 3 ? at : null;
-            this.cell = at ? (at.nodeType === 1 ? at : at.parentElement).closest("td, th") : null;
+            this.at = at ? (at.nodeType === 1 ? at : at.parentElement) : null;
             return fixed === overflow ? undefined : fixed;
           }
           onBreakToken(token, overflow) {
             this.token = overflow ? token : null;
           }
-          afterOverflowRemoved(removed) {
-            var text = this.cut, cell = this.cell, token = this.token, bounds = this.bounds;
-            this.cut = this.cell = this.token = null;
+          afterOverflowRemoved(removed, rendered) {
+            var text = this.cut, at = this.at, token = this.token, bounds = this.bounds;
+            this.cut = this.at = this.token = null;
             hyphenAtCut(text, removed);
             // A word broken anywhere, with no hyphen of Chromium's at the line
             // end, may have no room for the one added at the cut (by paged.js
@@ -820,17 +851,20 @@ function buildHandlersScript(): string {
                 token.offset--;
               }
             }
-            // A cell cut right after a line break (the paragraphs of a table
-            // cell are lines ended by <br>) ends on an empty line once the rest
+            // Cut right after line breaks (the paragraphs of a table cell are
+            // lines ended by <br>), a block ends on an empty line once the rest
             // is taken away. That line, past the page, takes the last line of
             // text with it into the next CSS column, off the sheet. Only the
-            // page's copy loses the breaks; the next page starts after them.
-            while (cell && cell.lastChild && (cell.lastChild.nodeName === "BR" || (cell.lastChild.nodeType === 3 && !cell.lastChild.data.trim()))) {
-              cell.removeChild(cell.lastChild);
+            // page's copy loses the breaks and blanks; the next page starts
+            // after them.
+            for (var e = at; e && e !== rendered && rendered.contains(e); e = e.parentElement) {
+              while (e.lastChild && (e.lastChild.nodeName === "BR" || (e.lastChild.nodeType === 3 && !e.lastChild.data.trim()))) {
+                e.removeChild(e.lastChild);
+              }
             }
           }
         }
-        Paged.registerHandlers(RhinoTableFit, RhinoTableHeader, RhinoCut);`;
+        Paged.registerHandlers(RhinoTableFit, RhinoCut, RhinoTableHeader);`;
 }
 
 /**
