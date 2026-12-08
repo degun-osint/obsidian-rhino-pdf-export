@@ -339,6 +339,10 @@ const SPECS = {
       check(`f: page ${i + 1} starts with ${n}`, (r.pages[i]?.text ?? "").startsWith(n), r.pages[i]?.text.slice(0, 40)));
   },
   csp: (r) => check("csp: END-MARKER", all(r.pages).includes("END-MARKER")),
+  pb: (r) => sheetColors("pb", r, () => [244, 234, 221]),
+  // The band cover's head and foot bands reach the edges: on it, only the
+  // left edge at mid-height, which is the cover's own background.
+  pb2: (r) => sheetColors("pb2", r, (i) => (i === 0 ? { rgb: [221, 232, 244], edges: false } : [244, 234, 221])),
   cc: (r) => {
     check("cc: custom CSS last, its break rule wins: 1 page", r.pages.length === 1, `${r.pages.length}`);
     check("cc: every note there", ["Note A", "Note B", "END-MARKER"].every((t) => all(r.pages).includes(t)), all(r.pages).slice(0, 80));
@@ -475,6 +479,33 @@ function band(name, page, where) {
   const y = where === "top" ? 0 : 842 - 71;
   const out = spawnSync("pdftotext", ["-f", `${page}`, "-l", `${page}`, "-x", "0", "-y", `${y}`, "-W", "595", "-H", "71", "-layout", `${dir}/${name}.pdf`, "-"], { encoding: "utf8" });
   return out.stdout.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Every pixel along the edges of each page, and one in the left margin at
+ * mid-height, has the color `want(pageIndex)` gives: a page background must
+ * reach the edges of the sheet. `{ rgb, edges: false }`: that pixel alone.
+ */
+function sheetColors(name, r, want) {
+  if (!hasPdftoppm()) return skip(`${name}: page color up to the edges`, "pdftoppm not found, install poppler");
+  const imgs = rasterize(`${dir}/${name}.pdf`);
+  check(`${name}: ${r.pages.length} pages rasterized`, imgs.length === r.pages.length, `${imgs.length}`);
+  const wrong = imgs.flatMap(({ w, h, rgb }, i) => {
+    const spec = want(i);
+    const [R, G, B] = Array.isArray(spec) ? spec : spec.rgb;
+    const edges = Array.isArray(spec) || spec.edges !== false;
+    const px = (x, y) => rgb.subarray((y * w + x) * 3, (y * w + x) * 3 + 3);
+    const off = (x, y) => { const p = px(x, y); return Math.abs(p[0] - R) > 2 || Math.abs(p[1] - G) > 2 || Math.abs(p[2] - B) > 2; };
+    const edge = [];
+    if (edges) {
+      for (let x = 0; x < w; x++) edge.push([x, 0], [x, h - 1]);
+      for (let y = 0; y < h; y++) edge.push([0, y], [w - 1, y]);
+    }
+    edge.push([4, h >> 1]);
+    const bad = edge.filter(([x, y]) => off(x, y));
+    return bad.length ? [`p${i + 1}: ${bad.length} px, e.g. ${bad[0]} = ${[...px(...bad[0])]}`] : [];
+  });
+  check(`${name}: page color up to the edges of every page`, wrong.length === 0, wrong.join("; "));
 }
 
 /** Page 1 is the cover alone, then each page starts with the given text. */
@@ -629,7 +660,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

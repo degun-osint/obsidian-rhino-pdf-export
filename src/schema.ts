@@ -183,6 +183,10 @@ export const FIELDS = {
     kind: "color", effect: "paint", css: { var: "--rh-rule" }, default: "#e0e0e0", doc: true,
     ui: { label: "Rule color", desc: "Lines between table rows and in the cover info block" },
   },
+  pageBackground: {
+    kind: "color", effect: "paint", css: { var: "--rh-background" }, default: "#ffffff", doc: true,
+    ui: { label: "Page background", desc: "Color of the whole sheet, margins included. Band and minimal covers keep their own (Cover background)" },
+  },
   logoPath: {
     kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Logo", desc: "Relative path in vault (e.g. assets/logo.png)", placeholder: "assets/logo.png", trim: true },
@@ -547,7 +551,7 @@ export function themeDefaults(): ThemeFields {
 /** The theme editor, top to bottom. `null` heading: no heading. */
 export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fields: readonly ThemeKey[] }[] = [
   { heading: null, fields: ["primaryColor", "accentColor", "logoPath"] },
-  { heading: "Colors", fields: ["textColor", "mutedColor", "surfaceColor", "ruleColor"] },
+  { heading: "Colors", fields: ["textColor", "mutedColor", "surfaceColor", "ruleColor", "pageBackground"] },
   { heading: "Page layout", fields: ["pageSize", "orientation", "margins"] },
   {
     heading: "Page breaks",

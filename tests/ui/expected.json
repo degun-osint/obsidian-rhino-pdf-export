@@ -313,6 +313,24 @@
    "setting": [
     [
      "name",
+     "Page background"
+    ],
+    [
+     "desc",
+     "Color of the whole sheet, margins included. Band and minimal covers keep their own (Cover background)"
+    ],
+    {
+     "kind": "text",
+     "value": "#ffffff",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Page layout"
     ],
     "heading"
@@ -2845,6 +2863,35 @@
      "value": "",
      "wrote": {
       "ruleColor": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Page background",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "pageBackground": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "pageBackground": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "pageBackground": ""
      },
      "saved": 1,
      "invalid": false
@@ -5849,6 +5896,7 @@
    "mutedColor": "#666",
    "surfaceColor": "#f0f4fa",
    "ruleColor": "#e0e0e0",
+   "pageBackground": "#ffffff",
    "logoPath": "",
    "showCover": false,
    "titleHeadingInBody": false,
@@ -5961,6 +6009,7 @@
   "mutedColor": "#666",
   "surfaceColor": "#f0f4fa",
   "ruleColor": "#e0e0e0",
+  "pageBackground": "#ffffff",
   "logoPath": "",
   "showCover": true,
   "titleHeadingInBody": false,
@@ -6070,6 +6119,7 @@
   "mutedColor",
   "surfaceColor",
   "ruleColor",
+  "pageBackground",
   "logoPath",
   "showCover",
   "titleHeadingInBody",

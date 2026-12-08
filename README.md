@@ -6,7 +6,7 @@ Export Markdown notes to beautifully styled PDFs with configurable themes: color
 
 Theme customization. Every new setting defaults to the 1.4 look.
 
-- **Palette and headings**: text, muted, surface and rule colors; a heading font; size, weight, color, case, letter spacing and decoration for headings 1 to 4
+- **Palette and headings**: text, muted, surface and rule colors, page background up to the edges of the sheet; a heading font; size, weight, color, case, letter spacing and decoration for headings 1 to 4
 - **Header and footer zones**: six zones with their own text, `{page}`, `{section}`, `{logo}`, `{classification}`, and optional rules
 - **Cover templates**: "Band" and "Minimal", full-page covers with an eyebrow, a header, a classification stamp, an info grid, a background color or image
 - **Component styles**: numbered lists, bullets, tables, table header, quotes, callouts, code blocks, horizontal rules
@@ -357,6 +357,13 @@ The template is not offered in the export dialog: set it in the theme, or per no
 ### Headings and colors
 
 The **Colors** group sets the **Text color** (running text), **Muted text color** (lower table-of-contents entries, legal notice title), **Surface color** (inline code, callouts without a color of their own) and **Rule color** (lines between table rows, the cover info block, header and footer rules).
+
+**Page background** (`pageBackground`, white by default) colors the whole sheet, margins, header and footer included, with no white border. The classic cover takes it too; the band and minimal covers keep their own **Cover background**. Striped table rows and callout backgrounds are tinted from it; code blocks and quotes keep their own fill. It can be set per note:
+
+```yaml
+rhino-pdf:
+  pageBackground: "#f4eadd"
+```
 
 **Heading font** takes a CSS font stack like the body font; `inherit` (the default) uses the body font. Headings 1 to 4 each have their group:
 

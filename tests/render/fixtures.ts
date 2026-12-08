@@ -97,6 +97,18 @@ write("cc", buildMergedHtml(
     PAYLOAD,
   ].join("\n") }, A, vars));
 
+// pb, pb2: page background (1.5). The color covers the whole sheet, margins
+// and header and footer included, on every page: body's background is the
+// canvas's. pb: classic cover (it takes the page color too), table of
+// contents, a table, a callout and text over several pages. pb2: a band cover
+// keeps its own background, the pages after it take the page color.
+{
+  const bodyPb = `<h1>Doc</h1><h2>Alpha</h2>${filler}<table><thead><tr><th>Date</th><th>Evénement</th><th>Source</th></tr></thead><tbody>${rows.split("</tr>").slice(0, 12).join("</tr>")}</tr></tbody></table>${callout(4, "Note")}<h2>Beta</h2>${filler}`;
+  const bg = { pageBackground: "#f4eadd", headerText: "{title}", headerRule: true, footerRule: true };
+  write("pb", buildHtml(bodyPb, "Doc", { ...base, ...bg, showCover: true, showToc: true }, A, vars));
+  write("pb2", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${filler}`, "Doc", { ...base, ...bg, showCover: true, coverTemplate: "band", coverBackground: "#dde8f4" }, A, vars));
+}
+
 // Specimens for the phase 1 refactor ("same render"): every component the
 // stylesheet styles, in markup shaped like Obsidian's, under themes that turn
 // on everything and move every value off its default. Text baselines miss

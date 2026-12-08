@@ -42,13 +42,13 @@
   --rh-on-primary: #fff;
   --rh-text-soft: #333;
   --rh-strong: #1a1a1a;
-  --rh-background: #ffffff;
   --rh-url: #666;
   --rh-footnote: #555;
   --rh-quote-background: linear-gradient(135deg, #f0f4fa 0%, #e8f4f0 100%);
   --rh-code-block-background: #1e2433;
   --rh-code-block-text: #e0e6f0;
-  --rh-zebra: #f7f9fc;
+  /* A tint of the page background: #f7f9fc on white, as in 1.4. */
+  --rh-zebra: color-mix(in srgb, #3769b4 4%, var(--rh-background));
   --rh-th-size: 9pt;
   --rh-table-scale: 1;
   --rh-th-case: none;

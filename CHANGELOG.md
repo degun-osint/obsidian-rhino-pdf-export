@@ -13,7 +13,8 @@ defaults to the 1.4 look, but existing exports still change in places: see
 
 ### Added
 - **Palette**: text, muted text, surface and rule colors, in a new "Colors"
-  group of the theme editor.
+  group of the theme editor. A page background that covers the whole sheet,
+  margins included; striped table rows are tinted from it.
 - **Headings**: a heading font, and for headings 1 to 4 their size, weight,
   color (primary, accent, text or muted), case, letter spacing and decoration
   (none, a full-width rule, a short bar).
