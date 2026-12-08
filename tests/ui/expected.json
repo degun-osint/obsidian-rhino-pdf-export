@@ -1290,6 +1290,271 @@
    "setting": [
     [
      "name",
+     "Components"
+    ],
+    "heading"
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Numbered lists"
+    ],
+    [
+     "desc",
+     "Big and circled numbers, in the accent color, apply to top-level lists"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "default",
+       "Plain numbers"
+      ],
+      [
+       "big",
+       "Big numbers"
+      ],
+      [
+       "circled",
+       "Circled numbers"
+      ]
+     ],
+     "value": "default",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Bullet lists"
+    ],
+    [
+     "desc",
+     "Dashes and squares are drawn in the accent color"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "default",
+       "Discs"
+      ],
+      [
+       "dash",
+       "Dashes"
+      ],
+      [
+       "square",
+       "Squares"
+      ]
+     ],
+     "value": "default",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Tables"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "zebra",
+       "Striped rows"
+      ],
+      [
+       "lined",
+       "Lines between rows"
+      ],
+      [
+       "boxed",
+       "Boxed cells"
+      ]
+     ],
+     "value": "zebra",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Table header"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "filled",
+       "Filled with the primary color"
+      ],
+      [
+       "rule",
+       "Primary text over a rule"
+      ]
+     ],
+     "value": "filled",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Table header case"
+    ],
+    [
+     "desc",
+     "Uppercase is also set smaller and letter-spaced"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "none",
+       "As written"
+      ],
+      [
+       "uppercase",
+       "Uppercase"
+      ]
+     ],
+     "value": "none",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Quotes"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "tinted",
+       "Tinted, with a bar"
+      ],
+      [
+       "bar",
+       "Bar only"
+      ],
+      [
+       "plain",
+       "Italic, indented"
+      ]
+     ],
+     "value": "tinted",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Callouts"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "obsidian",
+       "Tinted, with a bar"
+      ],
+      [
+       "flat",
+       "Tinted only"
+      ],
+      [
+       "bordered",
+       "Outlined"
+      ]
+     ],
+     "value": "obsidian",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Code blocks"
+    ],
+    [
+     "desc",
+     "Light takes the surface and text colors"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "dark",
+       "Dark"
+      ],
+      [
+       "light",
+       "Light"
+      ]
+     ],
+     "value": "dark",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Horizontal rules"
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "gradient",
+       "Gradient"
+      ],
+      [
+       "line",
+       "Line in the rule color"
+      ],
+      [
+       "dots",
+       "Three dots"
+      ]
+     ],
+     "value": "gradient",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Cover and contents"
     ],
     "heading"
@@ -3598,6 +3863,123 @@
    ]
   },
   {
+   "control": "dropdown Numbered lists",
+   "effects": [
+    {
+     "value": "circled",
+     "wrote": {
+      "listNumberStyle": "circled"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Bullet lists",
+   "effects": [
+    {
+     "value": "square",
+     "wrote": {
+      "bulletStyle": "square"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Tables",
+   "effects": [
+    {
+     "value": "boxed",
+     "wrote": {
+      "tableStyle": "boxed"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Table header",
+   "effects": [
+    {
+     "value": "rule",
+     "wrote": {
+      "tableHeader": "rule"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Table header case",
+   "effects": [
+    {
+     "value": "uppercase",
+     "wrote": {
+      "tableHeaderCase": "uppercase"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Quotes",
+   "effects": [
+    {
+     "value": "plain",
+     "wrote": {
+      "quoteStyle": "plain"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Callouts",
+   "effects": [
+    {
+     "value": "bordered",
+     "wrote": {
+      "calloutStyle": "bordered"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Code blocks",
+   "effects": [
+    {
+     "value": "light",
+     "wrote": {
+      "codeStyle": "light"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "dropdown Horizontal rules",
+   "effects": [
+    {
+     "value": "dots",
+     "wrote": {
+      "ruleStyle": "dots"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "toggle Cover page",
    "effects": [
     {
@@ -5273,6 +5655,15 @@
    "h4Case": "none",
    "h4LetterSpacing": "0",
    "h4Decoration": "none",
+   "listNumberStyle": "default",
+   "bulletStyle": "default",
+   "tableStyle": "zebra",
+   "tableHeader": "filled",
+   "tableHeaderCase": "none",
+   "quoteStyle": "tinted",
+   "calloutStyle": "obsidian",
+   "codeStyle": "dark",
+   "ruleStyle": "gradient",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -5370,6 +5761,15 @@
   "h4Case": "none",
   "h4LetterSpacing": "0",
   "h4Decoration": "none",
+  "listNumberStyle": "default",
+  "bulletStyle": "default",
+  "tableStyle": "zebra",
+  "tableHeader": "filled",
+  "tableHeaderCase": "none",
+  "quoteStyle": "tinted",
+  "calloutStyle": "obsidian",
+  "codeStyle": "dark",
+  "ruleStyle": "gradient",
   "pageSize": "A4",
   "orientation": "portrait",
   "margins": {
@@ -5462,6 +5862,15 @@
   "h4Case",
   "h4LetterSpacing",
   "h4Decoration",
+  "listNumberStyle",
+  "bulletStyle",
+  "tableStyle",
+  "tableHeader",
+  "tableHeaderCase",
+  "quoteStyle",
+  "calloutStyle",
+  "codeStyle",
+  "ruleStyle",
   "pageSize",
   "orientation",
   "margins",

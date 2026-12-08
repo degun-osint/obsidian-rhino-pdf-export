@@ -25,7 +25,10 @@
  * Enum fields with a `variant` arrive as attributes on <html>,
  * data-rh-<variant>="<value>" (h2-deco="rule"…). Their rules are wrapped in
  * :where() so that they weigh no more than the element they style: .toc h2
- * and .cover h1 still override them.
+ * and .cover h1 still override them. Where a rule of more weight already
+ * sets the property (tr:nth-child, pre code), the base rule reads a palette
+ * variable instead, and the variant sets the variable on <html>, which
+ * outweighs :root.
  *
  * Generated next to this file, because paged.js reads them itself or because
  * they add or remove rules: @page (size, margins, margin boxes) and the
@@ -46,6 +49,9 @@
   --rh-code-block-background: #1e2433;
   --rh-code-block-text: #e0e6f0;
   --rh-zebra: #f7f9fc;
+  --rh-th-size: 9pt;
+  --rh-th-case: none;
+  --rh-th-tracking: normal;
   --rh-callout-title-background: rgba(0,0,0,0.03);
   --rh-toc-leader: #ddd;
   --rh-legal-rule: #ccc;
@@ -521,7 +527,14 @@ table {
    next page and leaves its heading alone on a near-empty one. Rows stay whole. */
 tr { page-break-inside: avoid; break-inside: avoid; }
 thead { background: var(--rh-primary); color: var(--rh-on-primary); }
-th { padding: 2.5mm 3mm; text-align: left; font-weight: 600; font-size: 9pt; }
+th {
+  padding: 2.5mm 3mm;
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--rh-th-size);
+  text-transform: var(--rh-th-case);
+  letter-spacing: var(--rh-th-tracking);
+}
 td { padding: 2mm 3mm; border-bottom: 1px solid var(--rh-rule); }
 tr:nth-child(even) { background: var(--rh-zebra); }
 
@@ -673,6 +686,120 @@ strong { font-weight: 700; color: var(--rh-strong); }
 /* Nested callouts */
 .callout .callout {
   margin: 2mm 0;
+}
+
+/* --- Component variants (listNumberStyle, bulletStyle, tableStyle,
+   tableHeader, tableHeaderCase, quoteStyle, calloutStyle, codeStyle,
+   ruleStyle). The defaults are the rules above, untouched. --- */
+
+/* Numbered lists. The number is drawn by ::before in the item's padding,
+   from data-item-num, which paged.js writes on every item of an ol and keeps
+   right across pages: a list continued on the next page goes on from its
+   number, and the continuation of an item split across pages loses its
+   ::before. No CSS counter: paged.js splits the body into one box per page
+   and a counter restarts in each. Top-level lists only, not the footnotes. */
+:where(html[data-rh-ol="big"], html[data-rh-ol="circled"]) :where(ol:not(li ol, .footnotes ol)) {
+  margin-left: 0;
+  padding-left: 10mm;
+}
+:where(html[data-rh-ol="big"], html[data-rh-ol="circled"]) :where(ol:not(li ol, .footnotes ol)) > li {
+  position: relative;
+  list-style: none;
+}
+:where(html[data-rh-ol="big"], html[data-rh-ol="circled"]) :where(ol:not(li ol, .footnotes ol)) > li::before {
+  content: attr(data-item-num);
+  position: absolute;
+  color: var(--rh-accent);
+  font-weight: 700;
+}
+:where(html[data-rh-ol="big"]) :where(ol:not(li ol, .footnotes ol)) > li { margin-bottom: 3mm; }
+:where(html[data-rh-ol="big"]) :where(ol:not(li ol, .footnotes ol)) > li::before {
+  left: -10mm;
+  top: 0;
+  font-family: var(--rh-font-heading);
+  font-size: 18pt;
+  line-height: 1;
+}
+:where(html[data-rh-ol="circled"]) :where(ol:not(li ol, .footnotes ol)) > li::before {
+  left: -8.5mm;
+  top: 0.2em;
+  width: 5.5mm;
+  height: 5.5mm;
+  border-radius: 50%;
+  background: var(--rh-accent);
+  color: var(--rh-on-primary);
+  font-family: var(--rh-font-body);
+  font-size: 7.5pt;
+  line-height: 5.5mm;
+  text-align: center;
+}
+
+/* Bullet lists, not task lists nor the table of contents. */
+:where(html[data-rh-ul="dash"]) :where(ul:not(.contains-task-list, .toc ul)) > li { list-style-type: "\2013\00a0\00a0"; }
+:where(html[data-rh-ul="square"]) :where(ul:not(.contains-task-list, .toc ul)) > li { list-style-type: square; }
+:where(html[data-rh-ul="dash"], html[data-rh-ul="square"]) :where(ul:not(.contains-task-list, .toc ul)) > li::marker {
+  color: var(--rh-accent);
+}
+
+/* Tables. */
+html[data-rh-table="lined"],
+html[data-rh-table="boxed"] { --rh-zebra: transparent; }
+:where(html[data-rh-table="boxed"]) th,
+:where(html[data-rh-table="boxed"]) td { border: 1px solid var(--rh-rule); }
+:where(html[data-rh-th="rule"]) thead { background: none; color: var(--rh-primary); }
+:where(html[data-rh-th="rule"]) th { border-bottom: 2px solid var(--rh-primary); }
+html[data-rh-th-case="uppercase"] {
+  --rh-th-size: 7.5pt;
+  --rh-th-case: uppercase;
+  --rh-th-tracking: 0.08em;
+}
+
+/* Quotes. */
+:where(html[data-rh-quote="bar"]) blockquote {
+  background: none;
+  border-radius: 0;
+  padding: 1mm 0 1mm 5mm;
+}
+:where(html[data-rh-quote="plain"]) blockquote {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0 8mm;
+  font-style: italic;
+}
+
+/* Callouts. A callout's own color still draws them (--callout-color). */
+:where(html[data-rh-callout="flat"]) .callout { border-left: none; }
+:where(html[data-rh-callout="flat"]) .callout-title { background: none; }
+:where(html[data-rh-callout="bordered"]) .callout {
+  border: 1px solid var(--callout-color, var(--rh-accent));
+  background: none;
+}
+:where(html[data-rh-callout="bordered"]) .callout-title {
+  background: none;
+  border-bottom: 1px solid var(--rh-rule);
+}
+
+/* Code blocks. */
+html[data-rh-code="light"] {
+  --rh-code-block-background: var(--rh-surface);
+  --rh-code-block-text: var(--rh-text);
+}
+
+/* Horizontal rules. The rule above the footnotes stays a line. */
+:where(html[data-rh-hr="line"], html[data-rh-hr="dots"]) hr { background: var(--rh-rule); opacity: 1; }
+:where(html[data-rh-hr="dots"]) hr:not(.footnotes hr) {
+  height: auto;
+  background: none;
+  opacity: 1;
+  text-align: center;
+  line-height: 1;
+}
+:where(html[data-rh-hr="dots"]) hr:not(.footnotes hr)::after {
+  content: "\00b7\2003\00b7\2003\00b7";
+  color: var(--rh-accent);
+  font-size: 14pt;
+  font-weight: 700;
 }
 
 /* --- Table of contents --- */

@@ -55,7 +55,9 @@ type Added15 =
   | `${"header" | "footer"}${"Left" | "Center" | "Right"}` | "sectionLevel" | "headerRule" | "footerRule"
   | `running${"FontSize" | "Color" | "Case" | "LetterSpacing"}`
   | `h${1 | 2 | 3 | 4}${"Size" | "Weight" | "Color" | "Case" | "LetterSpacing" | "Decoration"}`
-  | `cover${"Template" | "Eyebrow" | "Header" | "Footer" | "Background" | "ImagePath"}`;
+  | `cover${"Template" | "Eyebrow" | "Header" | "Footer" | "Background" | "ImagePath"}`
+  | "listNumberStyle" | "bulletStyle" | "tableStyle" | "tableHeader" | "tableHeaderCase" | "quoteStyle" | "calloutStyle"
+  | "codeStyle" | "ruleStyle";
 
 export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15>>, Expand<PdfTheme13>> = true;
 // Not `any`: a collapsed type would satisfy the line above.

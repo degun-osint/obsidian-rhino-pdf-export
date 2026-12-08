@@ -364,6 +364,44 @@ export const FIELDS = {
   h4LetterSpacing: { kind: "length", effect: "layout", css: { var: "--rh-h4-tracking" }, default: "0", doc: true, ui: { label: "Letter spacing", desc: "e.g. 0.05em" } },
   h4Decoration: { kind: "enum", effect: "layout", variant: "h4-deco", default: "none", values: DECORATIONS, doc: true, ui: { label: "Decoration", options: DECORATION_OPTIONS } },
 
+  // Components (1.5). Each default is the 1.4 look.
+  listNumberStyle: {
+    kind: "enum", effect: "layout", variant: "ol", default: "default", values: ["default", "big", "circled"], doc: true,
+    ui: { label: "Numbered lists", desc: "Big and circled numbers, in the accent color, apply to top-level lists", options: [["default", "Plain numbers"], ["big", "Big numbers"], ["circled", "Circled numbers"]] },
+  },
+  bulletStyle: {
+    kind: "enum", effect: "layout", variant: "ul", default: "default", values: ["default", "dash", "square"], doc: true,
+    ui: { label: "Bullet lists", desc: "Dashes and squares are drawn in the accent color", options: [["default", "Discs"], ["dash", "Dashes"], ["square", "Squares"]] },
+  },
+  tableStyle: {
+    kind: "enum", effect: "layout", variant: "table", default: "zebra", values: ["zebra", "lined", "boxed"], doc: true,
+    ui: { label: "Tables", options: [["zebra", "Striped rows"], ["lined", "Lines between rows"], ["boxed", "Boxed cells"]] },
+  },
+  tableHeader: {
+    kind: "enum", effect: "paint", variant: "th", default: "filled", values: ["filled", "rule"], doc: true,
+    ui: { label: "Table header", options: [["filled", "Filled with the primary color"], ["rule", "Primary text over a rule"]] },
+  },
+  tableHeaderCase: {
+    kind: "enum", effect: "layout", variant: "th-case", default: "none", values: CASES, doc: true,
+    ui: { label: "Table header case", desc: "Uppercase is also set smaller and letter-spaced", options: CASE_OPTIONS },
+  },
+  quoteStyle: {
+    kind: "enum", effect: "layout", variant: "quote", default: "tinted", values: ["tinted", "bar", "plain"], doc: true,
+    ui: { label: "Quotes", options: [["tinted", "Tinted, with a bar"], ["bar", "Bar only"], ["plain", "Italic, indented"]] },
+  },
+  calloutStyle: {
+    kind: "enum", effect: "layout", variant: "callout", default: "obsidian", values: ["obsidian", "flat", "bordered"], doc: true,
+    ui: { label: "Callouts", options: [["obsidian", "Tinted, with a bar"], ["flat", "Tinted only"], ["bordered", "Outlined"]] },
+  },
+  codeStyle: {
+    kind: "enum", effect: "paint", variant: "code", default: "dark", values: ["dark", "light"], doc: true,
+    ui: { label: "Code blocks", desc: "Light takes the surface and text colors", options: [["dark", "Dark"], ["light", "Light"]] },
+  },
+  ruleStyle: {
+    kind: "enum", effect: "layout", variant: "hr", default: "gradient", values: ["gradient", "line", "dots"], doc: true,
+    ui: { label: "Horizontal rules", options: [["gradient", "Gradient"], ["line", "Line in the rule color"], ["dots", "Three dots"]] },
+  },
+
   pageSize: {
     kind: "enum", effect: "layout", default: "A4", values: PAGE_SIZES, doc: true,
     ui: { label: "Page size" },
@@ -470,6 +508,10 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   { heading: "Heading 2", fields: ["h2Size", "h2Weight", "h2Color", "h2Case", "h2LetterSpacing", "h2Decoration"] },
   { heading: "Heading 3", fields: ["h3Size", "h3Weight", "h3Color", "h3Case", "h3LetterSpacing", "h3Decoration"] },
   { heading: "Heading 4", fields: ["h4Size", "h4Weight", "h4Color", "h4Case", "h4LetterSpacing", "h4Decoration"] },
+  {
+    heading: "Components",
+    fields: ["listNumberStyle", "bulletStyle", "tableStyle", "tableHeader", "tableHeaderCase", "quoteStyle", "calloutStyle", "codeStyle", "ruleStyle"],
+  },
   {
     heading: "Cover and contents",
     fields: ["showCover", "coverTemplate", "titleHeadingInBody", "subtitle", "coverEyebrow", "coverHeader", "coverFooter", "coverInfoFields",

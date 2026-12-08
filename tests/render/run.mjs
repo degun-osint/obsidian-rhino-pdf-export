@@ -142,9 +142,16 @@ const INSPECT = `(() => {
   // Computed styles of the elements a fixture marks with data-probe.
   const probes = Object.fromEntries(all("[data-probe]").map((e) => {
     const cs = getComputedStyle(e), after = getComputedStyle(e, "::after");
+    const before = getComputedStyle(e, "::before");
     return [e.dataset.probe, { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, color: cs.color, transform: cs.textTransform,
-      spacing: cs.letterSpacing, border: cs.borderBottomWidth, after: after.content, afterWidth: after.width }];
+      spacing: cs.letterSpacing, border: cs.borderBottomWidth, after: after.content, afterWidth: after.width,
+      bg: cs.backgroundColor, bgImage: cs.backgroundImage, borderLeft: cs.borderLeftWidth, borderTop: cs.borderTopWidth,
+      fontStyle: cs.fontStyle, list: cs.listStyleType, marker: getComputedStyle(e, "::marker").color,
+      before: before.content, beforeBg: before.backgroundColor, beforeSize: before.fontSize }];
   }));
+  // Items of the list marked data-probe="ol", in page order: number, split
+  // continuation or not, ::before content.
+  const olItems = all('[data-probe="ol"] > li').map((li) => [li.dataset.itemNum, !!li.dataset.splitFrom, getComputedStyle(li, "::before").content]);
   for (const e of document.querySelectorAll(".toc h2")) {
     const after = getComputedStyle(e, "::after");
     probes.tocTitle = { border: getComputedStyle(e).borderBottomWidth, after: after.content };
@@ -155,7 +162,7 @@ const INSPECT = `(() => {
     for (let e = h; e && !e.classList.contains("pagedjs_page_content"); e = e.parentElement) if (e.nextElementSibling) return false;
     return true;
   }).map((h) => norm(h.innerText));
-  return { pages, toc, structure, probes, stranded, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  return { pages, toc, structure, probes, olItems, stranded, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -283,6 +290,27 @@ const SPECS = {
     check("h: h4 short bar", p.h4?.after === '""', JSON.stringify(p.h4));
     check("h: table of contents title undecorated", p.tocTitle?.border === "0px" && p.tocTitle?.after === "none", JSON.stringify(p.tocTitle));
   },
+  v1: (r) => variants("v1", r, {
+    th: (p) => p.transform === "uppercase" && p.bg === TRANSPARENT && p.border === "2px",
+    "td-even": (p) => p.bg === TRANSPARENT && p.borderLeft === "0px",
+    quote: (p) => p.bgImage === "none" && p.borderLeft === "4px" && p.fontStyle === "normal",
+    callout: (p) => p.borderLeft === "0px",
+    "callout-title": (p) => p.bg === TRANSPARENT,
+    pre: (p) => p.bg === "rgb(238, 238, 238)" && p.color === "rgb(44, 44, 44)",
+    hr: (p) => p.after.includes("·"),
+    "ol-li": (p) => p.list === "none" && p.before !== "none" && p.beforeSize === "24px",
+    "ul-li": (p) => p.list.startsWith('"–') && p.marker === ACCENT,
+  }),
+  v2: (r) => variants("v2", r, {
+    th: (p) => p.transform === "none" && p.color === "rgb(255, 255, 255)",
+    "td-even": (p) => p.bg === TRANSPARENT && p.borderLeft === "1px" && p.borderTop === "1px",
+    quote: (p) => p.bgImage === "none" && p.borderLeft === "0px" && p.fontStyle === "italic",
+    callout: (p) => p.borderTop === "1px" && p.borderLeft === "1px",
+    pre: (p) => p.bg === "rgb(30, 36, 51)",
+    hr: (p) => p.bg === "rgb(187, 187, 187)" && !p.after.includes("·"),
+    "ol-li": (p) => p.list === "none" && p.beforeBg === ACCENT,
+    "ul-li": (p) => p.list === "square" && p.marker === ACCENT,
+  }),
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -321,6 +349,35 @@ function coverPage(name, r, title, starts, has) {
   const o = r.structure?.outline?.[0];
   check(`${name}: the cover title is the first bookmark`, o?.level === 1 && o?.page === 1 && o?.title.startsWith(title), JSON.stringify(o));
   if (hasPdftotext) check(`${name}: header from page 2`, band(name, 2, "top").includes("RUN-HEAD"), band(name, 2, "top"));
+}
+
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
+const ACCENT = "rgb(196, 92, 38)";
+
+/**
+ * v1, v2: component variants. Each probed element matches its variant; the
+ * markers the variants leave alone are left alone; the long numbered list is
+ * split across pages, numbered right (read from the PDF: ::before content is
+ * not in innerText) and never numbered twice.
+ */
+function variants(name, r, expect) {
+  const p = r.probes;
+  const t = all(r.pages);
+  check(`${name}: END-MARKER and all 30 items`, t.includes("END-MARKER") && distinct(t, /ITEM-(\d+)/g) === 30);
+  for (const [probe, ok] of Object.entries(expect)) check(`${name}: ${probe} variant`, !!p[probe] && ok(p[probe]), JSON.stringify(p[probe]));
+  check(`${name}: nested list, footnotes and task list keep their markers`,
+    p["nested-li"]?.list === "decimal" && p["nested-li"]?.before === "none" && p["fn-li"]?.list === "decimal" && p["fn-li"]?.before === "none"
+    && p["task-li"]?.list === "disc", JSON.stringify([p["nested-li"], p["fn-li"], p["task-li"]].map((x) => x && [x.list, x.before])));
+  const items = r.olItems ?? [];
+  const cont = items.filter(([, split]) => split);
+  check(`${name}: the list is split inside an item`, cont.length > 0, JSON.stringify(items.map(([n, s]) => `${n}${s ? "+" : ""}`)));
+  check(`${name}: a split item's continuation has no number`, cont.every(([, , before]) => before === "none" || before === "normal"), JSON.stringify(cont));
+  check(`${name}: every other item has one`, items.filter(([, split]) => !split).every(([, , before]) => before !== "none" && before !== "normal"));
+  if (!hasPdftotext) return skip(`${name}: list numbers`, "no pdftotext");
+  const lines = spawnSync("pdftotext", ["-layout", `${dir}/${name}.pdf`, "-"], { encoding: "utf8" }).stdout.split("\n");
+  const numbered = (label, n) => lines.some((l) => new RegExp(`^\\s*${n}\\s+${label}-${n}\\b`).test(l));
+  const wrong = [...Array.from({ length: 30 }, (_, i) => ["ITEM", i + 1]), ["START", 5], ["START", 6]].filter(([l, n]) => !numbered(l, n));
+  check(`${name}: list numbers continue across pages, start="5" kept`, wrong.length === 0, JSON.stringify(wrong));
 }
 
 /** Every component of the specimen reached the PDF. */
@@ -404,7 +461,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "td", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

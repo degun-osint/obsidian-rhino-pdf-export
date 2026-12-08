@@ -257,3 +257,40 @@ write("td", buildHtml(`<p>AVANT</p><details><summary>Plus</summary><p>CACHE</p><
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.
 write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFileURL(`${dir}/missing/paged.polyfill.js`).href }, vars));
+
+// v1, v2: component variants (1.5), every one away from its default, each
+// component long enough to be cut by a page. The numbered list is long, so
+// that items are split across pages and a list continues on the next page;
+// a list starting at 5, one nested inside an item, footnotes and the table of
+// contents must keep their own markers. data-probe: computed styles.
+{
+  const words = (n: number) => "mot ".repeat(n).trim();
+  const items = Array.from({ length: 30 }, (_, i) => `<li${i === 0 ? ' data-probe="ol-li"' : ""}>ITEM-${i + 1} ${words(20 + (i % 4) * 45)}${i === 2 ? `<ol><li data-probe="nested-li">Imbriqué</li></ol>` : ""}</li>`).join("");
+  const rows = Array.from({ length: 40 }, (_, i) => `<tr><td${i === 1 ? ' data-probe="td-even"' : ""}>Ligne ${i + 1}</td><td>${words(8)}</td></tr>`).join("");
+  const body = `
+<h2>Listes</h2>${para}
+<ol data-probe="ol">${items}</ol>
+<ol start="5"><li>START-5 ${words(5)}</li><li>START-6 ${words(5)}</li></ol>
+<ul><li data-probe="ul-li">Puce<ul><li>Sous-puce</li></ul></li><li>Puce deux</li></ul>
+<ul class="contains-task-list"><li data-task="" class="task-list-item" data-probe="task-li"><input type="checkbox" class="task-list-item-checkbox">Tâche</li></ul>
+<h2>Tableau</h2>
+<table><thead><tr><th data-probe="th">Colonne</th><th>Texte</th></tr></thead><tbody>${rows}</tbody></table>
+<h2>Citation et callouts</h2>
+<blockquote data-probe="quote"><p>${words(60)}</p></blockquote>
+<div data-callout="note" class="callout" data-probe="callout"><div class="callout-title" data-probe="callout-title"><div class="callout-icon"></div><div class="callout-title-inner">Note</div></div><div class="callout-content"><p>${words(40)}</p></div></div>
+<div data-callout="osint" class="callout" style="--callout-color: 120, 40, 200;" data-probe="callout-custom"><div class="callout-title"><div class="callout-icon"></div><div class="callout-title-inner">Perso</div></div><div class="callout-content"><p>${words(10)}</p></div></div>
+<pre data-probe="pre"><code>${Array.from({ length: 50 }, (_, i) => `ligne ${i + 1}`).join("\n")}</code></pre>
+<hr data-probe="hr">
+<p>Note<sup class="footnote-ref"><a href="#fn-1">[1]</a></sup>.</p>
+<section class="footnotes"><hr><ol><li id="fn-1" data-probe="fn-li"><p>Pied.</p></li></ol></section>
+<p>END-MARKER</p>`;
+  write("v1", buildHtml(body, "Variantes", {
+    ...base, showToc: true, listNumberStyle: "big", bulletStyle: "dash", tableStyle: "lined", tableHeader: "rule",
+    tableHeaderCase: "uppercase", quoteStyle: "bar", calloutStyle: "flat", codeStyle: "light", ruleStyle: "dots",
+    primaryColor: "#0c3b5c", accentColor: "#c45c26", surfaceColor: "#eeeeee",
+  }, A, vars));
+  write("v2", buildHtml(body, "Variantes", {
+    ...base, showToc: true, listNumberStyle: "circled", bulletStyle: "square", tableStyle: "boxed", quoteStyle: "plain",
+    calloutStyle: "bordered", ruleStyle: "line", primaryColor: "#0c3b5c", accentColor: "#c45c26", ruleColor: "#bbbbbb",
+  }, A, vars));
+}
