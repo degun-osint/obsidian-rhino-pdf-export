@@ -356,6 +356,50 @@ function applyUrlDisplay(html: string, mode: PdfTheme["urlDisplay"]): string {
   return root.innerHTML;
 }
 
+/**
+ * Callout types print.css colors itself (`.callout[data-callout="…"]`). Any
+ * other type takes the color Obsidian gives it, when it has one of its own
+ * (renderNoteHtml pins it), or the theme's accent. A unit test keeps this
+ * list and the stylesheet in step.
+ */
+export const STYLED_CALLOUTS: readonly string[] = [
+  "note", "abstract", "summary", "tldr", "info", "tip", "hint", "important", "success", "check", "done",
+  "question", "help", "faq", "warning", "caution", "attention", "failure", "fail", "missing",
+  "danger", "error", "bug", "example", "quote", "cite",
+];
+
+/** `r, g, b`: the format Obsidian themes and Callout Manager give --callout-color. */
+const RGB_TRIPLET = /^\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*$/;
+
+/**
+ * A callout color worth carrying into the PDF: a triplet, a hex color, or
+ * rgb()/rgba() with plain numbers. Anything else (a var(), a keyword of the
+ * reader's theme) would mean nothing in the exported document.
+ */
+export function isCalloutColor(value: string): boolean {
+  return RGB_TRIPLET.test(value) || /^#[0-9a-f]{3,8}$/i.test(value) || /^rgba?\(\s*[\d.,%\s/]+\)$/i.test(value);
+}
+
+/**
+ * Write a callout's inline `--callout-color: r, g, b` as `rgb(r, g, b)`.
+ * Obsidian's stylesheet reads the triplet with rgb(var(--callout-color)),
+ * print.css uses the variable as a color: a bare triplet is invalid there and
+ * the callout came out grey.
+ */
+function normalizeCalloutColors(html: string): string {
+  if (!html.includes("--callout-color")) return html;
+  const root = parseBody(html);
+  for (const el of Array.from(root.querySelectorAll(".callout[style]"))) {
+    const style = el.getAttribute("style") ?? "";
+    const next = style.replace(/(--callout-color\s*:)([^;]*)/, (whole, prop: string, value: string) => {
+      const rgb = RGB_TRIPLET.exec(value);
+      return rgb ? `${prop} rgb(${rgb[1]}, ${rgb[2]}, ${rgb[3]})` : whole;
+    });
+    if (next !== style) el.setAttribute("style", next);
+  }
+  return root.innerHTML;
+}
+
 
 /**
  * Build the cover page markup (logo + title + subtitle + optional info block).
@@ -647,7 +691,7 @@ export function buildHtml(
     processedBody = extracted.html;
     if (theme.showToc) toc = buildTocHtml(extracted.headings, theme.tocTitle || "Table of Contents");
   }
-  processedBody = applyUrlDisplay(processedBody, theme.urlDisplay);
+  processedBody = normalizeCalloutColors(applyUrlDisplay(processedBody, theme.urlDisplay));
 
   const body = [
     ...coverAndRunning(theme, title, assets, vars, coverInfo, coverBreak),
@@ -794,7 +838,7 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
-  const sectionsHtml = applyUrlDisplay(processedSections, theme.urlDisplay);
+  const sectionsHtml = normalizeCalloutColors(applyUrlDisplay(processedSections, theme.urlDisplay));
 
   // Table of contents for merged document
   let toc = "";

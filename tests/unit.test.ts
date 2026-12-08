@@ -6,7 +6,7 @@
 // The rendering bugs (long callouts, pagination, page totals) need paged.js in
 // a real browser: see tests/render/.
 import "./dom-setup.mjs";
-import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading, headingPlainText } from "../src/render";
+import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading, headingPlainText, STYLED_CALLOUTS, isCalloutColor } from "../src/render";
 import { validateDocConfig, resolveTheme, sanitizeTheme, isFontStack } from "../src/frontmatter";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
@@ -337,6 +337,27 @@ check("print.css: no theme property also declared in the sheet", overlap.length 
 check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
 const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
 check("theme variables on :root", rootBlock.includes("--rh-primary: #123456;") && rootBlock.includes("--rh-watermark-rotation: -30deg;"), rootBlock);
+
+// 9a. 1.5 callout colors: an inline r, g, b triplet becomes rgb(), the list of
+// types print.css colors is the stylesheet's own, pinned colors whitelisted.
+{
+  const inSheet = new Set([...PRINT_CSS.matchAll(/\.callout\[data-callout="([a-z-]+)"\]\s*[,{]/g)].map((m) => m[1]));
+  const listed = new Set(STYLED_CALLOUTS);
+  check("callouts: STYLED_CALLOUTS is the list print.css colors",
+    [...inSheet].every((t) => listed.has(t)) && [...listed].every((t) => inSheet.has(t)),
+    `sheet only: ${[...inSheet].filter((t) => !listed.has(t))} list only: ${[...listed].filter((t) => !inSheet.has(t))}`);
+  const co = (style: string) => `<div class="callout" data-callout="x" style="${style}"><div class="callout-title">T</div></div>`;
+  const out = buildHtml(co("--callout-color: 120, 40, 200;"), "T", base, NO_ASSETS, vars);
+  check("callouts: inline triplet written as rgb()", out.includes('style="--callout-color: rgb(120, 40, 200);"'), out.match(/style="--callout[^"]*"/)?.[0]);
+  const merged = buildMergedHtml([{ title: "A", bodyHtml: co("--callout-color:1,2,3") }], "M", base, NO_ASSETS, vars);
+  check("callouts: same in a merge", merged.includes('style="--callout-color: rgb(1, 2, 3)"'), merged.match(/style="--callout[^"]*"/)?.[0]);
+  for (const kept of ["--callout-color: #7828c8;", "color: red; --callout-color: var(--x);"]) {
+    const html = buildHtml(co(kept), "T", base, NO_ASSETS, vars);
+    check(`callouts: ${kept} left as is`, html.includes(`style="${kept}"`), html.match(/style="[^"]*callout[^"]*"/)?.[0]);
+  }
+  for (const ok of ["68, 138, 255", "#027aff", "rgb(1, 2, 3)", "rgba(1, 2, 3, 0.5)"]) check(`callouts: pinned color accepted: ${ok}`, isCalloutColor(ok));
+  for (const bad of ["var(--x)", "red", "1, 2", "rgb(1,2,3);background:url(x)", "url(https://x)", ""]) check(`callouts: pinned color refused: ${bad}`, !isCalloutColor(bad));
+}
 
 // 9b. 1.5, D1: with a cover, the body's first heading 1 is dropped when it
 // repeats the title. D2: page 1 is bare only when it is a cover.

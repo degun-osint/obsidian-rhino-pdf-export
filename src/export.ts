@@ -6,11 +6,13 @@ import {
   firstH1,
   coverInfoRows,
   headingPlainText,
+  isCalloutColor,
   makeDocVars,
   makePdfMetadata,
   printableHeightCss,
   printableWidthCss,
   resolveImagePaths,
+  STYLED_CALLOUTS,
   type RenderAssets,
 } from "./render";
 import { isFontFamily, isFontWeight, sanitizeTheme } from "./frontmatter";
@@ -113,6 +115,8 @@ export async function renderNoteHtml(
     await MarkdownRenderer.render(app, applyPageBreaks(mdContent), host, sourcePath, component);
     const diagrams = host.querySelectorAll<HTMLElement>(".mermaid");
     if (diagrams.length > 0) pinMermaidFont(diagrams);
+    const callouts = host.querySelectorAll<HTMLElement>(".callout");
+    if (callouts.length > 0) pinCalloutColors(host, callouts);
     if (host.querySelector("svg")) fitSvgs(host, measurePrintableBox(host));
     return resolveImagePaths(host.innerHTML, getVaultBasePath(app));
   } finally {
@@ -137,6 +141,28 @@ function pinMermaidFont(diagrams: NodeListOf<HTMLElement>): void {
   // Set through the DOM, never string-concatenated: the value comes from the
   // reader's Obsidian theme and is serialized into a style attribute.
   for (const el of Array.from(diagrams)) el.setCssProps({ "--font-mermaid": family });
+}
+
+/**
+ * Pin onto each callout the color Obsidian gives its type, when print.css has
+ * none for it: a type defined by a CSS snippet, the reader's theme or Callout
+ * Manager lives only in Obsidian's stylesheets, which the PDF does not carry,
+ * and came out in the theme's accent. Only a color of its own: a type
+ * Obsidian does not know either takes its default color, and keeps the
+ * accent. The built-in types keep print.css's palette, and a color already
+ * inline (raw HTML) stays.
+ */
+function pinCalloutColors(host: HTMLElement, callouts: NodeListOf<HTMLElement>): void {
+  const probe = host.createDiv({ cls: "callout", attr: { "data-callout": "rhino-unknown-type" } });
+  const fallback = getComputedStyle(probe).getPropertyValue("--callout-color").trim();
+  probe.detach();
+  for (const el of Array.from(callouts)) {
+    if (STYLED_CALLOUTS.includes(el.dataset.callout ?? "") || el.style.getPropertyValue("--callout-color")) continue;
+    const color = getComputedStyle(el).getPropertyValue("--callout-color").trim();
+    // Set through the DOM, never string-concatenated, and whitelisted:
+    // render.ts rewrites a triplet as rgb().
+    if (color && color !== fallback && isCalloutColor(color)) el.setCssProps({ "--callout-color": color });
+  }
 }
 
 /** woff2 first: it is the only format worth shipping in a vault. */

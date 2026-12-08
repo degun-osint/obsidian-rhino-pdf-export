@@ -149,8 +149,9 @@ const INSPECT = `(() => {
     const after = getComputedStyle(e, "::after");
     probes.tocTitle = { border: getComputedStyle(e).borderBottomWidth, after: after.content };
   }
-  // A heading with nothing after it on its page: left alone at the bottom.
-  const stranded = all("h1,h2,h3,h4,h5,h6").filter((h) => !h.closest(".cover")).filter((h) => {
+  // A heading or a callout title with nothing after it on its page: left
+  // alone at the bottom.
+  const stranded = all("h1,h2,h3,h4,h5,h6,.callout-title").filter((h) => !h.closest(".cover")).filter((h) => {
     for (let e = h; e && !e.classList.contains("pagedjs_page_content"); e = e.parentElement) if (e.nextElementSibling) return false;
     return true;
   }).map((h) => norm(h.innerText));
@@ -445,7 +446,7 @@ await withChrome(async (browser) => {
     check(`${name}: no blank page`, blank.length === 0, `pages ${blank.join(",")}`);
     const titleOnly = pages.flatMap((p, i) => (!p.cover && p.heads.length && p.text === p.heads.join(" ") ? [i + 1] : []));
     check(`${name}: no page holding a heading alone`, titleOnly.length === 0, `pages ${titleOnly.join(",")}`);
-    check(`${name}: no heading left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
+    check(`${name}: no heading or callout title left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
     check(`${name}: no injected script ran`, res.pwn === null && res.pwn2 === null, `__pwn=${res.pwn} __pwn2=${res.pwn2}`);
 
     SPECS[name]?.(res);
