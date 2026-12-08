@@ -116,6 +116,7 @@ const INSPECT = `(() => {
     const c = p.querySelector(".pagedjs_page_content");
     return {
       cover: !!(c && c.querySelector(".cover")),
+      sheet: [Math.round(p.getBoundingClientRect().width), Math.round(p.getBoundingClientRect().height)],
       text: norm(c && c.innerText),
       heads: [...(c ? c.querySelectorAll("h1,h2,h3,h4,h5,h6") : [])].map((h) => norm(h.innerText)),
       // Margin boxes with content, by position, and the header/footer rules.
@@ -240,6 +241,14 @@ const SPECS = {
     // pdftotext drops the spaces around the slash at this size.
     check("z5: one page number per page", bottom.every((t, i) => t.replace(/\s/g, "") === (i === 0 ? "" : `${i + 1}/${n}`)), JSON.stringify(bottom));
   },
+  c1: (r) => coverPage("c1", r, "Doc", ["Table of Contents", "Alpha", "de la place"], ["OPÉRATION", "Doc", "Sous-titre", "COMMANDITAIRE", "DGA", "FOOT-MARK", "SECRET", "RÉPUBLIQUE"]),
+  c2: (r) => {
+    coverPage("c2", r, "Doc", ["Partie 1", "Partie 2"], ["OPÉRATION", "Doc", "FOOT-MARK"]);
+    check("c2: landscape cover page", r.pages[0]?.sheet?.[0] > r.pages[0]?.sheet?.[1], JSON.stringify(r.pages[0]?.sheet));
+  },
+  c3: (r) => coverPage("c3", r, "Doc", ["Alpha", "Beta"], ["Doc", "FOOT-MARK"]),
+  c4: (r) => coverPage("c4", r, "Doc très long titre", ["Alpha"], ["FOOT-MARK"]),
+  c5: (r) => coverPage("c5", r, "Dossier", ["Table of Contents", "Note A", "Note B"], ["Dossier", "FOOT-MARK"]),
   // Next to another forced break, no page is left blank between cover and body.
   t2: (r) => coverThenBody("t2", r, ["Alpha", "Beta"]),
   t3: (r) => coverThenBody("t3", r, ["Partie 1", "Partie 2"]),
@@ -295,6 +304,22 @@ function coverThenBody(name, r, starts) {
   check(`${name}: ${starts.length + 1} pages`, r.pages.length === starts.length + 1, `${r.pages.length}`);
   check(`${name}: the cover alone on page 1`, r.pages[0]?.cover && r.pages[0]?.text === "Doc", r.pages[0]?.text.slice(0, 40));
   starts.forEach((s, i) => check(`${name}: page ${i + 2} starts with ${s}`, (r.pages[i + 1]?.text ?? "").startsWith(s), r.pages[i + 1]?.text.slice(0, 40)));
+}
+
+/**
+ * A band or minimal cover: page 1 holds the cover alone, with `has` in it and
+ * no header or footer; each next page starts with the next of `starts`; the
+ * cover title is the first bookmark; the header is back from page 2.
+ */
+function coverPage(name, r, title, starts, has) {
+  const p1 = r.pages[0] ?? { text: "" };
+  check(`${name}: ${starts.length + 1} pages`, r.pages.length === starts.length + 1, `${r.pages.length}`);
+  check(`${name}: page 1 is the cover`, p1.cover && has.every((h) => p1.text.includes(h)), `${has.filter((h) => !p1.text.includes(h)).join(",")} | ${p1.text.slice(0, 80)}`);
+  check(`${name}: no header or footer on the cover`, Object.values(p1.margins ?? {}).every((t) => t === ""), JSON.stringify(p1.margins));
+  starts.forEach((s, i) => check(`${name}: page ${i + 2} starts with ${s}`, (r.pages[i + 1]?.text ?? "").startsWith(s), r.pages[i + 1]?.text.slice(0, 40)));
+  const o = r.structure?.outline?.[0];
+  check(`${name}: the cover title is the first bookmark`, o?.level === 1 && o?.page === 1 && o?.title.startsWith(title), JSON.stringify(o));
+  if (hasPdftotext) check(`${name}: header from page 2`, band(name, 2, "top").includes("RUN-HEAD"), band(name, 2, "top"));
 }
 
 /** Every component of the specimen reached the PDF. */
@@ -378,7 +403,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "td", "tr", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "td", "tr", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);

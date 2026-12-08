@@ -275,6 +275,37 @@ export const FIELDS = {
     ui: { label: "Rule above the footer", desc: "A line across the page above the footer, in the rule color. The footer hangs from it." },
   },
 
+  // 1.5: cover templates. classic is the 1.4 cover, unchanged. band and
+  // minimal are full pages of their own (paged.js named page "cover").
+  coverTemplate: {
+    kind: "enum", effect: "structure", default: "classic", values: ["classic", "band", "minimal"], doc: true,
+    ui: {
+      label: "Cover template",
+      desc: "Classic: title block at the top of page 1. Band and minimal: a full page, with the eyebrow, header, info grid and footer below.",
+      options: [["classic", "Classic"], ["band", "Band"], ["minimal", "Minimal"]],
+    },
+  },
+  coverEyebrow: {
+    kind: "text", effect: "structure", default: "", doc: true,
+    ui: { label: "Cover eyebrow", desc: `Small line above the title (band and minimal). Variables: ${TEXT_VARIABLES}` },
+  },
+  coverHeader: {
+    kind: "text", effect: "structure", default: "", doc: true,
+    ui: { label: "Cover header", desc: `Top of the cover, one line per line (band and minimal). Variables: ${TEXT_VARIABLES}`, textarea: true },
+  },
+  coverFooter: {
+    kind: "text", effect: "structure", default: "", doc: true,
+    ui: { label: "Cover footer", desc: `Bottom of the cover (band and minimal). Variables: ${TEXT_VARIABLES}` },
+  },
+  coverBackground: {
+    kind: "color", effect: "paint", css: { var: "--rh-cover-bg" }, default: "#ffffff", doc: true,
+    ui: { label: "Cover background", desc: "Page color of the band and minimal covers" },
+  },
+  coverImagePath: {
+    kind: "text", effect: "structure", default: "", doc: true,
+    ui: { label: "Cover image", desc: "Relative path in vault, shown full page behind the band and minimal covers", placeholder: "assets/cover.jpg", trim: true },
+  },
+
   urlDisplay: {
     kind: "enum", effect: "structure", default: "off", values: ["off", "inline", "footnote"], doc: true,
     ui: {
@@ -439,7 +470,11 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   { heading: "Heading 2", fields: ["h2Size", "h2Weight", "h2Color", "h2Case", "h2LetterSpacing", "h2Decoration"] },
   { heading: "Heading 3", fields: ["h3Size", "h3Weight", "h3Color", "h3Case", "h3LetterSpacing", "h3Decoration"] },
   { heading: "Heading 4", fields: ["h4Size", "h4Weight", "h4Color", "h4Case", "h4LetterSpacing", "h4Decoration"] },
-  { heading: "Cover and contents", fields: ["showCover", "titleHeadingInBody", "subtitle", "coverInfoFields", "showToc", "tocTitle", "numberHeadings"] },
+  {
+    heading: "Cover and contents",
+    fields: ["showCover", "coverTemplate", "titleHeadingInBody", "subtitle", "coverEyebrow", "coverHeader", "coverFooter", "coverInfoFields",
+      "coverBackground", "coverImagePath", "showToc", "tocTitle", "numberHeadings"],
+  },
   {
     heading: "Header and footer",
     fields: ["showHeaderLogo", "headerLogoHeight", "headerText", "showPagination", "paginationFormat", "footerText", "bareFirstPage", "urlDisplay"],

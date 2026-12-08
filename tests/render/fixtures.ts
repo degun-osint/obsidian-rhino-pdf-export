@@ -229,6 +229,30 @@ write("tr", buildHtml(`<p>AVANT</p><h3>Chaine</h3><p><strong>Suivi.</strong></p>
 // the truncation guard must not take it for lost.
 write("td", buildHtml(`<p>AVANT</p><details><summary>Plus</summary><p>CACHE</p></details>`, "T", base, A, vars));
 
+// c1 to c5: cover templates. Band and minimal are a page of their own (named
+// page "cover"), the running elements inside it so that no default page opens
+// before it. c1: band, TOC, zones. c2: minimal, Letter landscape, a cover
+// image, h1 breaks right after the cover (t3's shape). c3: band, h2 breaks
+// (t2's shape). c4: band overflowing (long title, long grid): one page still,
+// footer kept. c5: band in a merge.
+{
+  const bits = {
+    ...base, showCover: true, showToc: false, coverEyebrow: "Opération", coverHeader: "République\nDirection",
+    coverFooter: "FOOT-MARK", classificationText: "Secret", headerLeft: "RUN-HEAD", footerRight: "{page} / {pages}",
+    headerRule: true, footerRule: true, subtitle: "Sous-titre", coverBackground: "#f4eadd",
+  };
+  const info = [{ label: "Commanditaire", value: "DGA" }, { label: "Date", value: "14 septembre" }];
+  const image = "data:image/svg+xml;base64," + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#9ab"/></svg>').toString("base64");
+  write("c1", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${filler}<h2>Beta</h2>${para}`, "Doc", { ...bits, coverTemplate: "band", showToc: true }, A, vars, info));
+  write("c2", buildHtml(`<h1>Doc</h1><h1>Partie 1</h1>${para}<h1>Partie 2</h1>${para}`, "Doc",
+    { ...bits, coverTemplate: "minimal", pageSize: "Letter", orientation: "landscape", pageBreakBeforeH1: true }, { ...A, coverImageDataUri: image }, vars, info));
+  write("c3", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${para}<h2>Beta</h2>${para}`, "Doc", { ...bits, coverTemplate: "band", pageBreakBeforeH2: true }, A, vars, info));
+  const many = Array.from({ length: 30 }, (_, i) => ({ label: `Champ ${i}`, value: "valeur ".repeat(12) }));
+  write("c4", buildHtml(`<h2>Alpha</h2>${para}`, "Doc " + "très long titre ".repeat(20), { ...bits, coverTemplate: "band" }, A, vars, many));
+  write("c5", buildMergedHtml([{ title: "Note A", bodyHtml: `<p>TEXTE-A</p>${para}` }, { title: "Note B", bodyHtml: `<p>TEXTE-B</p>${para}` }],
+    "Dossier", { ...bits, coverTemplate: "band", showToc: true }, A, makeDocVars("Dossier", "Dossier", {})));
+}
+
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
 // the 150 s fallback.

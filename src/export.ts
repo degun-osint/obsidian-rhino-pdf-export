@@ -195,6 +195,7 @@ export async function buildCustomFontCss(app: App, theme: PdfTheme): Promise<Cus
   return { css: rules.join("\n"), skipped };
 }
 
+/** A vault image as a data URI (the logo, the cover image); "" if absent. */
 export async function loadLogoDataUri(app: App, logoPath: string): Promise<string> {
   if (!logoPath) return "";
   const file = app.vault.getAbstractFileByPath(logoPath);
@@ -219,16 +220,20 @@ export class AssetCache {
   constructor(private app: App) {}
 
   async get(theme: PdfTheme, notify = true): Promise<RenderAssets> {
-    // One key for both inputs, with no separator to collide with a path.
-    const key = JSON.stringify([theme.logoPath, theme.customFonts ?? []]);
+    // The cover image is read only for a cover that shows it (band, minimal):
+    // it can weigh megabytes.
+    const coverImagePath = theme.showCover && theme.coverTemplate !== "classic" ? theme.coverImagePath : "";
+    // One key for every input, with no separator to collide with a path.
+    const key = JSON.stringify([theme.logoPath, theme.customFonts ?? [], coverImagePath]);
     // Checked on every call, not cached: the temporary folder can be emptied
     // while Obsidian runs, and session.ts writes the file back.
     const hit = this.cache.get(key);
     if (hit) return { ...hit, pagedJsUrl: pagedJsUrl() };
 
-    const [logoDataUri, fonts] = await Promise.all([
+    const [logoDataUri, fonts, coverImageDataUri] = await Promise.all([
       loadLogoDataUri(this.app, theme.logoPath),
       buildCustomFontCss(this.app, theme),
+      loadLogoDataUri(this.app, coverImagePath),
     ]);
     // Only on a cache miss: a silently missing font falls back to a system one,
     // and that is easy to miss in a 40-page PDF.
@@ -236,7 +241,7 @@ export class AssetCache {
       new Notice(`Rhino PDF — font not embedded:\n${fonts.skipped.join("\n")}`, 8000);
     }
 
-    const assets: RenderAssets = { logoDataUri, fontFaceCss: fonts.css, pagedJsUrl: "" };
+    const assets: RenderAssets = { logoDataUri, fontFaceCss: fonts.css, pagedJsUrl: "", coverImageDataUri };
     this.cache.set(key, assets);
     return { ...assets, pagedJsUrl: pagedJsUrl() };
   }

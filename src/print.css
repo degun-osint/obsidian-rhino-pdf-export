@@ -231,6 +231,108 @@ body {
   color: var(--rh-text-soft);
 }
 
+/* --- Cover templates: band and minimal, a full page (height and named page
+   in buildCss). Nothing may push it past its height: margin, padding and
+   border of the classic .cover are reset, and what does not fit is clipped
+   (checked by render: a clipped cover leaves the layout alone). --- */
+.cover.rh-cover-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  background: var(--rh-cover-bg);
+  color: var(--rh-text);
+}
+.rh-cover-page > * { position: relative; }
+.rh-cover-page .cover-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: cover;
+}
+/* Head and footer keep their size; the middle shrinks and clips its own
+   content, so a long info grid never pushes the footer off the page. */
+.cover-head { flex: none; padding: 14mm 18mm 16mm; }
+.cover-band .cover-head { background: var(--rh-primary); color: #fff; }
+.cover-minimal .cover-head { padding-top: 20mm; }
+.cover-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10mm;
+  font-size: 7pt;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.rh-cover-page .cover-logo { display: block; width: auto; height: 14mm; margin: 0 0 4mm; }
+.cover-header { white-space: pre-line; line-height: 1.7; }
+.cover-stamp {
+  border: 1px solid var(--rh-accent);
+  padding: 1.5mm 4mm;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cover-minimal .cover-stamp { color: var(--rh-accent); }
+.cover-eyebrow {
+  margin-top: 22mm;
+  color: var(--rh-accent);
+  font-size: 13pt;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.cover-minimal .cover-eyebrow { margin-top: 45mm; }
+.cover-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  margin-top: 3mm;
+  font-family: var(--rh-font-heading);
+  font-size: 34pt;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.cover-minimal .cover-title { color: var(--rh-primary); }
+.cover-band .cover-eyebrow:first-child,
+.cover-band .cover-title:first-child { margin-top: 0; }
+.cover-main { flex: 1 1 0; min-height: 0; overflow: hidden; padding: 12mm 18mm; }
+.cover-subtitle { font-size: 13pt; color: var(--rh-primary); }
+.cover-rule { width: 14mm; height: 1.2mm; margin: 6mm 0 14mm; background: var(--rh-accent); }
+.cover-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6mm 10mm;
+  padding-top: 6mm;
+  border-top: 0.5pt solid var(--rh-rule);
+}
+.cover-meta-label {
+  display: block;
+  margin-bottom: 1mm;
+  font-size: 6.5pt;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--rh-text-muted);
+}
+.cover-meta-value { font-size: 9.5pt; }
+.cover-foot {
+  flex: none;
+  padding: 5mm 18mm;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.cover-band .cover-foot { background: var(--rh-primary); color: #fff; }
+.cover-minimal .cover-foot { margin: 0 18mm 12mm; padding: 4mm 0 0; border-top: 0.5pt solid var(--rh-rule); color: var(--rh-text-muted); }
+
 /* --- Images --- */
 img {
   max-width: 100%;

@@ -1313,6 +1313,38 @@
    "setting": [
     [
      "name",
+     "Cover template"
+    ],
+    [
+     "desc",
+     "Classic: title block at the top of page 1. Band and minimal: a full page, with the eyebrow, header, info grid and footer below."
+    ],
+    {
+     "kind": "dropdown",
+     "options": [
+      [
+       "classic",
+       "Classic"
+      ],
+      [
+       "band",
+       "Band"
+      ],
+      [
+       "minimal",
+       "Minimal"
+      ]
+     ],
+     "value": "classic",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Keep the title heading in the body"
     ],
     [
@@ -1345,6 +1377,65 @@
    "setting": [
     [
      "name",
+     "Cover eyebrow"
+    ],
+    [
+     "desc",
+     "Small line above the title (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover header"
+    ],
+    [
+     "class",
+     "rhino-textarea-wide"
+    ],
+    [
+     "desc",
+     "Top of the cover, one line per line (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}"
+    ],
+    {
+     "kind": "textarea",
+     "value": "",
+     "inputType": "text",
+     "rows": 6,
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover footer"
+    ],
+    [
+     "desc",
+     "Bottom of the cover (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}"
+    ],
+    {
+     "kind": "text",
+     "value": "",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
      "Cover info block"
     ],
     [
@@ -1355,6 +1446,43 @@
      "kind": "text",
      "placeholder": "author, date",
      "value": "author, date",
+     "inputType": "text",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover background"
+    ],
+    [
+     "desc",
+     "Page color of the band and minimal covers"
+    ],
+    {
+     "kind": "text",
+     "value": "#ffffff",
+     "inputType": "color",
+     "cls": []
+    }
+   ]
+  },
+  {
+   "setting": [
+    [
+     "name",
+     "Cover image"
+    ],
+    [
+     "desc",
+     "Relative path in vault, shown full page behind the band and minimal covers"
+    ],
+    {
+     "kind": "text",
+     "placeholder": "assets/cover.jpg",
+     "value": "",
      "inputType": "text",
      "cls": []
     }
@@ -3489,6 +3617,19 @@
    ]
   },
   {
+   "control": "dropdown Cover template",
+   "effects": [
+    {
+     "value": "minimal",
+     "wrote": {
+      "coverTemplate": "minimal"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "toggle Keep the title heading in the body",
    "effects": [
     {
@@ -3537,6 +3678,73 @@
    ]
   },
   {
+   "control": "text Cover eyebrow",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "coverEyebrow": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "coverEyebrow": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "textarea Cover header",
+   "effects": [
+    {
+     "value": " a\nb ",
+     "wrote": {
+      "coverHeader": " a\nb "
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Cover footer",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "coverFooter": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "coverFooter": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "text Cover info block",
    "effects": [
     {
@@ -3564,6 +3772,62 @@
      "wrote": {
       "coverInfoFields": []
      },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Cover background",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "coverBackground": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "coverBackground": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "coverBackground": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Cover image",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "coverImagePath": "7mm"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "coverImagePath": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {},
      "saved": 1,
      "invalid": false
     }
@@ -4969,6 +5233,12 @@
    "runningLetterSpacing": "0",
    "headerRule": false,
    "footerRule": false,
+   "coverTemplate": "classic",
+   "coverEyebrow": "",
+   "coverHeader": "",
+   "coverFooter": "",
+   "coverBackground": "#ffffff",
+   "coverImagePath": "",
    "urlDisplay": "off",
    "numberHeadings": false,
    "showLegal": false,
@@ -5060,6 +5330,12 @@
   "runningLetterSpacing": "0",
   "headerRule": false,
   "footerRule": false,
+  "coverTemplate": "classic",
+  "coverEyebrow": "",
+  "coverHeader": "",
+  "coverFooter": "",
+  "coverBackground": "#ffffff",
+  "coverImagePath": "",
   "urlDisplay": "off",
   "numberHeadings": false,
   "showLegal": false,
@@ -5147,6 +5423,12 @@
   "runningLetterSpacing",
   "headerRule",
   "footerRule",
+  "coverTemplate",
+  "coverEyebrow",
+  "coverHeader",
+  "coverFooter",
+  "coverBackground",
+  "coverImagePath",
   "urlDisplay",
   "numberHeadings",
   "showLegal",

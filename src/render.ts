@@ -35,6 +35,8 @@ export interface RenderAssets {
    * nonce. Empty: the document reports an error instead of paginating.
    */
   pagedJsUrl: string;
+  /** The cover image (coverImagePath) as a data URI; absent or empty: none. */
+  coverImageDataUri?: string;
 }
 
 /** No logo, no vault font, no paged.js: for building HTML that is not rendered. */
@@ -61,6 +63,12 @@ export function printableWidthCss(theme: PdfTheme): string {
  * fell back to its default, Letter portrait, and dropped "landscape" with
  * them (it only turns a size it recognised).
  */
+/** The full page height, orientation applied. */
+function pageHeightCss(theme: PdfTheme): string {
+  const dims = PAGE_DIMS[theme.pageSize] ?? PAGE_DIMS.A4;
+  return theme.orientation === "landscape" ? dims.w : dims.h;
+}
+
 function pageSizeCss(theme: PdfTheme): string {
   const dims = PAGE_DIMS[theme.pageSize] ?? PAGE_DIMS.A4;
   return theme.orientation === "landscape" ? `${dims.h} ${dims.w}` : `${dims.w} ${dims.h}`;
@@ -121,6 +129,7 @@ function variantAttributes(theme: PdfTheme): string {
 function buildCss(theme: PdfTheme, fontFaceCss = ""): string {
   const m = theme.margins;
   const bareFirst = theme.showCover || theme.bareFirstPage;
+  const coverPage = hasCoverPage(theme);
   const boxes = ZONE_ORDER.map((zone) => [zone, zoneElement(theme, zone)] as const).filter(([, el]) => el);
 
   return `
@@ -135,7 +144,16 @@ ${fontFaceCss}
   }`).join("")}
 }
 
-${bareFirst ? `
+${coverPage ? `
+/* Band and minimal covers: a full page, no margin, no header or footer (the
+   cover shows the classification itself). */
+@page cover {
+  margin: 0;${["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].map((b) => `
+  @${b} { content: none; }`).join("")}
+}
+.rh-cover-page { page: cover; height: ${pageHeightCss(theme)}; }
+` : ""}
+${bareFirst && !coverPage ? `
 /* The box with content goes first: paged.js 0.4.3 (addMarginaliaContent)
    never resets its displayNone flag, so every box after a "content: none"
    in the same @page block is hidden too. This hid the classification on
@@ -342,6 +360,70 @@ function applyUrlDisplay(html: string, mode: PdfTheme["urlDisplay"]): string {
 /**
  * Build the cover page markup (logo + title + subtitle + optional info block).
  */
+/** A cover on a page of its own: paged.js named page "cover" (band, minimal). */
+function hasCoverPage(theme: PdfTheme): boolean {
+  return theme.showCover && theme.coverTemplate !== "classic";
+}
+
+/**
+ * The running elements and the cover, in flow order. With a cover page, the
+ * running elements go inside it: ahead of it, they would open a default page
+ * before the named one, blank. They still reach the margins of page 2 on:
+ * paged.js takes a running element from the page it is laid out on.
+ */
+function coverAndRunning(
+  theme: PdfTheme,
+  title: string,
+  assets: RenderAssets,
+  vars: DocVars,
+  coverInfo: InfoRow[] = [],
+  breakAfter = false
+): string[] {
+  const running = buildRunningElements(theme, vars, assets.logoDataUri);
+  if (hasCoverPage(theme)) return [buildCoverPage(theme, title, assets, vars, coverInfo, running)];
+  return [running, buildCover(theme, title, assets.logoDataUri, coverInfo, breakAfter)];
+}
+
+/**
+ * The band and minimal covers: a full page. Its title is not a heading (the h1
+ * rules, their breaks among them, stay out of it); the outline script picks it
+ * up by its class.
+ */
+function buildCoverPage(
+  theme: PdfTheme,
+  title: string,
+  assets: RenderAssets,
+  vars: DocVars,
+  coverInfo: InfoRow[],
+  running: string
+): string {
+  const text = (value: string) => escapeHtml(resolveTextVariables(value, vars));
+  const image = assets.coverImageDataUri ? `<img class="cover-image" src="${assets.coverImageDataUri}" alt="">` : "";
+  const logo = assets.logoDataUri ? `<img class="cover-logo" src="${assets.logoDataUri}" alt="Logo">` : "";
+  const header = theme.coverHeader ? `<div class="cover-header">${text(theme.coverHeader)}</div>` : "";
+  const stamp = theme.classificationText ? `<div class="cover-stamp">${text(theme.classificationText)}</div>` : "";
+  const eyebrow = theme.coverEyebrow ? `<div class="cover-eyebrow">${text(theme.coverEyebrow)}</div>` : "";
+  const subtitle = theme.subtitle ? `<div class="cover-subtitle">${escapeHtml(theme.subtitle)}</div>` : "";
+  const meta = coverInfo.length
+    ? `<div class="cover-meta">${coverInfo
+        .map((r) => `<div><span class="cover-meta-label">${escapeHtml(r.label)}</span><span class="cover-meta-value">${escapeHtml(r.value)}</span></div>`)
+        .join("")}</div>`
+    : "";
+  const footer = theme.coverFooter ? `<div class="cover-foot">${text(theme.coverFooter)}</div>` : "";
+  return `
+    <div class="cover rh-cover-page cover-${theme.coverTemplate}">
+      ${running}
+      ${image}
+      <div class="cover-head">
+        <div class="cover-top"><div>${logo}${header}</div>${stamp}</div>
+        ${eyebrow}
+        <div class="cover-title">${escapeHtml(title)}</div>
+      </div>
+      <div class="cover-main">${subtitle}<div class="cover-rule"></div>${meta}</div>
+      ${footer}
+    </div>`;
+}
+
 function buildCover(
   theme: PdfTheme,
   title: string,
@@ -549,7 +631,6 @@ export function buildHtml(
   coverInfo: InfoRow[] = []
 ): string {
   const theme = validTheme(rawTheme);
-  const { logoDataUri } = assets;
   const css = buildCss(theme, assets.fontFaceCss);
 
   // Table of contents and numbering (anchor IDs and numbers written into the body)
@@ -560,7 +641,7 @@ export function buildHtml(
   // its place: next to another forced break (an h2 or h1 right after), paged.js
   // gives the marker a page of its own, blank. A table of contents already
   // starts its own page.
-  const coverBreak = processedBody !== bodyHtml && theme.pageBreakBeforeH1 && !theme.showToc;
+  const coverBreak = processedBody !== bodyHtml && theme.pageBreakBeforeH1 && !theme.showToc && !hasCoverPage(theme);
   if (theme.showToc || theme.numberHeadings) {
     const extracted = extractHeadings(processedBody, { numbered: theme.numberHeadings });
     processedBody = extracted.html;
@@ -569,8 +650,7 @@ export function buildHtml(
   processedBody = applyUrlDisplay(processedBody, theme.urlDisplay);
 
   const body = [
-    buildRunningElements(theme, vars, logoDataUri),
-    buildCover(theme, title, logoDataUri, coverInfo, coverBreak),
+    ...coverAndRunning(theme, title, assets, vars, coverInfo, coverBreak),
     toc,
     processedBody,
     buildLegal(theme),
@@ -665,7 +745,6 @@ export function buildMergedHtml(
   vars: DocVars
 ): string {
   const theme = validTheme(rawTheme);
-  const { logoDataUri } = assets;
   // Neutralize the global break rules; each section carries its own below.
   const cssTheme: PdfTheme = {
     ...theme,
@@ -724,8 +803,7 @@ export function buildMergedHtml(
   }
 
   const body = [
-    buildRunningElements(theme, vars, logoDataUri),
-    buildCover(theme, mergedTitle, logoDataUri),
+    ...coverAndRunning(theme, mergedTitle, assets, vars),
     toc,
     sectionsHtml,
     buildLegal(theme),
@@ -868,7 +946,7 @@ function resolveImageSrc(src: string, vaultBasePath: string): string | null {
 function buildOutlineScript(): string {
   return `
         window.__rhinoOutline = [];
-        var headings = document.querySelectorAll("h1, h2, h3");
+        var headings = document.querySelectorAll("h1, h2, h3, .cover-title");
         for (var i = 0; i < headings.length; i++) {
           var h = headings[i];
           var page = h.closest(".pagedjs_page");
@@ -876,7 +954,7 @@ function buildOutlineScript(): string {
             var pageNum = parseInt(page.getAttribute("data-page-number") || "0");
             window.__rhinoOutline.push({
               title: h.textContent || "",
-              level: parseInt(h.tagName[1]),
+              level: h.classList.contains("cover-title") ? 1 : parseInt(h.tagName[1]),
               page: pageNum
             });
           }

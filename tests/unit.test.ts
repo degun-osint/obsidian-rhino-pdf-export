@@ -97,7 +97,11 @@ poisoned.push({ label: "coverInfoFields", raw: { coverInfoFields: [PAYLOAD] } })
 
 const base = { ...createBlankTheme(), showToc: true, showCover: true, watermarkText: "W", classificationText: "C" };
 const sections = [{ title: "A", bodyHtml: body }, { title: "B", bodyHtml: body }];
-for (const { label, raw } of poisoned) {
+// Once per cover template: band and minimal have markup of their own.
+for (const tpl of ["classic", "band", "minimal"] as const)
+for (const { label: key, raw: rawKey } of poisoned) {
+  const label = `${key} (${tpl} cover)`;
+  const raw = { coverTemplate: tpl, coverEyebrow: "{title}", coverHeader: "{fm.x}", coverFooter: "{author}", ...rawKey };
   // Raw object handed to the renderer, as from a hand-edited themes file in memory.
   const direct = { ...base, ...raw, margins: { ...base.margins, ...((raw.margins as object) ?? {}) } } as PdfTheme;
   // Import / load path.
@@ -105,13 +109,25 @@ for (const { label, raw } of poisoned) {
   // Frontmatter path.
   const fromNote = resolveTheme(base, validateDocConfig(raw));
   const outputs: [string, string][] = [
-    ["direct", buildHtml(body, "T", direct, NO_ASSETS, vars)],
+    ["direct", buildHtml(body, "T", direct, NO_ASSETS, vars, [{ label: "L", value: "V" }])],
     ["merged", buildMergedHtml(sections, "M", direct, NO_ASSETS, vars)],
     ["import", buildHtml(body, "T", imported, NO_ASSETS, vars)],
     ["frontmatter", buildHtml(body, "T", fromNote, NO_ASSETS, vars)],
   ];
   const bad = outputs.filter(([, html]) => !safe(html)).map(([n, html]) => `${n}(</style x${styleEnds(html)}, <script x${scriptTags(html)})`);
   check(`payload in ${label}`, bad.length === 0, bad.join(" "));
+}
+
+// 3a. The payload through the cover's own inputs, checked to land in the
+// band and minimal markup (escaped), not only to leave the document safe.
+for (const tpl of ["band", "minimal"] as const) {
+  const t = { ...base, coverTemplate: tpl, coverEyebrow: "{title}", coverHeader: "{fm.x}", coverFooter: "{fm.x}" } as PdfTheme;
+  const fmVars = makeDocVars(PAYLOAD, "f", { x: PAYLOAD });
+  const html = buildHtml(body, PAYLOAD, t, NO_ASSETS, fmVars, [{ label: PAYLOAD, value: PAYLOAD }]);
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const landed = [".cover-eyebrow", ".cover-title", ".cover-header", ".cover-foot", ".cover-meta-label", ".cover-meta-value"]
+    .every((sel) => doc.querySelector(sel)?.textContent === PAYLOAD);
+  check(`cover payload (${tpl}): safe, and lands escaped in every cover slot`, safe(html) && landed, `safe=${safe(html)} landed=${landed}`);
 }
 
 // 3b. CSS-level injection without `</`: the guard never sees it, only the
@@ -123,7 +139,7 @@ for (const { label, raw: p } of poisoned) {
   const raw = JSON.parse(JSON.stringify(p).split(JSON.stringify(PAYLOAD).slice(1, -1)).join(CSS_PAYLOAD)) as Record<string, unknown>;
   const direct = { ...base, ...raw, margins: { ...base.margins, ...((raw.margins as object) ?? {}) } } as PdfTheme;
   const outputs: [string, string][] = [
-    ["direct", buildHtml(body, "T", direct, NO_ASSETS, vars)],
+    ["direct", buildHtml(body, "T", direct, NO_ASSETS, vars, [{ label: "L", value: "V" }])],
     ["merged", buildMergedHtml(sections, "M", direct, NO_ASSETS, vars)],
     ["import", buildHtml(body, "T", sanitizeTheme({ ...base, ...raw }, createBlankTheme()).theme, NO_ASSETS, vars)],
     ["frontmatter", buildHtml(body, "T", resolveTheme(base, validateDocConfig(raw)), NO_ASSETS, vars)],
@@ -152,6 +168,8 @@ const everyField: PdfTheme = {
   headerLeft: "{title}", headerCenter: "{classification}", headerRight: "{logo}", footerLeft: "{section}", footerCenter: "x",
   footerRight: "{page} / {pages}", sectionLevel: "h3", runningFontSize: "7pt", runningColor: "#777777", runningCase: "uppercase",
   runningLetterSpacing: "0.1em", headerRule: true, footerRule: true,
+  coverTemplate: "band", coverEyebrow: "Opération", coverHeader: "A\nB", coverFooter: "Diffusion", coverBackground: "#f4eadd",
+  coverImagePath: "img/c.jpg",
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
