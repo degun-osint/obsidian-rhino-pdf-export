@@ -275,12 +275,14 @@ body {
 .rh-cover-page .cover-logo { display: block; width: auto; height: 14mm; margin: 0 0 4mm; }
 .cover-header { white-space: pre-line; line-height: 1.7; }
 .cover-stamp {
-  border: 1px solid var(--rh-accent);
+  border: 1px solid var(--rh-classification);
   padding: 1.5mm 4mm;
   font-weight: 700;
   white-space: nowrap;
 }
-.cover-minimal .cover-stamp { color: var(--rh-accent); }
+/* Filled on the band: a coloured outline on a dark band is hard to read. */
+.cover-band .cover-stamp { background: var(--rh-classification); color: var(--rh-on-primary); }
+.cover-minimal .cover-stamp { color: var(--rh-classification); }
 .cover-eyebrow {
   margin-top: 22mm;
   color: var(--rh-accent);
