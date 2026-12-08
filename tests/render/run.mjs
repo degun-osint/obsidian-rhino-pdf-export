@@ -355,8 +355,9 @@ const SPECS = {
       check("dos: cover band in the primary color over the cover background", px(4, 4) === "11,60,93" && px(4, img.h >> 1) === "243,233,220",
         `${px(4, 4)} / ${px(4, img.h >> 1)}`);
     }
-    check("dos: contents down to headings 3", r.toc.length === 14 && r.toc[0] === "1. Executive summary" && r.toc[2].startsWith("2.1"), JSON.stringify(r.toc));
-    tocPages("dos", r, ["Executive summary", "What happened?", "Timeline", "Actors", "Conclusion"]);
+    check("dos: contents down to headings 3", r.toc.length === 17 && r.toc[0] === "1. Executive summary" && r.toc[2].startsWith("2.1"), JSON.stringify(r.toc));
+    tocPages("dos", r, ["Executive summary", "What happened?", "Timeline", "Actors", "Conclusion", "Annex: sources"]);
+    check("dos: no zoom button of Obsidian's diagrams printed", !all(r.pages).includes("ZOOM-CONTROL") && all(r.pages).includes("Corvane Marine"));
     check("dos: big numbers", JSON.stringify(r.olItems) === JSON.stringify([["1", false, '"1"'], ["2", false, '"2"'], ["3", false, '"3"']]), JSON.stringify(r.olItems));
     check("dos: filled table header", r.probes.th?.bg === "rgb(11, 60, 93)" && r.probes.th?.color === "rgb(255, 255, 255)", JSON.stringify(r.probes.th));
     const first = r.pages.findIndex((p) => p.text.includes("2026-03-02")), last = r.pages.findIndex((p) => p.text.includes("2026-11-13"));
@@ -371,7 +372,7 @@ const SPECS = {
     // Letter spacing makes pdftotext split the words: compared without spaces.
     const bare = (t) => t.replace(/\s+/g, "");
     const foot = [band("dos", 3, "bottom"), band("dos", n, "bottom")].map(bare);
-    const want = [`1. EXECUTIVE SUMMARY EXERCISE · FICTIONAL DOCUMENT 3 / ${n}`, `7. CONCLUSION EXERCISE · FICTIONAL DOCUMENT ${n} / ${n}`].map(bare);
+    const want = [`1. EXECUTIVE SUMMARY EXERCISE · FICTIONAL DOCUMENT 3 / ${n}`, `8. ANNEX: SOURCES EXERCISE · FICTIONAL DOCUMENT ${n} / ${n}`].map(bare);
     check("dos: three-zone footer with the section", JSON.stringify(foot) === JSON.stringify(want), JSON.stringify(foot));
     const fonts = spawnSync("pdffonts", [`${dir}/dos.pdf`], { encoding: "utf8" });
     if (fonts.error) return skip("dos: Archivo and Spectral embedded", "pdffonts not found, install poppler");

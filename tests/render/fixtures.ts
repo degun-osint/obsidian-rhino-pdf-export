@@ -148,25 +148,82 @@ if (dossierTheme) {
     fm[top[1]] = map;
   }
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const inline = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  const html = body.trim().split(/\n\s*\n/).map((block) => {
+  const notes: string[] = [];
+  const inline = (t: string) => esc(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '<a class="external-link" href="$2" target="_blank" rel="noopener nofollow">$1</a>')
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/==(.+?)==/g, "<mark>$1</mark>")
+    .replace(/~~(.+?)~~/g, "<del>$1</del>")
+    .replace(/\[\^([\w-]+)\]/g, (_, id: string) => {
+      const n = notes.indexOf(id) + 1 || notes.push(id);
+      return `<sup class="footnote-ref" data-footnote-id="fnref-${n}" id="fnref-${n}"><a class="footnote-link" href="#fn-${n}">[${n}]</a></sup>`;
+    });
+  // Blocks: fenced code first (it may hold blank lines), then blank-line separated.
+  const blocks: string[] = [];
+  let cur: string[] = [];
+  const flush = () => { if (cur.length) blocks.push(cur.join("\n")); cur = []; };
+  const src = body.trim().split("\n");
+  for (let k = 0; k < src.length; k++) {
+    if (!src[k].startsWith("```")) { if (src[k].trim()) cur.push(src[k]); else flush(); continue; }
+    flush();
+    const fence = [src[k]];
+    while (++k < src.length && !src[k].startsWith("```")) fence.push(src[k]);
+    blocks.push(fence.join("\n"));
+  }
+  flush();
+  const list = (ls: string[]): string => {
+    const items: string[] = [];
+    for (let k = 0; k < ls.length; k++) {
+      const sub: string[] = [];
+      while (k + 1 < ls.length && ls[k + 1].startsWith("  ")) sub.push(ls[++k].slice(2));
+      const task = /^- \[([ x])\] (.*)$/.exec(ls[k]);
+      items.push(task
+        ? `<li data-task="${task[1].trim()}" class="task-list-item${task[1] === "x" ? " is-checked" : ""}" dir="auto"><input type="checkbox" class="task-list-item-checkbox"${task[1] === "x" ? " checked" : ""}>${inline(task[2])}</li>`
+        : `<li dir="auto">${inline(ls[k].slice(2))}${sub.length ? list(sub) : ""}</li>`);
+    }
+    return `<ul${ls.some((l) => l.startsWith("- [")) ? ' class="contains-task-list"' : ""}>${items.join("")}</ul>`;
+  };
+  const defs: Record<string, string> = {};
+  const html = blocks.map((block) => {
     const ls = block.split("\n");
+    if (ls[0].startsWith("```")) {
+      const lang = ls[0].slice(3).trim();
+      // Diagrams are drawn by Obsidian in the app check; here a stand-in of
+      // the same kind of size, followed by the zoom buttons of Obsidian 1.15.
+      if (lang === "mermaid") {
+        const h = 24 * ls.length;
+        return `<div class="mermaid" style="position: relative;"><svg xmlns="http://www.w3.org/2000/svg" class="pele" viewBox="0 0 640 ${h}" width="640" height="${h}"><rect x="1" y="1" width="638" height="${h - 2}" fill="#f3f3f3" stroke="#999"/><text x="20" y="40">${esc(ls[1])}</text></svg><div class="pele pele-zoom" style="position:absolute;top:8px;right:8px;display:flex;border:1px solid #8a8a8a"><button type="button" class="pele-zoom-in">ZOOM-CONTROL</button></div></div>`;
+      }
+      return `<pre class="language-${lang}"><code class="language-${lang} is-loaded">${esc(ls.slice(1).join("\n"))}</code><button class="copy-code-button">Copy</button></pre>`;
+    }
+    if (ls.every((l) => /^\[\^[\w-]+\]: /.test(l))) {
+      for (const l of ls) { const d = /^\[\^([\w-]+)\]: (.*)$/.exec(l)!; defs[d[1]] = d[2]; }
+      return "";
+    }
+    if (ls[0] === "<!-- pagebreak -->") return '<div class="rhino-pagebreak"></div>';
+    if (ls[0] === "---") return "<hr>";
     const h = /^(#{1,4}) (.*)$/.exec(ls[0]);
     if (h) return `<h${h[1].length} data-heading="${esc(h[2])}" dir="auto">${inline(h[2])}</h${h[1].length}>`;
+    const co = /^> \[!(\w+)\] (.*)$/.exec(ls[0]);
+    if (co) return `<div data-callout-metadata="" data-callout-fold="" data-callout="${co[1]}" class="callout"><div class="callout-title" dir="auto"><div class="callout-icon"></div><div class="callout-title-inner">${inline(co[2])}</div></div><div class="callout-content"><p dir="auto">${inline(ls.slice(1).map((l) => l.slice(2)).join(" "))}</p></div></div>`;
     if (ls[0].startsWith("> ")) return `<blockquote><p>${inline(ls.map((l) => l.slice(2)).join(" "))}</p></blockquote>`;
     if (/^\d+\. /.test(ls[0])) return `<ol>${ls.map((l) => `<li>${inline(l.replace(/^\d+\. /, ""))}</li>`).join("")}</ol>`;
+    if (ls[0].startsWith("- ")) return list(ls);
     if (ls[0].startsWith("|")) {
       const cells = (l: string) => l.slice(1, -1).split("|").map((c) => inline(c.trim()));
       return `<table><thead><tr>${cells(ls[0]).map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${
         ls.slice(2).map((l) => `<tr>${cells(l).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     }
     return `<p>${inline(ls.join(" "))}</p>`;
-  }).join("\n")
-    // Test markers only, on the first numbered list and table header.
-    .replace("<ol>", '<ol data-probe="ol">').replace("<thead>", '<thead data-probe="th">');
+  }).filter(Boolean).join("\n")
+    + `\n<section class="footnotes"><hr><ol>${notes.map((id, n) => `<li data-footnote-id="fn-${n + 1}" id="fn-${n + 1}" dir="auto"><p>${inline(defs[id] ?? "")}<a class="footnote-backref footnote-link" href="#fnref-${n + 1}">↩︎</a></p></li>`).join("")}</ol></section>`;
+  // Test markers only, on the first numbered list and the timeline's header.
+  const marked = html.replace("<ol>", '<ol data-probe="ol">').replace("<thead><tr><th>Date</th>", '<thead data-probe="th"><tr><th>Date</th>');
   const config = validateDocConfig(fm["rhino-pdf"]);
   const title = String(fm.title);
-  write("dos", buildHtml(html, title, resolveTheme(dossierTheme, config), A, makeDocVars(title, "demo-dossier", fm),
+  write("dos", buildHtml(marked, title, resolveTheme(dossierTheme, config), A, makeDocVars(title, "demo-dossier", fm),
     coverInfoRows(fm, config.coverInfo ?? dossierTheme.coverInfoFields)));
 }
 
