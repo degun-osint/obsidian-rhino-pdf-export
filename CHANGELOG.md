@@ -4,12 +4,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.5.0] - unreleased
+## [1.5.0] - 2026-12-08
 
 Theme customization: palette, headings, header and footer zones, cover
-templates, component styles, language and hyphenation. Every new setting
-defaults to the 1.4 look, but existing exports still change in places: see
-**Changed**, which says how to get the old behavior back where there is a way.
+templates, component styles, language and hyphenation, custom CSS, and four
+new built-in themes. Every new setting defaults to the 1.4 look, but existing
+exports still change in places: see **Changed**, which says how to get the
+old behavior back where there is a way.
 
 ### Added
 - **Palette**: text, muted text, surface and rule colors, in a new "Colors"
@@ -389,6 +390,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[1.5.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.0
 [1.4.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.4.0
 [1.3.4]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.4
 [1.3.3]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.3.3

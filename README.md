@@ -503,6 +503,7 @@ src/
 ├── preview.ts        # Live preview shared by both modals
 ├── doc-config-ui.ts  # "This document" overrides section, shared by both modals
 ├── frontmatter.ts    # rhino-pdf validation + theme resolution
+├── css-guard.ts      # Checks a theme's custom CSS: nothing that loads a resource
 ├── export.ts         # Shared note → PDF pipeline + asset cache
 ├── font-meta.ts      # sfnt/woff/woff2 parser: family, weight, style
 ├── font-picker.ts    # Vault font autocomplete + folder import
@@ -516,13 +517,19 @@ src/
 └── vendor/
     ├── paged.polyfill.txt   # paged.js v0.4.3 bundled
     ├── inter.css            # Inter, woff2 inlined as data URIs
-    └── jetbrains-mono.css   # JetBrains Mono, same
+    ├── jetbrains-mono.css   # JetBrains Mono, same
+    ├── archivo.css          # Archivo, same
+    └── spectral.css         # Spectral, same
 
 scripts/
-└── vendor-fonts.mjs  # Regenerates the two vendored stylesheets
+├── defines.mjs       # Build-time constants, shared by the build and the tests
+└── vendor-fonts.mjs  # Regenerates the vendored font stylesheets
+
+docs/
+└── demo-dossier.md   # Demonstration note for the Dossier theme
 ```
 
-Fonts are vendored, not fetched. `node scripts/vendor-fonts.mjs` re-downloads Inter and JetBrains Mono from Google Fonts, keeps the latin and latin-ext subsets, and inlines each woff2 as a data URI. Both are variable fonts, so one `@font-face` per subset carries a `font-weight` range.
+Fonts are vendored, not fetched. `node scripts/vendor-fonts.mjs` re-downloads Inter, JetBrains Mono, Archivo and Spectral from Google Fonts (or only the stylesheets named as arguments), keeps the latin and latin-ext subsets, and inlines each woff2 as a data URI. Inter, JetBrains Mono and Archivo are variable fonts: one `@font-face` per subset carries a `font-weight` range. Spectral is static: one rule per subset, style and weight.
 
 ### Tech Stack
 
