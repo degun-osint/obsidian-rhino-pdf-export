@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" width="400" height="220" font-family="Helvetica, Arial, sans-serif" font-size="11">
+  <rect width="400" height="220" fill="#eef4fa"/>
+  <path d="M0 150 C80 135 140 170 220 150 S340 120 400 140 V220 H0 Z" fill="#a9c6e2"/>
+  <rect x="40" y="60" width="90" height="60" fill="#1f4e79"/>
+  <text x="85" y="95" fill="#fff" text-anchor="middle">Dry dock</text>
+  <rect x="160" y="40" width="70" height="80" fill="#2e86c1"/>
+  <text x="195" y="85" fill="#fff" text-anchor="middle">Laboratory</text>
+  <rect x="260" y="70" width="100" height="50" fill="#5b6b78"/>
+  <text x="310" y="99" fill="#fff" text-anchor="middle">Offices</text>
+  <path d="M120 150 h150" stroke="#1f4e79" stroke-width="5"/>
+  <text x="195" y="175" fill="#1f4e79" text-anchor="middle">Quay 3</text>
+  <circle cx="370" cy="30" r="14" fill="none" stroke="#1f4e79"/>
+  <path d="M370 18 l4 12 h-8 z" fill="#1f4e79"/>
+  <text x="370" y="56" fill="#1f4e79" text-anchor="middle">N</text>
+</svg>

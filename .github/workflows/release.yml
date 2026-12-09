@@ -30,11 +30,14 @@ jobs:
             manifest.json
             styles.css
 
+      - name: Zip the demo folder
+        run: zip -r rhino-pdf-demo.zip rhino-pdf-demo
+
       - name: Create release with assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            main.js manifest.json styles.css \
+            main.js manifest.json styles.css rhino-pdf-demo.zip \
             --title "$GITHUB_REF_NAME" \
             --generate-notes

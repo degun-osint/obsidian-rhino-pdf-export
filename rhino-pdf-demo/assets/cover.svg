@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm" preserveAspectRatio="xMidYMid slice">
+  <rect width="210" height="297" fill="#f6f8fb"/>
+  <g fill="none" stroke="#1f4e79" stroke-width="0.35" opacity="0.18">
+    <path d="M-10 210 q30 -12 60 0 t60 0 t60 0 t60 0"/>
+    <path d="M-10 222 q30 -12 60 0 t60 0 t60 0 t60 0"/>
+    <path d="M-10 234 q30 -12 60 0 t60 0 t60 0 t60 0"/>
+    <path d="M-10 246 q30 -12 60 0 t60 0 t60 0 t60 0"/>
+    <path d="M-10 258 q30 -12 60 0 t60 0 t60 0 t60 0"/>
+    <path d="M-10 270 q30 -12 60 0 t60 0 t60 0 t60 0"/>
+    <path d="M-10 282 q30 -12 60 0 t60 0 t60 0 t60 0"/>
+  </g>
+  <rect x="0" y="0" width="6" height="297" fill="#2e86c1"/>
+</svg>

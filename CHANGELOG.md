@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the theme's colors; four new settings, under **Blocks**, color the
   severity levels. A row, a card row or a severity row stays whole on its
   page. See the README and `rhino-pdf-demo/Content blocks.md`.
+- **Documentation site**, <https://degun-osint.github.io/obsidian-rhino-pdf-export/>:
+  a guide organised by task, and a reference of every setting generated from
+  the plugin's own list. The README is shorter and points there.
+- **Demo folder**, `rhino-pdf-demo`: a note for each feature, set up by its
+  own frontmatter, to copy into a vault and export. Attached to each release
+  as `rhino-pdf-demo.zip`.
 
 ### Changed
 - The callout types `lead`, `memo`, `kv`, `cols`, `cards` and `severity` are
