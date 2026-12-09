@@ -290,6 +290,31 @@
   font-weight: var(--font-semibold);
 }
 
+/* Exporting a note: the theme, then the edit buttons, then the ways out. */
+.rhino-editor-themes,
+.rhino-editor-buttons {
+  flex: 1 1 100%;
+}
+
+.rhino-editor-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A field the note's rhino-pdf block sets. */
+.rhino-from-note .setting-item-name::after {
+  content: "set by this note";
+  margin-left: 6px;
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-normal);
+  color: var(--text-accent);
+}
+
+.rhino-editor-group .rhino-cover-info-item {
+  padding-left: 12px;
+}
+
 .rhino-editor-inspector {
   flex: 1;
   overflow-y: auto;

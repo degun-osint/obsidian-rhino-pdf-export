@@ -1,8 +1,7 @@
-import { App, FuzzySuggestModal, Plugin, TFile, TFolder, Notice, FileSystemAdapter } from "obsidian";
+import { App, FuzzySuggestModal, Plugin, TFile, TFolder, Notice, FileSystemAdapter, type WorkspaceLeaf } from "obsidian";
 import type { PdfTheme, PluginSettings } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
 import { ThemedPdfSettingTab } from "./settings";
-import { ExportModal } from "./modal";
 import { BatchExportModal } from "./batch";
 import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
 import { THEME_EDITOR_VIEW, ThemeEditorView } from "./editor-view";
@@ -39,15 +38,7 @@ export default class RhinoPdfExport extends Plugin {
       checkCallback: (checking: boolean) => {
         const file = this.app.workspace.getActiveFile();
         if (!file || file.extension !== "md") return false;
-        if (!checking) {
-          new ExportModal(
-            this.app,
-            file,
-            this.settings,
-            () => this.saveThemes(),
-            this.manifest.id
-          ).open();
-        }
+        if (!checking) void this.exportNote(file);
         return true;
       },
     });
@@ -70,15 +61,7 @@ export default class RhinoPdfExport extends Plugin {
             item
               .setTitle("Export note as PDF")
               .setIcon("file-down")
-              .onClick(() => {
-                new ExportModal(
-                  this.app,
-                  file,
-                  this.settings,
-                  () => this.saveThemes(),
-                  this.manifest.id
-                ).open();
-              });
+              .onClick(() => void this.exportNote(file));
           });
         }
         if (file instanceof TFolder) {
@@ -115,11 +98,23 @@ export default class RhinoPdfExport extends Plugin {
       await this.saveThemes();
       new Notice(`Built-in themes are not edited: "${target.name}" is a copy to edit.`);
     }
-    const open = this.app.workspace.getLeavesOfType(THEME_EDITOR_VIEW)
-      .find((l) => (l.view.getState() as { themeId?: unknown }).themeId === target.id);
+    // Not an export tab that happens to use this theme.
+    const open = this.editorLeaf((s) => s.themeId === target.id && !s.notePath);
     const leaf = open ?? this.app.workspace.getLeaf("tab");
     if (!open) await leaf.setViewState({ type: THEME_EDITOR_VIEW, active: true, state: { themeId: target.id } });
     await this.app.workspace.revealLeaf(leaf);
+  }
+
+  /** Export a note: the theme editor, on the note, with its export buttons. */
+  async exportNote(file: TFile): Promise<void> {
+    const open = this.editorLeaf((s) => s.notePath === file.path);
+    const leaf = open ?? this.app.workspace.getLeaf("tab");
+    if (!open) await leaf.setViewState({ type: THEME_EDITOR_VIEW, active: true, state: { notePath: file.path } });
+    await this.app.workspace.revealLeaf(leaf);
+  }
+
+  private editorLeaf(match: (state: { themeId?: unknown; notePath?: unknown }) => boolean): WorkspaceLeaf | undefined {
+    return this.app.workspace.getLeavesOfType(THEME_EDITOR_VIEW).find((l) => match(l.view.getState()));
   }
 
   /**

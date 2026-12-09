@@ -1214,12 +1214,12 @@ async function settleTests() {
   const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
   const base = { ...createBlankTheme(), id: "custom-base", name: "Base", coverInfoFields: ["author"] } as PdfTheme;
   const baseBefore = JSON.stringify(base);
-  const prev = { primaryColor: "#aa0000", zzUnknown: 1, theme: "custom-base", showToc: true };
+  const prev = { primaryColor: "#aa0000", coverInfo: ["case"], zzUnknown: 1, theme: "custom-base", showToc: true };
   const config = validateDocConfig(prev);
   const start = noteTheme(base, config);
   check("note: the draft starts from theme + note", start.primaryColor === "#aa0000" && start.showToc === true
-    && JSON.stringify(start.coverInfoFields) === '["author"]' && JSON.stringify(base) === baseBefore);
-  check("note: the keys the note sets", JSON.stringify(noteKeys(config)) === JSON.stringify(Object.keys(config.overrides)));
+    && JSON.stringify(start.coverInfoFields) === '["case"]' && JSON.stringify(base) === baseBefore);
+  check("note: the keys the note sets, its cover info list included", JSON.stringify(noteKeys(config)) === JSON.stringify([...Object.keys(config.overrides), "coverInfoFields"]));
 
   // No edit: nothing written to the note, nothing to the theme.
   check("note: save to note with no edit writes nothing",
@@ -1230,7 +1230,7 @@ async function settleTests() {
   const draft = { ...clone(start), accentColor: "#00bb00", margins: { ...start.margins, top: "31mm" } };
   const { block, themeOnly } = noteBlock({ prev, draft, saved: start, base, config });
   check("note: save to note keeps the block's keys and order, adds the edit",
-    JSON.stringify(Object.keys(block ?? {})) === JSON.stringify(["primaryColor", "zzUnknown", "theme", "showToc", "accentColor", "margins"])
+    JSON.stringify(Object.keys(block ?? {})) === JSON.stringify(["primaryColor", "coverInfo", "zzUnknown", "theme", "showToc", "accentColor", "margins"])
       && block?.accentColor === "#00bb00" && JSON.stringify(block?.margins) === '{"top":"31mm"}' && themeOnly.length === 0, JSON.stringify(block));
   const patch = themePatch(draft, start);
   check("note: save to theme takes the edit only, never a value the note sets",

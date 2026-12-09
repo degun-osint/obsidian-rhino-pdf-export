@@ -3,21 +3,33 @@
  * left, the paginated specimen on the right. It works on a draft
  * (theme-draft.ts): nothing reaches the themes file before Save.
  *
+ * It is also the export screen of a note (state `notePath`): the preview is
+ * the note, the draft starts from its theme and its `rhino-pdf` block, and
+ * the ways out are Export, Save to note and Save to theme (doc-session.ts).
+ * The theme may then be a built-in one: it is copied only on Save to theme.
+ *
  * A change the stylesheet alone can show (a `paint` field) is set in the laid
  * out document, without paged.js; any other change rebuilds the preview after
  * the usual delay. Paint is always computed against the theme the document
  * was built with, never against the previous edit: canPaint(built, draft).
  */
-import { ItemView, Notice, Scope, Setting, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, Scope, Setting, TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import * as path from "path";
 import { confirm } from "./confirm";
 import type RhinoPdfExport from "./main";
-import type { CustomFont, PdfTheme } from "./types";
-import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, PAGE_DIMS, type ThemeKey } from "./schema";
-import { isCssLength } from "./frontmatter";
+import type { CustomFont, DocConfig, PdfTheme } from "./types";
+import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, MODAL_FIELDS, PAGE_DIMS, type ThemeKey } from "./schema";
+import { DOC_CONFIG_KEY, isCssLength, readDocConfig, resolveBaseTheme, validateDocConfig } from "./frontmatter";
+import { BUILTIN_THEMES, duplicateTheme } from "./themes";
+import { buildHtml, coverInfoRows, frontmatterToString, makeDocVars } from "./render";
+import { AssetCache, exportNoteToPdf, extractTitle, getVaultBasePath, renderNoteHtml } from "./export";
+import { infoBlockCandidates } from "./doc-config-ui";
+import { applyPatchInPlace, changedKeys, noteBlock, noteKeys, noteTheme, setByNote, themePatch } from "./doc-session";
+import { ExportCancelled, isCancelled, progressLabel } from "./layout";
+import { getElectronRemote } from "./remote";
 import { parseFieldInput } from "./settings";
 import { ThemeDraft, type DraftKey } from "./theme-draft";
 import { PreviewController } from "./preview";
-import { AssetCache } from "./export";
 import { buildSpecimen } from "./specimen";
 import { applyThemeStyleScript, canPaint, changeEffect, paintStyle } from "./theme-style";
 import { renderFontSetting } from "./font-rows";
@@ -76,8 +88,54 @@ const DESK_SCRIPT = `(() => {
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** A note's body as Obsidian renders it, for the page geometry it was fitted to. */
+interface NoteBody {
+  html: string;
+  title: string;
+  frontmatter: Record<string, unknown>;
+  page: string;
+}
+
+/** The editor's buttons; the ones of the other mode are absent. */
+interface Toolbar {
+  title: HTMLElement;
+  undo: HTMLButtonElement;
+  redo: HTMLButtonElement;
+  revert: HTMLButtonElement;
+  save?: HTMLButtonElement;
+  toNote?: HTMLButtonElement;
+  toTheme?: HTMLButtonElement;
+  exportBtn?: HTMLButtonElement;
+  cancel?: HTMLButtonElement;
+  themes?: HTMLSelectElement;
+}
+
+/** The labels of some fields, for a notice. */
+const labels = (keys: readonly ThemeKey[]) => keys.map((k) => fieldDef(k).ui.label).join(", ");
+
 export class ThemeEditorView extends ItemView {
   private themeId = "";
+  /** Set: the export screen of this note. */
+  private notePath = "";
+  private file: TFile | null = null;
+  /** The note's `rhino-pdf` block as read, or as last written. */
+  private config: DocConfig | null = null;
+  /** The note's theme, custom or built-in. */
+  private base: PdfTheme | null = null;
+  /** The draft as last saved to the note, and to the theme (or as opened). */
+  private noteSaved: PdfTheme | null = null;
+  private themeSaved: PdfTheme | null = null;
+  /** The stored theme as the editor last saw it: a change made elsewhere asks first. */
+  private storedSeen: PdfTheme | null = null;
+  /** A theme picked by hand: Save to note writes it into the block. */
+  private pinTheme = false;
+  private body: NoteBody | null = null;
+  private bodyRequest = 0;
+  private exportRun: AbortController | null = null;
+  private docGroup: HTMLDetailsElement | null = null;
+  private warnedChange = false;
+  /** Rows are being set from the draft: what they report is not an edit. */
+  private refreshing = false;
   private draft: ThemeDraft | null = null;
   private preview: PreviewController | null = null;
   private assets: AssetCache;
@@ -89,7 +147,8 @@ export class ThemeEditorView extends ItemView {
    * the draft, not `built`, and going back to `built` must be painted too.
    */
   private painted = false;
-  private rows = new Map<DraftKey, FieldRow>();
+  /** A field may have two rows: in "This document" and in its own group. */
+  private rows = new Map<DraftKey, FieldRow[]>();
   private groups = new Map<string | null, HTMLDetailsElement>();
   private galleryRows: GalleryRow[] = [];
   private galleryTimer: number | null = null;
@@ -97,7 +156,7 @@ export class ThemeEditorView extends ItemView {
   private zoom: "fit" | number = "fit";
   private zoomLabel: HTMLElement | null = null;
   private webviewBox: HTMLElement | null = null;
-  private toolbar: { save: HTMLButtonElement; revert: HTMLButtonElement; undo: HTMLButtonElement; redo: HTMLButtonElement; title: HTMLElement } | null = null;
+  private toolbar: Toolbar | null = null;
 
   constructor(leaf: WorkspaceLeaf, private plugin: RhinoPdfExport) {
     super(leaf);
@@ -119,7 +178,8 @@ export class ThemeEditorView extends ItemView {
     this.scope.register(["Mod"], "z", unlessTyping(() => this.undo()));
     this.scope.register(["Mod", "Shift"], "z", unlessTyping(() => this.redo()));
     this.scope.register(["Mod"], "s", () => {
-      void this.save();
+      // Exporting a note: which save would be a guess.
+      if (!this.notePath) void this.save();
       return false;
     });
   }
@@ -129,29 +189,44 @@ export class ThemeEditorView extends ItemView {
   }
 
   getDisplayText(): string {
+    const dot = this.draft?.dirty ? " •" : "";
+    if (this.notePath) return `${this.file?.basename ?? path.basename(this.notePath, ".md")} (PDF)${dot}`;
     const theme = this.draft?.theme;
     if (!theme) return "Theme editor";
-    return `${theme.name || "Untitled theme"}${this.draft?.dirty ? " •" : ""}`;
+    return `${theme.name || "Untitled theme"}${dot}`;
   }
 
   getIcon(): string {
-    return "palette";
+    return this.notePath ? "file-down" : "palette";
   }
 
   getState(): Record<string, unknown> {
-    return { ...super.getState(), themeId: this.themeId };
+    return { ...super.getState(), themeId: this.themeId, notePath: this.notePath };
   }
 
   async setState(state: unknown, result: ViewStateResult): Promise<void> {
-    const id = typeof state === "object" && state !== null ? (state as Record<string, unknown>).themeId : undefined;
-    if (typeof id === "string" && id !== this.themeId) {
+    const s = typeof state === "object" && state !== null ? (state as Record<string, unknown>) : {};
+    const id = typeof s.themeId === "string" ? s.themeId : "";
+    const note = typeof s.notePath === "string" ? s.notePath : "";
+    if (id !== this.themeId || note !== this.notePath) {
       this.themeId = id;
+      this.notePath = note;
       this.openTheme();
     }
     await super.setState(state, result);
   }
 
   async onOpen(): Promise<void> {
+    // The note edited meanwhile: its body again, and its block if nothing is unsaved.
+    this.registerEvent(this.app.metadataCache.on("changed", (file) => {
+      if (this.notePath && file.path === this.notePath) this.noteChanged();
+    }));
+    this.registerEvent(this.app.vault.on("rename", (file, old) => {
+      if (!this.notePath || old !== this.notePath) return;
+      this.notePath = file.path;
+      this.refreshHeader();
+      this.app.workspace.requestSaveLayout();
+    }));
     this.openTheme();
     await Promise.resolve();
   }
@@ -159,7 +234,12 @@ export class ThemeEditorView extends ItemView {
   async onClose(): Promise<void> {
     this.observer?.disconnect();
     if (this.galleryTimer !== null) window.clearTimeout(this.galleryTimer);
-    if (this.draft?.dirty) new Notice(`Unsaved changes to "${this.draft.theme.name}" discarded.`);
+    this.exportRun?.abort();
+    if (this.draft?.dirty) {
+      new Notice(this.notePath
+        ? `Unsaved changes to the export of "${this.file?.basename ?? this.notePath}" discarded.`
+        : `Unsaved changes to "${this.draft.theme.name}" discarded.`);
+    }
     this.preview?.destroy();
     this.preview = null;
     await Promise.resolve();
@@ -172,23 +252,63 @@ export class ThemeEditorView extends ItemView {
 
   // --- Layout ----------------------------------------------------------------
 
+  private allThemes(): PdfTheme[] {
+    return [...BUILTIN_THEMES, ...this.plugin.settings.themes];
+  }
+
+  /**
+   * The theme the editor opens: the stored theme, or for a note, the theme
+   * it exports with and the draft of it with the note's block applied.
+   */
+  private openDraft(): PdfTheme | null {
+    this.file = this.config = this.base = this.noteSaved = this.themeSaved = this.storedSeen = null;
+    this.body = null;
+    this.pinTheme = false;
+    this.warnedChange = false;
+    if (!this.notePath) return this.stored() ?? null;
+    const file = this.app.vault.getAbstractFileByPath(this.notePath);
+    if (!(file instanceof TFile)) return null;
+    this.file = file;
+    this.config = readDocConfig(this.app, file);
+    const all = this.allThemes();
+    const last = all.find((t) => t.id === this.plugin.settings.lastUsedThemeId) ?? all[0];
+    // A theme picked in this tab before a restart stays picked.
+    const picked = this.themeId ? all.find((t) => t.id === this.themeId) : undefined;
+    this.base = picked ?? resolveBaseTheme(all, this.config, last);
+    this.pinTheme = picked !== undefined && picked.id !== resolveBaseTheme(all, this.config, last).id;
+    this.themeId = this.base.id;
+    const start = noteTheme(this.base, this.config);
+    this.noteSaved = clone(start);
+    this.themeSaved = clone(start);
+    this.storedSeen = clone(this.base);
+    return start;
+  }
+
   private openTheme(): void {
+    // At startup, before the metadata cache is ready, a note's block would
+    // read as empty: its export would silently lose its settings.
+    if (this.notePath && !this.app.workspace.layoutReady) {
+      this.app.workspace.onLayoutReady(() => this.openTheme());
+      return;
+    }
     this.preview?.destroy();
     this.preview = null;
     this.rows.clear();
     this.groups.clear();
+    this.docGroup = null;
     this.observer?.disconnect();
     this.galleryRows = [];
     this.built = this.building = null;
     const root = this.contentEl;
     root.empty();
     root.addClass("rhino-theme-editor");
-    const theme = this.stored();
+    const theme = this.openDraft();
     if (!theme) {
       this.draft = null;
       root.createDiv({
         cls: "rhino-editor-empty",
-        text: this.themeId ? "This theme no longer exists." : "No theme open. Use the command \"Edit a theme\".",
+        text: this.notePath ? "This note no longer exists."
+          : this.themeId ? "This theme no longer exists." : "No theme open. Use the command \"Edit a theme\".",
       });
       this.refreshHeader();
       return;
@@ -196,7 +316,8 @@ export class ThemeEditorView extends ItemView {
     this.draft = new ThemeDraft(theme);
 
     const side = root.createDiv({ cls: "rhino-editor-side" });
-    this.buildToolbar(side);
+    if (this.notePath) this.buildDocToolbar(side);
+    else this.buildToolbar(side);
     const inspector = side.createDiv({ cls: "rhino-editor-inspector" });
     // A gallery is drawn when it comes into view: a closed group draws none.
     this.observer = new IntersectionObserver((entries) => {
@@ -216,7 +337,7 @@ export class ThemeEditorView extends ItemView {
     this.preview = new PreviewController({
       container: box,
       prefix: "editor",
-      placeholder: "Building the specimen…",
+      placeholder: this.notePath ? "Rendering the note…" : "Building the specimen…",
       empty: "Nothing to preview.",
       build: () => this.buildPreview(),
       onLaidOut: () => this.laidOut(),
@@ -241,6 +362,39 @@ export class ThemeEditorView extends ItemView {
     const revert = button("Revert", () => this.revert());
     const save = button("Save", () => void this.save(), true);
     this.toolbar = { save, revert, undo, redo, title };
+  }
+
+  /** Exporting a note: its theme, then the three ways out. */
+  private buildDocToolbar(parent: HTMLElement): void {
+    const bar = parent.createDiv({ cls: "rhino-editor-toolbar is-doc" });
+    const title = bar.createDiv({ cls: "rhino-editor-title" });
+    const themes = bar.createEl("select", { cls: "dropdown rhino-editor-themes", attr: { "aria-label": "Theme" } });
+    this.fillThemes(themes);
+    themes.addEventListener("change", () => this.switchTheme(themes.value));
+    const row = (cls: string) => bar.createDiv({ cls });
+    const edits = row("rhino-editor-buttons");
+    const outs = row("rhino-editor-buttons");
+    const button = (parentEl: HTMLElement, text: string, onClick: () => void, tip: string, cta = false) => {
+      const b = parentEl.createEl("button", { text, attr: { "aria-label": tip } });
+      if (cta) b.addClass("mod-cta");
+      b.addEventListener("click", onClick);
+      return b;
+    };
+    const undo = button(edits, "Undo", () => this.undo(), "Undo");
+    const redo = button(edits, "Redo", () => this.redo(), "Redo");
+    const revert = button(edits, "Revert", () => this.revert(), "Back to the last save");
+    const toNote = button(outs, "Save to note", () => void this.saveToNote(), "Write the changes into the note's frontmatter");
+    const toTheme = button(outs, "Save to theme", () => void this.saveToTheme(), "Write the changes into the theme, for every note");
+    const exportBtn = button(outs, "Export", () => void this.exportPdf(), "Export this note as PDF, with the changes", true);
+    const cancel = button(outs, "Cancel", () => this.exportRun?.abort(), "Stop the export");
+    cancel.hide();
+    this.toolbar = { title, undo, redo, revert, toNote, toTheme, exportBtn, cancel, themes };
+  }
+
+  private fillThemes(select: HTMLSelectElement): void {
+    select.empty();
+    for (const t of this.allThemes()) select.createEl("option", { text: t.name, value: t.id });
+    select.value = this.base?.id ?? "";
   }
 
   private buildZoomBar(parent: HTMLElement): void {
@@ -277,28 +431,99 @@ export class ThemeEditorView extends ItemView {
 
   private refreshHeader(): void {
     const d = this.draft;
-    if (this.toolbar && d) {
-      this.toolbar.title.setText(d.dirty ? `${d.theme.name} (unsaved)` : d.theme.name);
-      this.toolbar.save.disabled = !d.dirty;
-      this.toolbar.revert.disabled = !d.dirty;
-      this.toolbar.undo.disabled = !d.canUndo;
-      this.toolbar.redo.disabled = !d.canRedo;
+    const bar = this.toolbar;
+    if (bar && d) {
+      const name = this.notePath ? (this.file?.basename ?? this.notePath) : d.theme.name;
+      bar.title.setText(d.dirty ? `${name} (unsaved)` : name);
+      if (bar.save) bar.save.disabled = !d.dirty;
+      bar.revert.disabled = !d.dirty;
+      bar.undo.disabled = !d.canUndo;
+      bar.redo.disabled = !d.canRedo;
+      if (bar.toNote && this.noteSaved) bar.toNote.disabled = !this.pinTheme && same(d.theme, this.noteSaved);
+      if (bar.toTheme && this.themeSaved) bar.toTheme.disabled = Object.keys(themePatch(d.theme, this.themeSaved)).length === 0;
     }
     // Not in the 1.13 typings: the tab's title follows getDisplayText().
     (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
   }
 
   private buildInspector(parent: HTMLElement): void {
+    if (this.notePath) this.buildDocGroup(parent);
     EDITOR_GROUPS.forEach((group, i) => {
       const details = parent.createEl("details", { cls: "rhino-editor-group" });
-      if (i === 0) details.open = true;
+      if (i === 0 && !this.notePath) details.open = true;
       details.createEl("summary", { text: group.heading ?? "Theme" });
       this.groups.set(group.heading, details);
       const body = details.createDiv({ cls: "rhino-editor-group-body" });
       if (group.desc) body.createEl("p", { cls: "setting-item-description", text: group.desc });
-      if (i === 0) this.textRow(body, details, "name", "Theme name");
-      for (const key of group.fields) this.fieldRow(body, details, key);
+      // Exporting a note: the theme is not renamed here, and the cover info
+      // list is the note's, ticked in "This document".
+      if (i === 0 && !this.notePath) this.textRow(body, details, "name", "Theme name");
+      for (const key of group.fields) {
+        if (this.notePath && key === "coverInfoFields") continue;
+        this.fieldRow(body, details, key);
+      }
     });
+    this.markNoteKeys();
+  }
+
+  /**
+   * Exporting a note: what the export modal offered, first. A field marked
+   * "set by this note" is one the note's block sets.
+   */
+  private buildDocGroup(parent: HTMLElement): void {
+    const details = parent.createEl("details", { cls: "rhino-editor-group is-doc" });
+    details.open = true;
+    details.createEl("summary", { text: "This document" });
+    this.docGroup = details;
+    const body = details.createDiv({ cls: "rhino-editor-group-body" });
+    body.createEl("p", {
+      cls: "setting-item-description",
+      text: "Export uses every change made here. Save to note keeps them in this note's frontmatter; Save to theme keeps them in the theme, for every note.",
+    });
+    const ignored = this.config?.ignoredKeys ?? [];
+    if (ignored.length) {
+      body.createEl("p", { cls: "rhino-field-error", text: `Ignored in the frontmatter (unknown or invalid): ${ignored.join(", ")}` });
+    }
+    for (const key of MODAL_FIELDS) this.fieldRow(body, details, key);
+    this.coverInfoRow(body, details);
+  }
+
+  /** One toggle per frontmatter field of the note that the cover can list. */
+  private coverInfoRow(parent: HTMLElement, group: HTMLDetailsElement): void {
+    const file = this.file;
+    if (!file) return;
+    const candidates = infoBlockCandidates(this.app, file);
+    const head = new Setting(parent).setName("Cover info block").setDesc(candidates.length
+      ? "Frontmatter fields listed in a table on the cover."
+      : "This note has no frontmatter field to list on the cover.");
+    const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
+    const toggles = new Map<string, (on: boolean) => void>();
+    for (const key of candidates) {
+      new Setting(parent).setName(key).setDesc(frontmatterToString(fm[key])).setClass("rhino-cover-info-item").addToggle((t) => {
+        t.setValue(this.draft?.theme.coverInfoFields.includes(key) ?? false).onChange((on) => {
+          const draft = this.draft;
+          if (!draft || this.refreshing) return;
+          const chosen = new Set(draft.theme.coverInfoFields);
+          if (on) chosen.add(key);
+          else chosen.delete(key);
+          // In the order of the frontmatter, as the modal did.
+          if (draft.set("coverInfoFields", candidates.filter((k) => chosen.has(k)))) this.changed();
+          draft.seal();
+        });
+        toggles.set(key, (v) => { t.setValue(v); });
+      });
+    }
+    this.track("coverInfoFields", head, group, () => {
+      for (const [key, set] of toggles) set(this.draft?.theme.coverInfoFields.includes(key) ?? false);
+    });
+  }
+
+  /** Mark the rows of the fields the note's block sets. */
+  private markNoteKeys(): void {
+    const keys = new Set<DraftKey>(this.config ? noteKeys(this.config) : []);
+    for (const [key, list] of this.rows) {
+      for (const row of list) row.settingEl.toggleClass("rhino-from-note", keys.has(key));
+    }
   }
 
   // --- Controls --------------------------------------------------------------
@@ -316,15 +541,34 @@ export class ThemeEditorView extends ItemView {
 
   /** A parsed value into the draft, then the preview. False when refused. */
   private commit(key: DraftKey, raw: unknown, errorEl?: HTMLElement): boolean {
+    if (this.refreshing) return false;
     const parsed = parseFieldInput(key, raw);
     errorEl?.setText("error" in parsed ? parsed.error : "");
     if ("error" in parsed || !this.draft) return false;
-    if (this.draft.set(key, parsed.value)) this.changed();
+    if (this.draft.set(key, parsed.value)) {
+      this.refreshTwin(key);
+      this.changed();
+    }
     return true;
   }
 
+  /** A field shown twice: the row not being used shows the new value. */
+  private refreshTwin(key: DraftKey): void {
+    const list = this.rows.get(key) ?? [];
+    if (list.length < 2) return;
+    const active = activeDocument.activeElement;
+    this.refreshing = true;
+    try {
+      for (const row of list) if (!active || !row.settingEl.contains(active)) row.refresh();
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
   private track(key: DraftKey, setting: Setting, group: HTMLDetailsElement, refresh: () => void): void {
-    this.rows.set(key, { settingEl: setting.settingEl, group, refresh });
+    const list = this.rows.get(key) ?? [];
+    list.push({ settingEl: setting.settingEl, group, refresh });
+    this.rows.set(key, list);
     // Leaving a control ends its undo step.
     setting.settingEl.addEventListener("focusout", () => this.draft?.seal());
   }
@@ -423,7 +667,7 @@ export class ThemeEditorView extends ItemView {
       tile.createDiv({ cls: "rhino-tile-frame" });
       tile.createDiv({ cls: "rhino-tile-label", text: label });
       const choose = () => {
-        if (this.commit(key, value)) this.rows.get(key)?.refresh();
+        if (this.commit(key, value)) this.refreshKey(key);
         this.draft?.seal();
       };
       tile.addEventListener("click", choose);
@@ -497,6 +741,7 @@ export class ThemeEditorView extends ItemView {
     for (const side of MARGIN_SIDES) {
       setting.addText((t) => {
         t.setPlaceholder(side).setValue(this.draft?.theme.margins[side] ?? "").onChange((v) => {
+          if (this.refreshing) return;
           const valid = isCssLength(v);
           t.inputEl.toggleClass("rhino-invalid", !valid);
           if (!valid || !this.draft) return;
@@ -538,8 +783,55 @@ export class ThemeEditorView extends ItemView {
     if (!this.draft) return null;
     const theme = clone(this.draft.theme) as PdfTheme;
     this.building = theme;
+    if (this.notePath) return this.buildNote(theme);
     const assets = await this.assets.get(theme, false);
     return buildSpecimen(theme, assets);
+  }
+
+  /**
+   * The note under the draft, as the export modal built it: the body is
+   * rendered once per page geometry (diagrams are fitted to the page), then
+   * laid out again under each theme.
+   */
+  private async buildNote(theme: PdfTheme): Promise<string | null> {
+    const file = this.file;
+    if (!file) return null;
+    const page = JSON.stringify([theme.pageSize, theme.orientation, theme.margins]);
+    // Until a render is filed that no newer one (the note changed) replaced.
+    while (!this.body || this.body.page !== page) {
+      const request = ++this.bodyRequest;
+      const md = await this.app.vault.cachedRead(file);
+      const frontmatter = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
+      const title = extractTitle(this.app, file, md);
+      const html = await renderNoteHtml(this.app, md, file.path, theme);
+      if (request === this.bodyRequest) this.body = { html, title, frontmatter, page };
+    }
+    const body = this.body;
+    const assets = await this.assets.get(theme, false);
+    const vars = makeDocVars(body.title, file.basename, body.frontmatter);
+    return buildHtml(body.html, body.title, theme, assets, vars, coverInfoRows(body.frontmatter, theme.coverInfoFields));
+  }
+
+  /** The note changed (an edit elsewhere, or Save to note). */
+  private noteChanged(): void {
+    const file = this.file;
+    if (!file || !this.config) return;
+    this.body = null;
+    this.bodyRequest++;
+    const config = readDocConfig(this.app, file);
+    const key = (c: DocConfig) => JSON.stringify([c.overrides, c.theme, c.coverInfo]);
+    if (key(config) !== key(this.config)) {
+      if (!this.draft?.dirty) {
+        // Nothing unsaved: start again from the note as it is now.
+        this.openTheme();
+        return;
+      }
+      if (!this.warnedChange) {
+        this.warnedChange = true;
+        new Notice(`The export settings of "${file.basename}" changed in the note. Your changes here are kept; close and reopen the export to start from the note.`, 8000);
+      }
+    }
+    this.preview?.schedule();
   }
 
   private laidOut(): void {
@@ -576,8 +868,22 @@ export class ThemeEditorView extends ItemView {
     preview.schedule();
   }
 
+  /**
+   * Every row of a field shows the draft's value again. A control may answer
+   * with a change of its own (the color picker writes #666 as #666666, a
+   * toggle fires): not the user's, it never reaches the draft.
+   */
+  private refreshKey(key: DraftKey): void {
+    this.refreshing = true;
+    try {
+      for (const row of this.rows.get(key) ?? []) row.refresh();
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
   private refreshRows(keys: DraftKey[]): void {
-    for (const key of keys) this.rows.get(key)?.refresh();
+    for (const key of keys) this.refreshKey(key);
     if (keys.length) this.changed();
     else this.refreshHeader();
   }
@@ -611,9 +917,160 @@ export class ThemeEditorView extends ItemView {
     new Notice(`Theme "${draft.theme.name}" saved.`);
   }
 
+  // --- Exporting a note -----------------------------------------------------
+
+  /**
+   * Another theme for the note. The changes made here so far go over it, as
+   * the modal kept its overrides; Save to note will write the theme's id.
+   */
+  private switchTheme(id: string): void {
+    const next = this.allThemes().find((t) => t.id === id);
+    const draft = this.draft;
+    if (!next || !draft || !this.config || next.id === this.base?.id) return;
+    const edits = changedKeys(draft.theme as PdfTheme, draft.saved as PdfTheme)
+      .map((k) => [k, clone((draft.theme as unknown as Record<string, unknown>)[k])] as const);
+    const start = noteTheme(next, this.config);
+    this.base = next;
+    this.themeId = next.id;
+    this.pinTheme = true;
+    this.noteSaved = clone(start);
+    this.themeSaved = clone(start);
+    this.storedSeen = clone(next);
+    this.draft = new ThemeDraft(start);
+    for (const [key, value] of edits) this.draft.set(key, value);
+    this.draft.seal();
+    for (const key of this.rows.keys()) this.refreshKey(key);
+    this.changed();
+    this.app.workspace.requestSaveLayout();
+  }
+
+  /** Write the changes into the note's `rhino-pdf` block. */
+  private async saveToNote(): Promise<void> {
+    const { file, draft, config, base, noteSaved } = this;
+    if (!file || !draft || !config || !base || !noteSaved) return;
+    const pinThemeId = this.pinTheme ? base.id : undefined;
+    let result: ReturnType<typeof noteBlock> = { block: null, themeOnly: [] };
+    try {
+      await this.app.fileManager.processFrontMatter(file, (frontmatter: unknown) => {
+        const fm = frontmatter as Record<string, unknown>;
+        const raw = fm[DOC_CONFIG_KEY];
+        const prev = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? { ...(raw as Record<string, unknown>) } : {};
+        result = noteBlock({ prev, draft: draft.theme, saved: noteSaved, base, config, pinThemeId });
+        if (!result.block) return;
+        if (Object.keys(result.block).length > 0) fm[DOC_CONFIG_KEY] = result.block;
+        else delete fm[DOC_CONFIG_KEY];
+      });
+    } catch (err: unknown) {
+      new Notice(`Could not write the frontmatter: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+    const { block, themeOnly } = result;
+    const left = themeOnly.length ? ` Not in the note, a theme's only: ${labels(themeOnly)}. Save to theme keeps them.` : "";
+    if (!block) {
+      new Notice(`Nothing to save to the note.${left}`, themeOnly.length ? 8000 : undefined);
+      return;
+    }
+    // The metadata cache follows later: the block as written.
+    this.config = validateDocConfig(block);
+    this.noteSaved = clone(draft.theme);
+    this.pinTheme = false;
+    draft.markSaved();
+    this.markNoteKeys();
+    this.refreshHeader();
+    new Notice(`Saved to the note "${file.basename}".${left}`, themeOnly.length ? 8000 : undefined);
+  }
+
+  /**
+   * Write the changes made here into the theme: only those, never a value the
+   * note sets and the user left alone. A built-in theme is copied first.
+   */
+  private async saveToTheme(): Promise<void> {
+    const { draft, base, config, themeSaved } = this;
+    if (!draft || !base || !config || !themeSaved) return;
+    const patch = themePatch(draft.theme, themeSaved);
+    if (Object.keys(patch).length === 0) {
+      new Notice("Nothing to save to the theme.");
+      return;
+    }
+    let target = this.plugin.settings.themes.find((t) => t.id === base.id);
+    let copied = false;
+    if (!target) {
+      target = duplicateTheme(base);
+      applyPatchInPlace(target, patch);
+      this.plugin.settings.themes.push(target);
+      copied = true;
+    } else {
+      if (this.storedSeen && !same(target, this.storedSeen)
+        && !(await confirm(this.app, `"${target.name}" was changed in the settings since this export opened. Save these changes over it?`, "Save"))) {
+        return;
+      }
+      applyPatchInPlace(target, patch);
+    }
+    this.plugin.settings.lastUsedThemeId = target.id;
+    await this.plugin.saveThemes();
+    if (copied) {
+      // The note now exports with the copy: Save to note writes its id.
+      this.base = target;
+      this.themeId = target.id;
+      this.pinTheme = true;
+      if (this.toolbar?.themes) this.fillThemes(this.toolbar.themes);
+      this.app.workspace.requestSaveLayout();
+    }
+    this.storedSeen = clone(target);
+    this.themeSaved = clone(draft.theme);
+    draft.markSaved();
+    this.refreshHeader();
+    const still = setByNote(patch, config);
+    new Notice((copied ? `Built-in themes are not changed: saved as "${target.name}". Save to note to export this note with it.` : `Saved to the theme "${target.name}".`)
+      + (still.length ? ` This note sets ${labels(still)} itself: Save to note too, or the note keeps its own values.` : ""), 10000);
+  }
+
+  /** Export the note with the draft as it is now: nothing is saved but the folder. */
+  private async exportPdf(): Promise<void> {
+    const { file, draft, base } = this;
+    const bar = this.toolbar;
+    if (!file || !draft || !base || !bar?.exportBtn || this.exportRun) return;
+    const theme = clone(draft.theme) as PdfTheme;
+    const defaultPath = path.join(getVaultBasePath(this.app), file.parent?.path ?? "", `${file.basename}.pdf`);
+    const run = new AbortController();
+    this.exportRun = run;
+    const btn = bar.exportBtn;
+    btn.disabled = true;
+    try {
+      const result = await getElectronRemote().dialog.showSaveDialog({ defaultPath, filters: [{ name: "PDF", extensions: ["pdf"] }] });
+      if (result.canceled || !result.filePath) throw new ExportCancelled();
+      this.plugin.settings.lastUsedThemeId = base.id;
+      this.plugin.settings.lastOutputDir = path.dirname(result.filePath);
+      await this.plugin.saveSettings();
+      bar.cancel?.show();
+      await exportNoteToPdf({
+        app: this.app,
+        file,
+        theme,
+        coverInfoKeys: theme.coverInfoFields,
+        outputPath: result.filePath,
+        assets: await this.assets.get(theme),
+        signal: run.signal,
+        onProgress: (p) => btn.setText(progressLabel(p)),
+      });
+      new Notice(`PDF exported → ${path.basename(result.filePath)}`);
+    } catch (err: unknown) {
+      // The save dialog's Cancel says nothing; the Cancel button confirms.
+      if (run.signal.aborted) new Notice("Export cancelled, no file written.");
+      else if (!isCancelled(err)) new Notice(`Export error: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      this.exportRun = null;
+      btn.disabled = false;
+      btn.setText("Export");
+      bar.cancel?.hide();
+    }
+  }
+
   /** Click to select: open the group, bring the field into view. */
   private reveal(pick: Pick): void {
-    const row = pick.field ? this.rows.get(pick.field) : undefined;
+    // A field shown in "This document" too: its own group, where its neighbours are.
+    const list = pick.field ? this.rows.get(pick.field) ?? [] : [];
+    const row = list.find((r) => r.group !== this.docGroup) ?? list[0];
     const group = row?.group ?? this.groups.get(pick.group);
     if (!group) return;
     for (const other of this.groups.values()) if (other !== group) other.open = false;
