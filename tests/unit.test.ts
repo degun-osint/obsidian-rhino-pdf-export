@@ -884,6 +884,8 @@ async function settleTests() {
   await new Promise((r) => setTimeout(r, 150));
   w.close();
 
+  check("tasks: a task item prints its checkbox in place of the bullet",
+    /li\.task-list-item\s*\{\s*list-style:\s*none;\s*\}/.test(PRINT_CSS));
   check("L11: the toolbar of an embedded base is not printed",
     /\.bases-header\s*,\s*\.bases-search-row\s*\{\s*display:\s*none;/.test(PRINT_CSS));
 }
