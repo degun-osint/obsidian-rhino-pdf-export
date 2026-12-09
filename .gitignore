@@ -19,3 +19,7 @@ Thumbs.db
 CLAUDE.md
 .claude/
 RELEASE.md
+
+# Documentation site (docs/): build output and cache
+docs/.vitepress/dist/
+docs/.vitepress/cache/

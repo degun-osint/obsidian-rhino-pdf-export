@@ -1,0 +1,29 @@
+# Managing themes
+
+Settings → Rhino PDF Export lists the themes.
+
+- **Built-in themes**: Minimal, Dossier, Report, Academic and Memo. They cannot be edited; **Duplicate** makes an editable copy, and **Export** saves one as a JSON file.
+- **Custom themes**: your own. **New theme** creates one from the defaults. Each theme opens on a page of its own, where its settings are grouped as in [All settings](../reference/settings), with **Export**, **Duplicate** and **Delete** at the top.
+- **Import a theme**: reads a theme from a JSON file exported by the plugin.
+
+Obsidian's settings search finds every theme setting, listed under the name of its theme.
+
+A value that is refused (a color that is not a color, a length without a unit) is not saved: the reason shows under the setting until the value is valid.
+
+## Where themes are stored
+
+Your themes are stored in `.obsidian/rhino-pdf-themes.json`, outside the plugin's own folder, so they survive updates and reinstalls of the plugin. Sync that file to have the same themes on every machine.
+
+Each stored theme carries the version of its format. A theme saved by a newer version of the plugin still loads in an older one, which warns that the settings it does not know will be lost at the next save.
+
+## Sharing a theme
+
+**Export** writes the theme as a JSON file; **Import a theme** reads it back, in any vault.
+
+The logo, the cover image and the embedded fonts are stored in the file as paths of the vault, not as the files themselves: copy those files along, at the same paths.
+
+A theme file is checked at import like any setting typed in the editor. A value the plugin refuses, such as a custom CSS that could load something from the network, is replaced by its default, and the import notice lists the settings concerned.
+
+## Settings a theme holds that a note cannot change
+
+Embedded fonts, the cover info fields listed by default and custom CSS are theme settings only. A note's frontmatter cannot point the export at a file of the vault or at a stylesheet.

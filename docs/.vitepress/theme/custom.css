@@ -1,0 +1,38 @@
+:root {
+  --vp-c-brand-1: #1f4e79;
+  --vp-c-brand-2: #2b6299;
+  --vp-c-brand-3: #1f4e79;
+  --vp-c-brand-soft: rgba(31, 78, 121, 0.12);
+  --vp-home-hero-name-color: #1f4e79;
+}
+.dark {
+  --vp-c-brand-1: #8cb8e0;
+  --vp-c-brand-2: #6fa3d3;
+  --vp-c-brand-3: #2b6299;
+  --vp-home-hero-name-color: #8cb8e0;
+}
+
+/* Rows of PDF pages, as printed. */
+.pages p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 20px 0;
+}
+.pages img {
+  flex: 1 1 0;
+  min-width: 160px;
+  max-width: 260px;
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+.pages.wide img { max-width: 340px; }
+
+.home-pages {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 0 24px 48px;
+}
+@media (min-width: 960px) {
+  .home-pages { padding: 0 64px 64px; }
+}

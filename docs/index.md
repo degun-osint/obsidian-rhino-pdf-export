@@ -1,0 +1,41 @@
+---
+layout: home
+
+hero:
+  name: Rhino PDF Export
+  text: Styled PDFs from Obsidian notes
+  tagline: Themes for covers, contents, headers and footers, tables and callouts. Paginated in the PDF itself, offline, and set per theme or per note.
+  actions:
+    - theme: brand
+      text: Get started
+      link: /guide/getting-started
+    - theme: alt
+      text: Try the demo folder
+      link: /guide/demo
+    - theme: alt
+      text: All settings
+      link: /reference/settings
+
+features:
+  - title: Themes, not one-off tweaks
+    details: A theme holds the look of a document, from the cover template to the style of table headers. Five are built in; duplicate one and make it yours, or share it as a JSON file.
+  - title: The note has its say
+    details: A rhino-pdf block in the frontmatter overrides any setting of the theme for one note, and the export dialog overrides both, right before exporting.
+  - title: Real pages
+    details: Header and footer zones with the current section, page numbers, a table of contents with page numbers, table headers repeated on every page, PDF bookmarks.
+  - title: Content blocks
+    details: Six callout types become key-value rows, columns, cards or severity rows in the PDF, and stay ordinary callouts in Obsidian.
+  - title: Folders as one document
+    details: Export a folder note by note, or merged into one PDF with one cover and one table of contents, in the order you choose.
+  - title: Nothing leaves your machine
+    details: Fonts and the pagination engine are bundled. An export fetches nothing on its own; a note without web images exports air-gapped.
+---
+
+<div class="home-pages pages wide">
+
+![Band cover of the Dossier theme](/pages/dossier-cover.webp)
+![Contents with dot leaders](/pages/dossier-contents.webp)
+![A page of the Dossier report](/pages/dossier-summary.webp)
+![Severity rows](/pages/blocks-severity.webp)
+
+</div>

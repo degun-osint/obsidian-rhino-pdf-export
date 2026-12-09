@@ -1,0 +1,76 @@
+# Development
+
+```bash
+git clone https://github.com/degun-osint/obsidian-rhino-pdf-export.git
+cd obsidian-rhino-pdf-export
+npm install
+npm run dev     # rebuilds main.js on every change
+npm run build   # production build
+cp main.js manifest.json styles.css /path/to/vault/.obsidian/plugins/rhino-pdf-export/
+```
+
+## Tests
+
+```bash
+npm test                 # unit, settings UI and 1.3 compatibility tests (Node, about 1 s, run in CI)
+npm run typecheck
+npx eslint src/
+npm run test:render      # renders the test documents in headless Chrome (macOS, needs Chrome and poppler)
+npm run test:render -- --against <commit>   # page by page pixel comparison with another version
+```
+
+`test:render` checks that every test document finishes laying out with nothing missing (table rows, code lines, callouts, page numbers), then compares the text of each page to a stored baseline. `--against` builds the same documents with the sources of another commit and compares the pages pixel by pixel.
+
+## How an export works
+
+1. Obsidian renders the note into an element kept off screen, as it would in reading view, plugins included.
+2. The plugin turns that HTML into a complete document: cover, table of contents, content blocks, the theme's stylesheet (CSS variables over a static print stylesheet), the paged.js script.
+3. A hidden window loads the document; paged.js splits it into pages, with the header, footer and page numbers.
+4. Electron prints the window to PDF, and the plugin adds the bookmarks and properties with pdf-lib.
+
+## Source layout
+
+```
+src/
+├── main.ts           # Entry point, commands and context menus
+├── schema.ts         # Theme field registry: types, defaults, editor groups, migrations
+├── types.ts          # DocConfig, PluginSettings
+├── themes.ts         # Built-in themes, blank theme, duplication
+├── settings.ts       # Settings tab
+├── modal.ts          # Export dialog
+├── batch.ts          # Folder export, separate or merged
+├── preview.ts        # Live preview of both dialogs
+├── doc-config-ui.ts  # "This document" section
+├── frontmatter.ts    # rhino-pdf validation and theme resolution
+├── css-guard.ts      # Checks a theme's custom CSS
+├── export.ts         # Note to PDF pipeline, asset cache
+├── settle.ts         # Waits for renders that finish late
+├── font-meta.ts      # Reads family, weight and style from font files
+├── font-picker.ts    # Font file suggestions, folder import
+├── fit-svg.ts        # Scales diagrams to the page
+├── render.ts         # HTML of the document, generated part of the stylesheet
+├── blocks.ts         # Content blocks
+├── print.css         # Static print stylesheet, driven by CSS variables
+├── session.ts        # Private temporary folder
+├── layout.ts         # Waiting for paged.js, progress, cancellation
+├── pdf.ts            # Hidden window and printToPDF
+├── remote.ts         # Electron remote access
+└── vendor/           # paged.js 0.4.3 and the bundled fonts
+```
+
+Fonts are vendored, not fetched at run time. `node scripts/vendor-fonts.mjs` downloads Inter, JetBrains Mono, Archivo and Spectral again (or only the stylesheets named as arguments), keeps the latin and latin-ext subsets, and inlines each woff2 as a data URI.
+
+Adding a theme setting means one entry in `FIELDS` (`schema.ts`), its place in `EDITOR_GROUPS`, and its rule in `render.ts` or `print.css`. The settings tab, the frontmatter validation, the export dialogs and the [settings reference](../reference/settings) of this site follow from the entry.
+
+## This site
+
+The documentation is a [VitePress](https://vitepress.dev) site in `docs/`, with its own dependencies:
+
+```bash
+cd docs
+npm install
+npm run dev      # local preview
+npm run build    # static site in docs/.vitepress/dist
+```
+
+It is published to GitHub Pages from the `main` branch. The settings reference is generated at build time from `src/schema.ts`. The page pictures in `docs/public/pages/` are pages of the PDFs of the [demo folder](./demo), exported in Obsidian.
