@@ -7,7 +7,7 @@ import { parsePick, pickScript, type Pick } from "./pick";
 const DEBOUNCE_MS = 250;
 
 /** Electron's <webview>: an HTMLElement with a few methods of its own. */
-type WebviewElement = HTMLElement & { executeJavaScript(code: string): Promise<unknown> };
+type WebviewElement = HTMLElement & { executeJavaScript(code: string): Promise<unknown>; setZoomFactor(factor: number): void };
 
 /** The webview's `console-message` event. */
 type ConsoleMessageEvent = Event & { message: string };
@@ -32,6 +32,8 @@ export interface PreviewOptions {
   onLaidOut?: () => void;
   /** Click to select: the preview reports what a click picked (src/pick.ts). */
   onPick?: (pick: Pick) => void;
+  /** Zoom factor of the preview, read at each document load and by applyZoom(). */
+  zoom?: () => number;
 }
 
 /**
@@ -51,6 +53,8 @@ export class PreviewController {
   private tempFile: string | null = null;
   private destroyed = false;
   private laidOut = false;
+  /** setZoomFactor throws before the webview's first dom-ready. */
+  private domReady = false;
 
   constructor(private opts: PreviewOptions) {
     this.statusEl = createDiv("rhino-preview-status");
@@ -153,6 +157,12 @@ export class PreviewController {
     }
   }
 
+  /** Set the zoom factor the `zoom` option gives now. */
+  applyZoom(): void {
+    if (!this.webview || !this.opts.zoom || !this.domReady) return;
+    this.webview.setZoomFactor(this.opts.zoom());
+  }
+
   /** From the modal's onClose, and before it rebuilds itself. */
   destroy(): void {
     this.destroyed = true;
@@ -174,6 +184,13 @@ export class PreviewController {
     const webview = createEl("webview" as "div") as unknown as WebviewElement;
     webview.addClass("rhino-webview");
     webview.setAttribute("webpreferences", "javascript=yes");
+    if (this.opts.zoom) {
+      // Each document starts at the factor of the last one: no jump on rebuild.
+      webview.addEventListener("dom-ready", () => {
+        this.domReady = true;
+        this.applyZoom();
+      });
+    }
     const onPick = this.opts.onPick;
     if (onPick) {
       // The page also runs the note's content: parsePick trusts no line as it is.
@@ -190,6 +207,7 @@ export class PreviewController {
 
   private showPlaceholder(text: string): void {
     this.webview = null;
+    this.domReady = false;
     this.laidOut = false;
     this.opts.container.empty();
     this.opts.container.createDiv({ cls: "pdf-preview-loading", text });

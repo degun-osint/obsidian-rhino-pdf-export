@@ -234,6 +234,13 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
 
   /** Export, duplicate, delete. Its cleanup refreshes the list once the page is left. */
   private renderThemeActions(setting: Setting, theme: PdfTheme): () => void {
+    setting.addButton((btn) => {
+      btn.setButtonText("Edit visually").setCta().onClick(() => {
+        // Not in the 1.13 typings: the settings window, closed so the editor shows.
+        (this.app as unknown as { setting?: { close(): void } }).setting?.close();
+        void this.plugin.editTheme(theme);
+      });
+    });
     this.addExportButton(setting, theme);
     setting.addButton((btn) => {
       btn.setIcon("copy").setTooltip("Duplicate").onClick(async () => {
