@@ -6,6 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Theme editor**: a tab that shows a theme's settings next to a sample
+  document laid out as the PDF will be. Colors and other appearance
+  settings show at once; layout settings lay the sample out again after a
+  short pause. Settings with a fixed list of choices show each choice as a
+  small tile. A click on an element of the sample opens the settings that
+  style it. Changes are saved only with Save, with Undo, Redo and Revert.
+  Open it with the command "Edit a theme", or "Edit visually" on a theme's
+  settings page.
+
 ### Fixed
 - A bulleted task item printed a bullet before its checkbox. The checkbox
   now stands where the bullet was, and its text lines up with the other

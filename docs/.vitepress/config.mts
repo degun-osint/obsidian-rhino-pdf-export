@@ -53,6 +53,7 @@ export default defineConfig({
         text: "Themes",
         items: [
           { text: "Managing themes", link: "/guide/themes" },
+          { text: "Theme editor", link: "/guide/theme-editor" },
           { text: "Custom CSS", link: "/guide/custom-css" },
         ],
       },
