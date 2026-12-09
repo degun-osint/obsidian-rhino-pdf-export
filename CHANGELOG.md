@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-10
+
+### Fixed
+- Code flagged by the review of Obsidian's community plugins: an element
+  created with `document.createElement` instead of Obsidian's helpers, and
+  two needless type assertions. No change to exports.
+
 ## [2.0.0] - 2026-12-10
 
 The theme editor: a theme's settings next to a sample document laid out as
@@ -516,6 +523,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[2.0.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.0.1
 [2.0.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.0.0
 [1.6.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.6.0
 [1.5.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.1

@@ -20,24 +20,34 @@ type Helpers = {
   createSpan(this: Node, o?: ElOptions): HTMLElement;
 };
 
+const XHTML = "http://www.w3.org/1999/xhtml";
+
+/**
+ * What Obsidian's createEl() does, for a host that lacks it. createElementNS
+ * in the XHTML namespace is createElement for an HTML document: this module
+ * is the implementation of createEl, it cannot call it.
+ */
+function make(node: Node, tag: string, o: ElOptions = {}): HTMLElement {
+  const doc = node.ownerDocument ?? (node as Document);
+  const el = doc.createElementNS(XHTML, tag);
+  if (o.cls) el.className = Array.isArray(o.cls) ? o.cls.join(" ") : o.cls;
+  if (o.text !== undefined) el.textContent = o.text;
+  const parent = node as ParentNode & Node;
+  if (o.prepend) parent.prepend(el);
+  else parent.appendChild(el);
+  return el;
+}
+
 export function installDomHelpers(nodePrototype: object): void {
   const proto = nodePrototype as Partial<Helpers>;
   if (typeof proto.createEl === "function") return;
-  const createEl = function (this: Node, tag: string, o: ElOptions = {}): HTMLElement {
-    const doc = this.ownerDocument ?? (this as Document);
-    const el = doc.createElement(tag);
-    if (o.cls) el.className = Array.isArray(o.cls) ? o.cls.join(" ") : o.cls;
-    if (o.text !== undefined) el.textContent = o.text;
-    const parent = this as ParentNode & Node;
-    if (o.prepend) parent.prepend(el);
-    else parent.appendChild(el);
-    return el;
+  proto.createEl = function (this: Node, tag: string, o?: ElOptions): HTMLElement {
+    return make(this, tag, o);
   };
-  proto.createEl = createEl;
-  proto.createDiv = function (this: Node, o: ElOptions = {}): HTMLElement {
-    return createEl.call(this, "div", o) as HTMLElement;
+  proto.createDiv = function (this: Node, o?: ElOptions): HTMLElement {
+    return make(this, "div", o);
   };
-  proto.createSpan = function (this: Node, o: ElOptions = {}): HTMLElement {
-    return createEl.call(this, "span", o) as HTMLElement;
+  proto.createSpan = function (this: Node, o?: ElOptions): HTMLElement {
+    return make(this, "span", o);
   };
 }
