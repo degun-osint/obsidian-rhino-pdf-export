@@ -5,6 +5,7 @@
 import "../dom-setup.mjs";
 import { applyThemeStyleScript, paintStyle } from "../../src/theme-style";
 import { buildSpecimen } from "../../src/specimen";
+import { pickScript } from "../../src/pick";
 import { buildTileHtml, NO_ASSETS } from "../../src/render";
 import { buildTile, galleries } from "../../src/tiles";
 import { BUILTIN_THEMES, createBlankTheme } from "../../src/themes";
@@ -37,6 +38,10 @@ write("sp-full", buildSpecimen({
   classificationText: "{fm.classification}", watermarkText: "DRAFT", imageCaptions: "below", urlDisplay: "footnote",
 } as PdfTheme, A));
 for (const t of BUILTIN_THEMES) write(`sp-${t.id}`, buildSpecimen(t, A));
+// Click to select (src/pick.ts): run.mjs clicks the laid-out specimen with the
+// classic cover and running elements (sp-full) and with Dossier's band cover
+// and zones (sp-dossier).
+for (const name of ["sp-full", "sp-dossier"]) fs.writeFileSync(`${dir}/${name}.pick.js`, pickScript());
 
 // tiles: the theme editor's gallery tiles (src/tiles.ts), every value of every
 // gallery, under a new theme with the bench's fonts and under Dossier as
