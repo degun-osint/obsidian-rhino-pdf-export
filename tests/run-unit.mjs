@@ -8,4 +8,7 @@ for (const entry of ["unit.test.ts", "compat.test.ts", "ui.test.ts"]) {
   const r = spawnSync(process.execPath, [file], { stdio: "inherit" });
   if (r.status !== 0) status = r.status ?? 1;
 }
+// The renderer outside Obsidian (src/core.ts), bundled for the browser.
+const portable = spawnSync(process.execPath, [new URL("./portable.test.mjs", import.meta.url).pathname], { stdio: "inherit" });
+if (portable.status !== 0) status = portable.status ?? 1;
 process.exit(status);

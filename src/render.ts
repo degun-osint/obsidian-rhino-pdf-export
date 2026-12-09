@@ -1,9 +1,10 @@
 import type { PdfTheme, DocVars, PdfMetadata, InfoRow } from "./types";
 import { isLangTag, sanitizeTheme } from "./frontmatter";
 import { createBlankTheme } from "./themes";
-import { fieldDef, PAGE_DIMS, THEME_KEYS } from "./schema";
+import { PAGE_DIMS } from "./schema";
 import PRINT_CSS from "./print.css";
 import { shapeBlocks } from "./blocks";
+import { themeStyle } from "./theme-style";
 
 /**
  * Fonts vendored at build time as @font-face rules with the woff2 inlined.
@@ -89,23 +90,12 @@ export function printableHeightCss(theme: PdfTheme): string {
 }
 
 /**
- * The theme's custom properties, from the registry's `css` declarations. Every
- * value went through sanitizeTheme() (validTheme), whose whitelists keep it
- * inside its declaration.
+ * The theme's custom properties as a :root block (themeStyle(), shared with
+ * the live preview). Every value went through sanitizeTheme() (validTheme),
+ * whose whitelists keep it inside its declaration.
  */
 function themeVariables(theme: PdfTheme): string {
-  const values = theme as unknown as Record<string, unknown>;
-  const decls = THEME_KEYS.flatMap((key) => {
-    const def = fieldDef(key);
-    if (!("css" in def) || !def.css) return [];
-    // An enum's value only picks one of the CSS values its map holds.
-    if (def.kind === "enum") {
-      const value = def.css.map[String(values[key])];
-      return value === undefined ? [] : [`  ${def.css.var}: ${value};`];
-    }
-    const unit = "unit" in def.css ? def.css.unit ?? "" : "";
-    return [`  ${def.css.var}: ${String(values[key])}${unit};`];
-  });
+  const decls = Object.entries(themeStyle(theme).vars).map(([name, value]) => `  ${name}: ${value};`);
   return `:root {\n${decls.join("\n")}\n}`;
 }
 
@@ -114,13 +104,7 @@ function themeVariables(theme: PdfTheme): string {
  * The value is one of the enum's own values (validTheme), never theme text.
  */
 function variantAttributes(theme: PdfTheme): string {
-  const values = theme as unknown as Record<string, unknown>;
-  return THEME_KEYS.map((key) => {
-    const def = fieldDef(key);
-    if (def.kind !== "enum" || !def.variant) return "";
-    const value = String(values[key]);
-    return def.values.includes(value) ? ` data-rh-${def.variant}="${value}"` : "";
-  }).join("");
+  return Object.entries(themeStyle(theme).attrs).map(([name, value]) => ` ${name}="${value}"`).join("");
 }
 
 /**

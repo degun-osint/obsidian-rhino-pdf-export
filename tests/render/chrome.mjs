@@ -47,10 +47,11 @@ export async function withChrome(fn) {
 }
 
 /**
- * Load `file`, wait for paged.js, evaluate `inspect` (an expression) in the
- * page, print it. Returns { state, errors, data, pdf (Buffer), ms }.
+ * Load `file`, wait for paged.js, evaluate `afterLayout` then `inspect`
+ * (expressions) in the page, print it. `afterLayout` stands for the live
+ * preview, which changes a document already laid out. Returns { state, errors, data, pdf (Buffer), ms }.
  */
-async function render(port, file, { inspect = "null", timeoutMs = 45000 } = {}) {
+async function render(port, file, { inspect = "null", timeoutMs = 45000, afterLayout = null } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
@@ -77,6 +78,7 @@ async function render(port, file, { inspect = "null", timeoutMs = 45000 } = {}) 
     }
     const ms = Date.now() - start;
     const errors = (await evaluate("window.__rhinoErrors || []")) ?? [];
+    if (afterLayout && state) await evaluate(afterLayout);
     const data = await evaluate(inspect);
     await sleep(300);
     const printed = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });

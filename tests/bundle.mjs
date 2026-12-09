@@ -26,6 +26,9 @@ export async function bundle(entry, { outdir = outDir, srcRoot, defines, mockObs
       build.onResolve({ filter: /\/src\// }, (args) => {
         const abs = resolve(args.resolveDir, args.path);
         if (!abs.startsWith(repoSrc)) return undefined;
+        // The test host's setup (tests/dom-setup.mjs), not the code under
+        // test: always the current one, which a reference may not have.
+        if (abs.replace(/\.ts$/, "") === `${repoSrc}dom-helpers`) return undefined;
         return build.resolve("./" + abs.slice(repoSrc.length), { resolveDir: srcRoot, kind: args.kind });
       });
     },
