@@ -21,6 +21,8 @@ import { shapeBlocks, severityLevel } from "../src/blocks";
 import { offValue } from "./off-values";
 import { buildTile, galleries, hasGallery, hasSample } from "../src/tiles";
 import { applyThemeStyle, applyThemeStyleScript, canPaint, changeEffect, paintStyle, themeStyle } from "../src/theme-style";
+import { groupOf, pickRuleOf, pickScript, pickTarget, PICK_PREFIX, PICK_RULES, type Pick } from "../src/pick";
+import { EDITOR_GROUPS } from "../src/schema";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
 import * as path from "path";
@@ -1022,6 +1024,110 @@ async function settleTests() {
   check("applyThemeStyleScript: values are data, never code",
     ran === true && w2.__pwn === undefined && dom2.window.document.documentElement.getAttribute("data-rh-code") === hostile.attrs["data-rh-code"]
       && !applyThemeStyleScript(hostile).includes("</script"));
+}
+
+// Click to select (src/pick.ts). The document mimics a laid-out one: paged.js's
+// margin boxes, both covers, contents, legal notice, footnotes and every
+// component. data-want: the field a click must select, or "group:<heading>".
+{
+  const W = (want: string) => `data-want="${want}"`;
+  const PICK_DOC = `<!DOCTYPE html><html><body>
+<div class="pagedjs_page">
+  <div class="pagedjs_margin-top" ${W("headerRule")}>
+    <div class="pagedjs_margin pagedjs_margin-top-left" ${W("headerLeft")}><div class="rh-zone rh-zone-top-left"><span class="rh-zone-text" ${W("headerLeft")}>T</span></div></div>
+    <div class="pagedjs_margin pagedjs_margin-top-center" ${W("headerCenter")}><div class="rh-zone rh-zone-top-center" ${W("headerCenter")}></div></div>
+    <div class="pagedjs_margin pagedjs_margin-top-right" ${W("headerRight")}><div class="rh-zone rh-zone-top-right" ${W("headerRight")}></div></div>
+  </div>
+  <div class="pagedjs_margin-bottom" ${W("footerRule")}>
+    <div class="pagedjs_margin pagedjs_margin-bottom-left" ${W("footerLeft")}><div class="rh-zone rh-zone-bottom-left" ${W("footerLeft")}></div></div>
+    <div class="pagedjs_margin pagedjs_margin-bottom-center" ${W("footerCenter")}><div class="rh-zone rh-zone-bottom-center" ${W("footerCenter")}></div></div>
+    <div class="pagedjs_margin pagedjs_margin-bottom-right" ${W("footerRight")}><div class="rh-zone rh-zone-bottom-right" ${W("footerRight")}></div></div>
+  </div>
+  <div class="pagedjs_margin pagedjs_margin-top-left"><div class="running-header-text" ${W("headerText")}>T</div></div>
+  <div class="pagedjs_margin pagedjs_margin-top-right"><div class="running-header-logo"><img ${W("showHeaderLogo")}></div></div>
+  <div class="pagedjs_margin pagedjs_margin-top-center"><div class="running-classification" ${W("classificationText")}>C</div></div>
+  <div class="pagedjs_margin pagedjs_margin-bottom-center"><div class="running-footer"><span class="page-num" ${W("showPagination")}></span></div></div>
+  <div class="pagedjs_margin pagedjs_margin-left" ${W("margins")}></div>
+  <div class="pagedjs_area" ${W("margins")}>
+    <div class="rhino-watermark" ${W("watermarkText")}>DRAFT</div>
+    <div class="pagedjs_page_content" ${W("bodyFont")}>
+      <div class="cover rh-cover-page cover-band" ${W("coverTemplate")}>
+        <img class="cover-image" ${W("coverImagePath")}>
+        <div class="cover-head"><div class="cover-top"><div><img class="cover-logo" ${W("logoPath")}><div class="cover-header" ${W("coverHeader")}>H</div></div><div class="cover-stamp" ${W("classificationText")}>S</div></div>
+          <div class="cover-eyebrow" ${W("coverEyebrow")}>E</div><div class="cover-title" ${W("coverTemplate")}>Title</div></div>
+        <div class="cover-main"><div class="cover-subtitle" ${W("subtitle")}>S</div><div class="cover-meta"><span class="cover-meta-label" ${W("coverInfoFields")}>A</span></div></div>
+        <div class="cover-foot" ${W("coverFooter")}>F</div>
+      </div>
+      <div class="cover"><img ${W("logoPath")}><h1 ${W("coverTemplate")}>Title</h1><div class="subtitle" ${W("subtitle")}>S</div>
+        <table class="cover-info"><tr><th ${W("coverInfoFields")}>A</th><td ${W("coverInfoFields")}>B</td></tr></table></div>
+      <div class="toc"><h2 ${W("tocTitle")}>Contents</h2><ul><li class="toc-h3"><a href="#a" ${W("tocStyle")}><span class="rhino-heading-num" ${W("tocStyle")}>1.</span> A</a></li></ul></div>
+      <div>
+        <h1 ${W("group:Heading 1")}>A</h1>
+        <h2 ${W("group:Heading 2")}><span class="rhino-heading-num" ${W("numberHeadings")}>1.1</span> B</h2>
+        <h3 ${W("group:Heading 3")}>C</h3><h4 ${W("group:Heading 4")}>D</h4><h5 ${W("headingFont")}>E</h5><h6 ${W("headingFont")}>F</h6>
+        <p ${W("bodyFont")}>Text <code ${W("codeFont")}>x</code> <a href="https://example.com" ${W("urlDisplay")}>link <code ${W("codeFont")}>y</code></a> <span class="rh-date" ${W("bodyFont")}>2026-12-09</span></p>
+        <p><img ${W("imageCaptions")}><span class="rh-caption" ${W("imageCaptions")}>Figure</span></p>
+        <pre ${W("codeStyle")}><code ${W("codeStyle")}><span class="token comment" ${W("codeStyle")}>// c</span></code></pre>
+        <blockquote ${W("quoteStyle")}><p ${W("quoteStyle")}>Q</p></blockquote>
+        <div class="callout" data-callout="note" ${W("calloutStyle")}><div class="callout-title" ${W("calloutStyle")}>N</div><div class="callout-content"><p ${W("calloutStyle")}>c</p>
+          <table><tbody><tr><td ${W("tableStyle")}>t</td></tr></tbody></table></div></div>
+        <hr ${W("ruleStyle")}>
+        <table ${W("tableStyle")}><thead ${W("tableHeader")}><tr><th ${W("tableHeader")}>H</th></tr></thead><tbody><tr><td ${W("tableStyle")}><a href="#b" ${W("urlDisplay")}>l</a></td></tr></tbody></table>
+        <ol ${W("listNumberStyle")}><li ${W("listNumberStyle")}><p ${W("listNumberStyle")}>one</p><ul><li ${W("bulletStyle")}>a</li></ul></li></ol>
+        <ul class="contains-task-list"><li class="task-list-item" ${W("bulletStyle")}><input type="checkbox" class="task-list-item-checkbox" ${W("bulletStyle")}>t</li></ul>
+        ${["critical", "high", "moderate", "low"].map((l) => `<table class="rh-block rh-severity rh-block-table" data-level="${l}"><tbody><tr><td class="rh-sev-label"><span class="rh-sev-num" ${W(`severity${l[0].toUpperCase()}${l.slice(1)}`)}>01</span></td><td class="rh-sev-text"><p ${W(`severity${l[0].toUpperCase()}${l.slice(1)}`)}>x</p></td></tr></tbody></table>`).join("")}
+        <table class="rh-block rh-severity rh-block-table"><tbody><tr><td ${W("group:Blocks")}>no level</td></tr></tbody></table>
+        <div class="rh-block rh-cards" ${W("cardColors")}><table class="rh-block-table"><tbody><tr><td data-tone="2" ${W("cardColors")}><div class="rh-card-text" ${W("cardColors")}>c</div></td></tr></tbody></table></div>
+        <div class="rh-block rh-kv" ${W("group:Blocks")}><div class="rh-block-title" ${W("group:Blocks")}>K</div><table class="rh-block-table"><tbody><tr><td class="rh-kv-code" ${W("group:Blocks")}><code ${W("codeFont")}>ID</code></td><td class="rh-kv-text" ${W("group:Blocks")}>v <a href="#c" ${W("urlDisplay")}>l</a></td></tr></tbody></table></div>
+        <div class="rh-block rh-lead"><p ${W("group:Blocks")}>Lead</p></div>
+        <div class="legal-footer" ${W("legalText")}><div class="legal-title" ${W("legalTitle")}>L</div>text</div>
+        <section class="footnotes" ${W("bodyFontSize")}><hr ${W("bodyFontSize")}><ol><li ${W("bodyFontSize")}><p>n <a href="#r" ${W("bodyFontSize")}>↩</a></p></li></ol></section>
+      </div>
+    </div>
+  </div>
+</div>
+<p ${W("bodyFont")}>Outside any page: a tile, an unpaginated document.</p>
+</body></html>`;
+  const dom = new JSDOM(PICK_DOC, { runScripts: "outside-only" });
+  const doc = dom.window.document;
+  const name = (p: Pick | null) => (p ? (p.field ?? `group:${p.group}`) : "null");
+  const wanted = Array.from(doc.querySelectorAll("[data-want]"));
+  const wrong = wanted.filter((el) => name(pickTarget(el)) !== el.getAttribute("data-want"))
+    .map((el) => `<${el.nodeName.toLowerCase()} ${el.getAttribute("class") ?? ""}> → ${name(pickTarget(el))}, want ${el.getAttribute("data-want")}`);
+  check(`pick: each element selects its field (${wanted.length} elements)`, wrong.length === 0, wrong.join("; "));
+  check("pick: nothing outside the body", pickTarget(doc.documentElement) === null);
+
+  const all = Array.from(doc.querySelectorAll("*"));
+  const used = new Set(all.map((el) => pickRuleOf(el)));
+  const rules = [...PICK_RULES.contexts, ...PICK_RULES.elements];
+  const unused = rules.filter((r) => !used.has(r)).map((r) => r[0]);
+  check("pick: every rule selects something (none shadowed)", unused.length === 0, unused.join(", "));
+
+  const headings = new Set(EDITOR_GROUPS.map((g) => g.heading));
+  const lost = rules.filter(([, to]) => (typeof to === "string" ? !EDITOR_GROUPS.some((g) => g.fields.includes(to)) : !headings.has(to.group)));
+  check("pick: every target is in the editor", lost.length === 0, lost.map((r) => r[0]).join(", "));
+  check("pick: a field's group comes from EDITOR_GROUPS", groupOf("tableStyle") === "Components" && groupOf("primaryColor") === null);
+
+  // The script that runs in the preview picks exactly what pickTarget picks.
+  const logged: string[] = [];
+  const win = dom.window as unknown as { console: { debug: (s: string) => void }; eval: (s: string) => unknown };
+  win.console.debug = (line: string) => logged.push(line);
+  const installed = win.eval(pickScript());
+  win.eval(pickScript());
+  const differ: string[] = [];
+  let navigable = 0;
+  for (const el of all) {
+    const before = logged.length;
+    const kept = el.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+    if (kept) navigable++;
+    const want = pickTarget(el);
+    const got = logged.slice(before);
+    const expected = want ? [PICK_PREFIX + JSON.stringify(want)] : [];
+    if (JSON.stringify(got) !== JSON.stringify(expected)) differ.push(`<${el.nodeName.toLowerCase()}>: ${got.join(" ")} vs ${expected.join(" ")}`);
+  }
+  check("pickScript: picks what pickTarget picks, once per click", installed === true && differ.length === 0, differ.slice(0, 5).join("; "));
+  check("pickScript: no click keeps its default action (a link never navigates)", navigable === 0, String(navigable));
+  check("pickScript: no markup in the script", !pickScript().includes("</"));
 }
 
 void layoutTests()

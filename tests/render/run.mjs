@@ -65,6 +65,69 @@ if (currentBuilt.status !== 0) process.exit(1);
 /** The script a fixture runs once laid out (the live preview), or null. */
 const afterLayoutOf = (name) => (existsSync(`${dir}/${name}.paint.js`) ? readFileSync(`${dir}/${name}.paint.js`, "utf8") : null);
 
+// Click to select (src/pick.ts): each probe is clicked with the mouse in the
+// laid-out document, after printing, and must log the field (or "group:…").
+const BODY = ".pagedjs_page_content";
+const PICKS = {
+  "sp-full": [
+    [".cover h1", "coverTemplate"],
+    [".cover-info td", "coverInfoFields"],
+    [".toc > h2", "tocTitle"],
+    [".toc li a", "tocStyle"],
+    [".running-header-text", "headerText"],
+    [".running-footer", "showPagination"],
+    [".running-classification", "classificationText"],
+    [`${BODY} h2:not(.toc h2)`, "group:Heading 2"],
+    [`${BODY} h2:not(.toc h2) .rhino-heading-num`, "numberHeadings"],
+    [`${BODY} h3:not(.toc h3)`, "group:Heading 3"],
+    ['.rh-severity[data-level="high"]', "severityHigh"],
+    ['.rh-severity[data-level="low"]', "severityLow"],
+    [".rh-cards .rh-card-text", "cardColors"],
+    [".rh-kv", "group:Blocks"],
+    ["pre", "codeStyle"],
+    ["p > code", "codeFont"],
+    ["blockquote", "quoteStyle"],
+    [".callout-title", "calloutStyle"],
+    ["hr:not(.footnotes hr)", "ruleStyle"],
+    ["table:not(.rh-block-table):not(.cover-info) th", "tableHeader"],
+    ["table:not(.rh-block-table):not(.cover-info) td", "tableStyle"],
+    ["ol:not(.footnotes ol) > li", "listNumberStyle"],
+    ["ul:not(.toc ul) > li:not(.task-list-item)", "bulletStyle"],
+    [".rh-caption", "imageCaptions"],
+    [`${BODY} p a`, "urlDisplay"],
+    [".footnotes li", "bodyFontSize"],
+    [`${BODY} p:not(.rh-block p, .callout p, li p, blockquote p, .footnotes p)`, "bodyFont"],
+    [".pagedjs_margin-left", "margins"],
+  ],
+  "sp-dossier": [
+    [".cover-title", "coverTemplate"],
+    [".cover-header", "coverHeader"],
+    [".cover-foot", "coverFooter"],
+    [".rh-zone-top-left", "headerLeft"],
+    [".rh-zone-bottom-left", "footerLeft"],
+    [".rh-zone-bottom-right", "footerRight"],
+    [".toc li a", "tocStyle"],
+    ["thead th", "tableHeader"],
+    [`${BODY} h2:not(.toc h2)`, "group:Heading 2"],
+  ],
+};
+const pickOf = (name) => (name in PICKS && existsSync(`${dir}/${name}.pick.js`)
+  ? { script: readFileSync(`${dir}/${name}.pick.js`, "utf8"), probes: PICKS[name].map(([sel]) => sel) }
+  : null);
+
+/** Each probe of PICKS[name] logged its field, and no click navigated. */
+function checkPicks(name, picks) {
+  const wrong = [];
+  for (const [i, [sel, want]] of PICKS[name].entries()) {
+    const p = picks.probes[i];
+    const pick = p.line ? JSON.parse(p.line.slice("rhino-pick:".length)) : null;
+    const got = pick ? (pick.field ?? `group:${pick.group}`) : p.missing ? "(no such element)" : "(nothing logged)";
+    if (got !== want) wrong.push(`${sel} → ${got} (hit ${p.hit}), want ${want}`);
+  }
+  check(`${name}: a click selects the field it shows (${PICKS[name].length} probes)`, wrong.length === 0, wrong.join("; "));
+  check(`${name}: a click never navigates`, picks.href.endsWith(`/${name}.html`), picks.href);
+}
+
 // --against: the same fixtures, built from the reference commit's src/.
 let refDir = null;
 if (against) {
@@ -878,7 +941,8 @@ const baseline = existsSync(baselineFile) ? JSON.parse(readFileSync(baselineFile
 await withChrome(async (browser) => {
   for (const name of names) {
     const stalls = name in STALLS;
-    const r = await browser.render(`${dir}/${name}.html`, { inspect: INSPECT, timeoutMs: STALLS[name], afterLayout: afterLayoutOf(name) });
+    const r = await browser.render(`${dir}/${name}.html`, { inspect: INSPECT, timeoutMs: STALLS[name], afterLayout: afterLayoutOf(name), clicks: pickOf(name) });
+    if (r.picks) checkPicks(name, r.picks);
     if (r.pdf) writeFileSync(`${dir}/${name}.pdf`, r.pdf);
     const pages = r.data?.pages ?? [];
     const res = { ...r.data, pages };
