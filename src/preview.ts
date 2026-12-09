@@ -2,11 +2,15 @@ import * as fs from "fs";
 import { pathToFileURL } from "url";
 import { sessionFile } from "./session";
 import { isCancelled, pagesLabel, waitForLayout } from "./layout";
+import { parsePick, pickScript, type Pick } from "./pick";
 
 const DEBOUNCE_MS = 250;
 
 /** Electron's <webview>: an HTMLElement with a few methods of its own. */
 type WebviewElement = HTMLElement & { executeJavaScript(code: string): Promise<unknown> };
+
+/** The webview's `console-message` event. */
+type ConsoleMessageEvent = Event & { message: string };
 
 export interface PreviewOptions {
   /** The box the webview fills. A status line is added right after it. */
@@ -21,6 +25,13 @@ export interface PreviewOptions {
   /** Shown while the first document is built, and when `build` returns null. */
   placeholder: string;
   empty: string;
+  /**
+   * Called once the current document is laid out (whatever its status): from
+   * then on exec() reaches it, until the next refresh().
+   */
+  onLaidOut?: () => void;
+  /** Click to select: the preview reports what a click picked (src/pick.ts). */
+  onPick?: (pick: Pick) => void;
 }
 
 /**
@@ -39,6 +50,7 @@ export class PreviewController {
   private run: AbortController | null = null;
   private tempFile: string | null = null;
   private destroyed = false;
+  private laidOut = false;
 
   constructor(private opts: PreviewOptions) {
     this.statusEl = createDiv("rhino-preview-status");
@@ -63,6 +75,7 @@ export class PreviewController {
       this.timer = null;
     }
     const gen = ++this.gen;
+    this.laidOut = false;
     this.run?.abort();
     const run = new AbortController();
     this.run = run;
@@ -106,15 +119,44 @@ export class PreviewController {
       });
       if (state.status === "done") this.setStatus(pagesLabel(state.pages));
       else this.setStatus(`Layout did not finish (${state.status}): the PDF may be incomplete.`, "is-error");
+      if (gen !== this.gen) return;
+      // Each refresh is a new document: the click listener goes in again.
+      if (this.opts.onPick) await webview.executeJavaScript(pickScript());
+      if (gen !== this.gen) return;
+      this.laidOut = true;
+      this.opts.onLaidOut?.();
     } catch (err: unknown) {
       if (isCancelled(err)) return;
       console.error("[Rhino PDF] Preview layout:", err);
     }
   }
 
+  /** The current document is laid out, and no refresh is under way. */
+  get ready(): boolean {
+    return this.laidOut && this.timer === null;
+  }
+
+  /**
+   * Run `code` in the laid-out document (the theme editor's in-place paint).
+   * False when there is none to run it in: the next refresh() will show the
+   * change anyway.
+   */
+  async exec(code: string): Promise<boolean> {
+    if (!this.ready || !this.webview) return false;
+    const gen = this.gen;
+    try {
+      await this.webview.executeJavaScript(code);
+      return gen === this.gen;
+    } catch (err: unknown) {
+      console.error("[Rhino PDF] Preview script:", err);
+      return false;
+    }
+  }
+
   /** From the modal's onClose, and before it rebuilds itself. */
   destroy(): void {
     this.destroyed = true;
+    this.laidOut = false;
     if (this.timer !== null) {
       window.clearTimeout(this.timer);
       this.timer = null;
@@ -132,6 +174,14 @@ export class PreviewController {
     const webview = createEl("webview" as "div") as unknown as WebviewElement;
     webview.addClass("rhino-webview");
     webview.setAttribute("webpreferences", "javascript=yes");
+    const onPick = this.opts.onPick;
+    if (onPick) {
+      // The page also runs the note's content: parsePick trusts no line as it is.
+      webview.addEventListener("console-message", (e) => {
+        const pick = parsePick((e as ConsoleMessageEvent).message);
+        if (pick) onPick(pick);
+      });
+    }
     this.opts.container.empty();
     this.opts.container.appendChild(webview);
     this.webview = webview;
@@ -140,6 +190,7 @@ export class PreviewController {
 
   private showPlaceholder(text: string): void {
     this.webview = null;
+    this.laidOut = false;
     this.opts.container.empty();
     this.opts.container.createDiv({ cls: "pdf-preview-loading", text });
   }
