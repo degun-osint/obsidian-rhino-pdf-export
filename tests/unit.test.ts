@@ -19,6 +19,7 @@ import { ExportCancelled, isCancelled, progressLabel, raceCancel, waitForLayout,
 import { waitForQuiet } from "../src/settle";
 import { shapeBlocks, severityLevel } from "../src/blocks";
 import { offValue } from "./off-values";
+import { buildTile, galleries, hasGallery, hasSample } from "../src/tiles";
 import { applyThemeStyle, applyThemeStyleScript, canPaint, changeEffect, paintStyle, themeStyle } from "../src/theme-style";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
@@ -888,6 +889,40 @@ async function settleTests() {
     /li\.task-list-item\s*\{\s*list-style:\s*none;\s*\}/.test(PRINT_CSS));
   check("L11: the toolbar of an embedded base is not printed",
     /\.bases-header\s*,\s*\.bases-search-row\s*\{\s*display:\s*none;/.test(PRINT_CSS));
+}
+
+// Gallery tiles of the theme editor (src/tiles.ts): one small document per
+// value of a field the stylesheet reads through a closed list. No script, and
+// the value really set; tests/render checks that each one shows.
+{
+  const all = galleries();
+  check("tiles: a gallery for every variant and mapped enum", all.length >= 25 && all.every((g) => g.values.length >= 2), String(all.length));
+  const unsampled = all.filter((g) => !hasSample(g.key)).map((g) => g.key);
+  check("tiles: every gallery has a sample", unsampled.length === 0, unsampled.join(", "));
+  check("tiles: no tile for a field without a gallery", !hasGallery("pageSize") && buildTile(createBlankTheme(), "pageSize", "A4") === "");
+  const problems: string[] = [];
+  for (const theme of [createBlankTheme(), ...BUILTIN_THEMES]) {
+    for (const g of all) {
+      for (const v of g.values) {
+        const html = buildTile(theme, g.key, v);
+        const def = fieldDef(g.key);
+        const where = `${theme.id} ${g.key}=${v}`;
+        if (scriptTags(html) !== 0) problems.push(`${where}: script`);
+        if (/script-src/.test(html) || !html.includes("default-src 'none'")) problems.push(`${where}: policy`);
+        if ((html.match(/<\/style/gi) ?? []).length !== 1) problems.push(`${where}: style`);
+        if (def.kind === "enum" && def.variant && !html.includes(` data-rh-${def.variant}="${v}"`)) problems.push(`${where}: attribute`);
+        if (def.kind === "enum" && def.css && !html.includes(`  ${def.css.var}: ${def.css.map[v]};`)) problems.push(`${where}: property`);
+      }
+    }
+  }
+  check("tiles: no script, no script-src, one stylesheet, the value set", problems.length === 0, problems.slice(0, 5).join("; "));
+  const trapped = buildTile({ ...createBlankTheme(), customCss: PAYLOAD, name: PAYLOAD }, "codeStyle", "light");
+  // The trap stays text inside the stylesheet (`</` rewritten): no element outside it.
+  check("tiles: a trapped theme stays inert", scriptTags(trapped) === 0 && styleEnds(trapped) === 1 && trapped.includes("<\\/style><script>"));
+  const numbered = { ...createBlankTheme(), numberHeadings: true };
+  check("tiles: headings numbered as in a document, not the contents title",
+    buildTile(numbered, "h2Color", "accent").includes('class="rhino-heading-num">1. </span>Findings')
+      && !/rhino-heading-num">[^<]*<\/span>Contents/.test(buildTile(numbered, "tocStyle", "leaders")));
 }
 
 // Live preview (core of the theme editor): a field declared `paint` must only

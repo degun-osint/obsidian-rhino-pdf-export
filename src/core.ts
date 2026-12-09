@@ -19,4 +19,6 @@ export { customCssProblem } from "./css-guard";
 export { themeStyle, changeEffect, canPaint, paintStyle, applyThemeStyle, applyThemeStyleScript } from "./theme-style";
 export type { ThemeStyle } from "./theme-style";
 export { installDomHelpers } from "./dom-helpers";
+export { buildTile, galleries, hasGallery } from "./tiles";
+export type { Gallery } from "./tiles";
 export { buildSpecimen, specimenBody, SPECIMEN_TITLE, SPECIMEN_FRONTMATTER } from "./specimen";

@@ -856,6 +856,9 @@ for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);
   if (i >= 0 && !names.includes(`${n}-b`)) names.splice(i, 0, `${n}-b`);
 }
+// "tiles": the editor's gallery tiles, captured on screen after the fixtures.
+const withTiles = !only.length || names.includes("tiles");
+if (names.includes("tiles")) names.splice(names.indexOf("tiles"), 1);
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -928,7 +931,44 @@ await withChrome(async (browser) => {
         first < 0 ? "" : `${before.length} -> ${texts.length} pages, first change on page ${first + 1}:\n        was: ${(before[first] ?? "(none)").slice(0, 160)}\n        now: ${(texts[first] ?? "(none)").slice(0, 160)}`);
     }
   }
+  if (withTiles) await checkTiles(browser);
 });
+
+/**
+ * The theme editor's gallery tiles (tests/render/current.ts), captured on
+ * screen at the width the editor gives them. Each value of a gallery must
+ * show: its tile differs from every other value's and from the empty tile.
+ * index.html in tests/out/render/tiles/ lays them all out for review.
+ */
+async function checkTiles(browser) {
+  const root = `${dir}/tiles`;
+  if (!existsSync(`${root}/index.json`)) return check("tiles: built", false);
+  const index = JSON.parse(readFileSync(`${root}/index.json`, "utf8"));
+  const rows = [];
+  for (const [theme, gals] of Object.entries(index)) {
+    const empty = (await browser.screenshot(`${root}/${theme}/empty.html`)).png;
+    const same = [], blank = [];
+    let count = 0;
+    for (const [key, values] of Object.entries(gals)) {
+      const shots = [];
+      for (const v of values) {
+        const { png } = await browser.screenshot(`${root}/${theme}/${key}=${v}.html`);
+        writeFileSync(`${root}/${theme}/${key}=${v}.png`, png);
+        shots.push(png);
+        count++;
+        if (png.equals(empty)) blank.push(`${key}=${v}`);
+      }
+      for (let i = 0; i < shots.length; i++) for (let j = i + 1; j < shots.length; j++) {
+        if (shots[i].equals(shots[j])) same.push(`${key}: ${values[i]} = ${values[j]}`);
+      }
+      rows.push(`<tr><th>${theme}<br>${key}</th>${values.map((v) => `<td><img src="${theme}/${key}=${v}.png"><br>${v}</td>`).join("")}</tr>`);
+    }
+    check(`tiles (${theme}): ${count} tiles, none empty`, blank.length === 0, blank.join(", "));
+    if (theme === "distinct") check(`tiles (${theme}): every value of a gallery looks different`, same.length === 0, same.join("; "));
+    else if (same.length) console.log(`INFO  tiles (${theme}): alike by the theme's own values: ${same.join("; ")}`);
+  }
+  writeFileSync(`${root}/index.html`, `<!DOCTYPE html><meta charset="utf-8"><style>body{font:12px sans-serif}td,th{vertical-align:top;padding:4px;border:1px solid #ccc}img{width:240px}</style><table>${rows.join("\n")}</table>`);
+}
 
 if (update) {
   const sorted = Object.fromEntries(Object.keys(baseline).sort().map((k) => [k, baseline[k]]));
