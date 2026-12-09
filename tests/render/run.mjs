@@ -686,7 +686,8 @@ function variants(name, r, expect) {
   for (const [probe, ok] of Object.entries(expect)) check(`${name}: ${probe} variant`, !!p[probe] && ok(p[probe]), JSON.stringify(p[probe]));
   check(`${name}: nested list, footnotes and task list keep their markers`,
     p["nested-li"]?.list === "decimal" && p["nested-li"]?.before === "none" && p["fn-li"]?.list === "decimal" && p["fn-li"]?.before === "none"
-    && p["task-li"]?.list === "disc", JSON.stringify([p["nested-li"], p["fn-li"], p["task-li"]].map((x) => x && [x.list, x.before])));
+    // A task item has no bullet (its checkbox stands in for it, 1.7), whatever the variant.
+    && p["task-li"]?.list === "none", JSON.stringify([p["nested-li"], p["fn-li"], p["task-li"]].map((x) => x && [x.list, x.before])));
   const items = r.olItems ?? [];
   const cont = items.filter(([, split]) => split);
   check(`${name}: the list is split inside an item`, cont.length > 0, JSON.stringify(items.map(([n, s]) => `${n}${s ? "+" : ""}`)));

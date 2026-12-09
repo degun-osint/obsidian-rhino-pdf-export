@@ -505,6 +505,11 @@ h1, h2, h3, h4, h5, h6, th, pre, code, kbd, a, svg, .cover, .toc, .pagedjs_margi
 
 ul, ol { margin: 2mm 0 2mm 5mm; padding-left: 5mm; }
 li { margin-bottom: 1.5mm; }
+/* Task items: the checkbox stands where the bullet was, as in Obsidian's
+   reading view (until 1.6 both printed, a bullet before each box). */
+li.task-list-item { list-style: none; }
+/* Horizontal margins only: the line keeps its height, the page its layout. */
+.task-list-item-checkbox { margin-left: -1.35em; margin-right: 0.45em; }
 
 blockquote {
   background: var(--rh-quote-background);
