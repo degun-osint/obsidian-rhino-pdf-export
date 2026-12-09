@@ -57,17 +57,18 @@ export function noteBlock(opts: {
   const { prev, draft, saved, base, config, pinThemeId } = opts;
   const themeOnly = changedKeys(draft, saved).filter((k) => !OVERRIDABLE_KEYS.includes(k) && k !== "coverInfoFields");
   if (!pinThemeId && changedKeys(draft, saved).every((k) => themeOnly.includes(k))) return { block: null, themeOnly };
+  // The cover info list replaces the theme's: written only when it differs,
+  // even empty (a note can ask for no cover info at all). Given to the merge,
+  // it keeps its place in the block.
+  const ownList = !same(draft.coverInfoFields, base.coverInfoFields);
   const block = mergeDocConfigBlock({
     prev,
     diff: diffFromTheme(draft, base),
     previousOverrides: config.overrides,
-    coverInfo: [],
+    coverInfo: ownList ? [...draft.coverInfoFields] : [],
     pinThemeId,
   });
-  // The cover info list replaces the theme's: written only when it differs,
-  // even empty (a note can ask for no cover info at all).
-  if (same(draft.coverInfoFields, base.coverInfoFields)) delete block.coverInfo;
-  else block.coverInfo = [...draft.coverInfoFields];
+  if (ownList && draft.coverInfoFields.length === 0) block.coverInfo = [];
   return { block, themeOnly };
 }
 
