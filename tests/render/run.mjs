@@ -159,7 +159,9 @@ const INSPECT = `(() => {
       bg: cs.backgroundColor, bgImage: cs.backgroundImage, borderLeft: cs.borderLeftWidth, borderTop: cs.borderTopWidth, shadow: cs.boxShadow,
       fontStyle: cs.fontStyle, list: cs.listStyleType, marker: getComputedStyle(e, "::marker").color,
       hyphens: cs.hyphens, lang: e.closest("[lang]")?.lang ?? null, width: Math.round(e.getBoundingClientRect().width),
-      before: before.content, beforeBg: before.backgroundColor, beforeSize: before.fontSize }];
+      before: before.content, beforeBg: before.backgroundColor, beforeSize: before.fontSize,
+      // Inside a list item: horizontal offset from the item's left edge.
+      inLi: e.tagName !== "LI" && e.closest("li") ? Math.round(e.getBoundingClientRect().left - e.closest("li").getBoundingClientRect().left) : null }];
   }));
   // Items of the list marked data-probe="ol", in page order: number, split
   // continuation or not, ::before content.
@@ -686,8 +688,13 @@ function variants(name, r, expect) {
   for (const [probe, ok] of Object.entries(expect)) check(`${name}: ${probe} variant`, !!p[probe] && ok(p[probe]), JSON.stringify(p[probe]));
   check(`${name}: nested list, footnotes and task list keep their markers`,
     p["nested-li"]?.list === "decimal" && p["nested-li"]?.before === "none" && p["fn-li"]?.list === "decimal" && p["fn-li"]?.before === "none"
-    // A task item has no bullet (its checkbox stands in for it, 1.7), whatever the variant.
+    // A bulleted task item has no bullet (its checkbox stands in for it, 1.7), whatever the variant.
     && p["task-li"]?.list === "none", JSON.stringify([p["nested-li"], p["fn-li"], p["task-li"]].map((x) => x && [x.list, x.before])));
+  // As in Obsidian's reading view: a bulleted task's box in the bullet's place,
+  // a numbered task keeps its number (here the variant's) and its box after it.
+  check(`${name}: task boxes, bulleted in the bullet's place, numbered after the number`,
+    p["utask-box"]?.inLi < 0 && p["otask-box"]?.inLi >= 0 && p["otask-li"]?.before !== "none" && p["otask-li"]?.list === "none",
+    JSON.stringify({ utask: p["utask-box"]?.inLi, otask: p["otask-box"]?.inLi, num: p["otask-li"]?.before }));
   const items = r.olItems ?? [];
   const cont = items.filter(([, split]) => split);
   check(`${name}: the list is split inside an item`, cont.length > 0, JSON.stringify(items.map(([n, s]) => `${n}${s ? "+" : ""}`)));

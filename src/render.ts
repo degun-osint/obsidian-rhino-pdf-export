@@ -1103,7 +1103,7 @@ const TILE_CSS = `
 /* --- Gallery tile --- */
 html, body.rh-tile { margin: 0; }
 body.rh-tile { padding: 4mm 5mm; overflow: hidden; }
-body.rh-tile > :first-child, body.rh-tile > :first-child > :first-child { margin-top: 0; padding-top: 0; }
+body.rh-tile > :first-child, body.rh-tile > .toc > h2 { margin-top: 0; }
 .toc li a[data-page]::after { content: attr(data-page); }
 `;
 

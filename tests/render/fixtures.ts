@@ -446,7 +446,7 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
 <h2>Listes</h2>${para}
 <ol data-probe="ol">${items}</ol>
 <ol start="5"><li>START-5 ${words(5)}</li><li>START-6 ${words(5)}</li></ol>
-<ul class="contains-task-list"><li data-probe="ul-li">Puce<ul><li>Sous-puce</li></ul></li><li>Puce deux</li><li data-task="" class="task-list-item" data-probe="task-li"><input type="checkbox" class="task-list-item-checkbox">Tâche</li></ul>
+<ul class="contains-task-list"><li data-probe="ul-li">Puce<ul><li>Sous-puce</li></ul></li><li>Puce deux</li><li data-task="" class="task-list-item" data-probe="task-li"><input type="checkbox" class="task-list-item-checkbox" data-probe="utask-box">Tâche</li></ul>
 <h2>Tableau</h2>
 <table><thead><tr><th data-probe="th">Colonne</th><th>Texte</th></tr></thead><tbody>${rows}</tbody></table>
 <h2>Citation et callouts</h2>
@@ -457,7 +457,8 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
 <hr data-probe="hr">
 <p>Note<sup class="footnote-ref"><a href="#fn-1">[1]</a></sup>.</p>
 <section class="footnotes"><hr><ol><li id="fn-1" data-probe="fn-li"><p>Pied.</p></li></ol></section>
-<p>END-MARKER</p>`;
+<p>END-MARKER</p>
+<ol class="contains-task-list"><li data-task="" class="task-list-item" dir="auto" data-probe="otask-li"><input type="checkbox" class="task-list-item-checkbox" data-probe="otask-box">Tâche numérotée</li><li data-task="x" class="task-list-item is-checked" dir="auto"><input type="checkbox" class="task-list-item-checkbox" checked="">Faite</li></ol>`;
   write("v1", buildHtml(body, "Variantes", {
     ...base, showToc: true, listNumberStyle: "big", bulletStyle: "dash", tableStyle: "lined", tableHeader: "rule",
     tableHeaderCase: "uppercase", quoteStyle: "bar", calloutStyle: "flat", codeStyle: "light", ruleStyle: "dots",

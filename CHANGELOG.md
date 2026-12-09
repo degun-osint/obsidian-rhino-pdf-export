@@ -7,9 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- A task item printed a bullet before its checkbox. The checkbox now stands
-  where the bullet was, as in Obsidian's reading view, and its text lines up
-  with the other items of the list.
+- A bulleted task item printed a bullet before its checkbox. The checkbox
+  now stands where the bullet was, and its text lines up with the other
+  items of the list; a numbered task item keeps its number, the checkbox
+  after it. Both as in Obsidian's reading view.
 
 ## [1.6.0] - 2026-12-09
 
