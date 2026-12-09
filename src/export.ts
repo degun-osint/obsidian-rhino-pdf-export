@@ -151,6 +151,9 @@ function annotateLinks(app: App, host: HTMLElement, sourcePath: string): void {
     const cache = subpath ? app.metadataCache.getFileCache(file) : null;
     const target = cache ? resolveSubpath(cache, subpath) : null;
     if (target?.type === "heading") a.setAttribute("data-rh-heading", target.current.heading);
+    // A heading Obsidian does not resolve (written as it displays, a link in
+    // it): links.ts looks for it by its text.
+    else if (subpath && !subpath.startsWith("#^")) a.setAttribute("data-rh-heading", subpath.split("#").filter(Boolean).pop() ?? "");
   }
 }
 
@@ -425,6 +428,8 @@ export interface ExportRequest {
   /** Aborting stops the export at its next step: no file is written. */
   signal?: AbortSignal;
   onProgress?: (p: ExportProgress) => void;
+  /** Shared by the exports of a folder: a note linked from several is rendered once. */
+  appendixCache?: AppendixCache;
 }
 
 /**
@@ -432,7 +437,7 @@ export interface ExportRequest {
  * dialog-less quick-export command, so both produce identical output.
  */
 export async function exportNoteToPdf(req: ExportRequest): Promise<void> {
-  const { app, file, theme, coverInfoKeys, outputPath, assets, signal, onProgress } = req;
+  const { app, file, theme, coverInfoKeys, outputPath, assets, signal, onProgress, appendixCache } = req;
 
   throwIfCancelled(signal);
   onProgress?.({ phase: "render" });
@@ -443,7 +448,7 @@ export async function exportNoteToPdf(req: ExportRequest): Promise<void> {
 
   let appendices: AppendixNote[] | undefined;
   if (theme.internalLinks === "appendix") {
-    const found = await collectAppendices(app, file, bodyHtml, theme, { signal, onProgress });
+    const found = await collectAppendices(app, file, bodyHtml, theme, { signal, onProgress, cache: appendixCache });
     if (found.capped) new Notice(`Rhino PDF — only the first ${MAX_APPENDICES} linked notes were added as appendices.`, 8000);
     appendices = found.notes;
   }

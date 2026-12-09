@@ -1295,6 +1295,19 @@ async function settleTests() {
   check("links: a tag keeps its class as text", !!doc.querySelector("span.tag.rh-unlinked"));
   check("links: the annotations are gone from the document", !/data-rh-(path|self|heading)/.test(html));
   check("links: footnotes, web and mail links stay", hrefs.includes("#fn-1") && hrefs.includes("https://example.org") && hrefs.includes("mailto:a@b.c"));
+  // A heading with markup: Obsidian resolves the link written as the heading
+  // is (data-heading); one written as it displays, or loosely, is found by
+  // its text.
+  const marked = `<h2 data-heading="Avec [[Start here|un lien]] et *italique*">Avec <span>un lien</span> et <em>italique</em></h2><p>` +
+    `${A("#x", "shown", ` data-rh-self="" data-rh-heading="Avec un lien et italique"`)} ${A("#x", "loose", ` data-rh-self="" data-rh-heading="avec un LIEN, et italique"`)} ` +
+    `${A("#x", "raw", ` data-rh-self="" data-rh-heading="Avec [[Start here|un lien]] et *italique*"`)} ${A("#x", "none", ` data-rh-self="" data-rh-heading="Autre chose"`)}</p>`;
+  // Numbered: the heading's text starts with its number.
+  const hdoc = new JSDOM(buildHtml(marked, "T", { ...theme, numberHeadings: true }, NO_ASSETS, vars)).window.document;
+  const hid = hdoc.querySelector("h2")?.id;
+  const hhref = (t: string) => Array.from(hdoc.querySelectorAll("body a")).find((a) => a.textContent === t)?.getAttribute("href");
+  check("links: a heading with markup, as written, as displayed, loosely",
+    !!hid && ["shown", "loose", "raw"].every((t) => hhref(t) === `#${hid}`), ["shown", "loose", "raw"].map(hhref).join(" "));
+  check("links: a heading the note does not have, in the note itself: text", hhref("none") === undefined);
   const noLinks = "<p>a</p><h2>b</h2>";
   check("links: a body without a link is not serialized again",
     buildHtml(noLinks, "T", theme, NO_ASSETS, vars).includes(noLinks));

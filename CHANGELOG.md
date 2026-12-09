@@ -20,9 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   document links to, then the notes those link to, is added at the end of
   the PDF, sorted by folder then title, each on its own page with its
   properties in a table; the links lead to them, and the table of contents
-  lists them. "Appendices title" and "Properties left out of appendices"
-  set the title and the keys the table leaves out. The default prints such
-  links as text.
+  and the bookmarks list them, without their headings. A note linked from
+  several notes of a folder export is rendered once. "Appendices title" and
+  "Properties left out of appendices" set the title and the keys the table
+  leaves out. The default prints such links as text.
 - **Link color** (`linkColor`): the color of links, until now the
   browser's blue, which stays the default. Dossier, Report, Academic and
   Memo use a color of their palette. A click on a link in the theme editor
@@ -43,8 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Links to other notes pointed at the export's temporary folder, whose path
   was written into the PDF, and opened nothing. A link to a heading of the
-  note, or in a merged export to another note of the folder, now leads to it
-  inside the PDF; a link to a note outside the PDF, to a block, to a missing
+  note (even one with formatting in its text, or numbered by the theme), or
+  in a merged export to another note of the folder, now leads to it inside
+  the PDF; a link to a note outside the PDF, to a block, to a missing
   note, and a tag print as text. Web and email links are unchanged.
 - A bulleted task item printed a bullet before its checkbox. The checkbox
   now stands where the bullet was, and its text lines up with the other

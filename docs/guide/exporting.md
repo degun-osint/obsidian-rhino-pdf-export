@@ -71,7 +71,7 @@ rhino-pdf:
   appendixTitle: Annexes
 ```
 
-With appendices, every note the document links to is added after it, then every note those link to, each note once. They are sorted by folder, then by title, under the title of **Appendices title**. Each starts a page, with its folder's name above its title, then its properties in a table and its text. The table leaves out identifiers (`id`, keys ending in `_id`), the note's `rhino-pdf` block and the keys of **Properties left out of appendices** (a theme setting: `aliases`, `cssclasses` and `tags` by default). A wikilink in a property leads to its appendix too. The table of contents lists the appendices whatever its depth, without their headings; the headings of an appendix never start a page and are not numbered.
+With appendices, every note the document links to is added after it, then every note those link to, each note once. They are sorted by folder, then by title, under the title of **Appendices title**. Each starts a page, with its folder's name above its title, then its properties in a table and its text. The table leaves out identifiers (`id`, keys ending in `_id`), the note's `rhino-pdf` block and the keys of **Properties left out of appendices** (a theme setting: `aliases`, `cssclasses` and `tags` by default). A wikilink in a property leads to its appendix too. The table of contents lists the appendices whatever its depth, and so do the PDF bookmarks, without their headings; the headings of an appendix never start a page and are not numbered.
 
 The appendices take the theme of the document: their own `rhino-pdf` block is not read. A canvas, an image or a PDF is never added. The export stops at 200 notes and says so: a note linking to the whole vault would otherwise put it in the PDF.
 

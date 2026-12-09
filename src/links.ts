@@ -47,18 +47,31 @@ function fragment(href: string): string {
   }
 }
 
-/** The first heading of a part that matches, given an id if it has none. */
+/** A heading's text as displayed, without the number numberHeadings writes into it. */
+function displayed(h: Element): string {
+  const copy = h.cloneNode(true) as Element;
+  for (const num of Array.from(copy.querySelectorAll(".rhino-heading-num"))) num.remove();
+  return copy.textContent ?? "";
+}
+
+/** Case, accents aside, punctuation and markup as spaces: how a heading may be written in a link. */
+const loose = (s: string) => squash(s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " "));
+
+/**
+ * The first heading of a part that matches, given an id if it has none: as
+ * written (the metadata cache's text, `data-heading`), as displayed, then
+ * loosely (a link Obsidian did not resolve itself).
+ */
 function headingAnchor(part: LinkPart, heading: string, ids: { n: number }, partOf: (el: Element) => LinkPart | undefined): string | null {
-  const wanted = squash(heading);
-  for (const h of Array.from(part.el.querySelectorAll("h1, h2, h3, h4, h5, h6"))) {
-    // Not a heading of a part nested in this one.
-    if (partOf(h) !== part) continue;
-    const shown = [squash(h.getAttribute("data-heading") ?? ""), squash(h.textContent ?? "")];
-    if (!shown.includes(wanted)) continue;
-    if (!h.id) h.id = `rh-link-${ids.n++}`;
-    return h.id;
-  }
-  return null;
+  // Not a heading of a part nested in this one.
+  const own = Array.from(part.el.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter((h) => partOf(h) === part);
+  const texts = (h: Element) => [h.getAttribute("data-heading") ?? "", displayed(h)];
+  const h =
+    own.find((h) => texts(h).map(squash).includes(squash(heading))) ??
+    own.find((h) => loose(heading) !== "" && texts(h).map(loose).includes(loose(heading)));
+  if (!h) return null;
+  if (!h.id) h.id = `rh-link-${ids.n++}`;
+  return h.id;
 }
 
 /** The link's text, without the link: a span, a hook for styling later. */
