@@ -7,7 +7,8 @@
  *   > [!kv] Group title           one row per list item: label | text
  *   > - **Label** : text          (the label is the item's first bold, or
  *   > - `CODE` text                its first inline code, shown as a chip)
- *   > [!kv|3]                     the same, three pairs per row
+ *   > [!kv|3]                     the same, three pairs per row (a code
+ *                                 label fills its cell, tinted)
  *   > [!cols|2] Title             one column per list item, label above
  *   > [!cards|3]                  one card per item: **E** *Label* text
  *   > [!severity|critical] 01     one row: level and number | text
@@ -118,7 +119,7 @@ function kvCells(tr: HTMLElement, li: Element): void {
   const start = itemStart(li);
   const label = takeLead(start, ["STRONG", "B", "CODE"]);
   dropIfEmpty(start, li);
-  const head = tr.createEl("td", { cls: "rh-kv-label" });
+  const head = tr.createEl("td", { cls: label?.nodeName === "CODE" ? "rh-kv-label rh-kv-code" : "rh-kv-label" });
   if (label?.nodeName === "CODE") head.appendChild(label);
   else if (label) moveChildren(label, head);
   moveChildren(li, tr.createEl("td", { cls: "rh-kv-text" }));

@@ -49,7 +49,7 @@ Six callout types are laid out as blocks in the PDF: an opening paragraph, a tin
 
 **memo**: a remark in a box tinted with the accent color.
 
-**kv**: one row per list item. The first bold of the item is its label, or its first inline code, shown as a chip; the colon after the label is dropped. `kv|2` to `kv|4` put two to four pairs on a row, which suits short codes. An item without a label keeps all its text.
+**kv**: one row per list item. The first bold of the item is its label, or its first inline code, shown as a chip; the colon after the label is dropped. `kv|2` to `kv|4` put two to four pairs on a row, which suits short codes: there, a code label sits on a cell tinted with the surface color, as tall as its row. An item without a label keeps all its text.
 
 **cols**: one column per item, its bold printed above it as the column's label.
 

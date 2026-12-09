@@ -566,7 +566,9 @@ const SPECS = {
     check("blk: the middle card's rule in the primary color lightened (#608096)",
       !!rule && [96, 128, 150].every((v, k) => Math.abs(Number(rule[k + 1]) * 255 - v) < 1), p["blk-card2"]?.shadow);
     check("blk: moderate severity color", p["blk-moderate"]?.bg === "rgb(79, 109, 138)", p["blk-moderate"]?.bg);
-    check("blk: a source code as a chip", p["blk-chip"]?.bg !== "rgba(0, 0, 0, 0)" && p["blk-chip"]?.weight === "700", JSON.stringify(p["blk-chip"]));
+    // The reference (page 7): the code's whole cell in the surface color, the code itself bare.
+    check("blk: a source code fills its cell, tinted", p["blk-code-cell"]?.beforeBg === "rgb(243, 233, 220)"
+      && p["blk-chip"]?.bg === "rgba(0, 0, 0, 0)", JSON.stringify([p["blk-code-cell"]?.beforeBg, p["blk-chip"]?.bg]));
     const t = all(r.pages);
     check("blk: every block of the note", ["Brightwater Yards did not suffer", "CONFIDENCE LEVEL", "CLIENT FILES", "No intrusive action",
       "ESTABLISHED", "IPO", "CRITICAL 01", "MODERATE 06", "PRIORITY 1: IMMEDIATE", "REDUCE THE OPEN-SOURCE EXPOSURE"].every((w) => t.includes(w)), t.slice(0, 300));

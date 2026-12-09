@@ -1028,8 +1028,8 @@ table.rh-block-table td > :last-child { margin-bottom: 0; }
 .rh-kv[data-cols="2"] table.rh-block-table td.rh-kv-label { width: 13%; padding-right: 2mm; }
 .rh-kv[data-cols="3"] table.rh-block-table td.rh-kv-label { width: 8%; padding-right: 2mm; }
 .rh-kv[data-cols="4"] table.rh-block-table td.rh-kv-label { width: 6%; padding-right: 2mm; }
-.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-kv-text { padding-right: 3mm; }
-/* A code label is a chip. */
+.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-kv-text { padding-right: 1mm; }
+/* A code label is a chip (in a grid, its whole cell is tinted: below). */
 .rh-kv table.rh-block-table td.rh-kv-label code {
   display: inline-block;
   padding: 0.4mm 1.5mm;
@@ -1041,6 +1041,48 @@ table.rh-block-table td > :last-child { margin-bottom: 0; }
   border-radius: 1px;
 }
 .rh-kv table.rh-block-table td.rh-pad { border-bottom-color: transparent; }
+/* A grid (kv|2 to kv|4), after page 7 of the reference: the rule stops
+   between two pairs, and a code label fills its cell with the surface color,
+   the code centred on it. The gap between pairs is a transparent right
+   border on the text. The rule is an inset shadow, which stays inside the
+   borders: a bottom border would run under the gap (the corner is mitred),
+   and a gradient prints as a blurred image, twice as thick. The tint is a
+   box under the code, placed off the rule and off the gap before the text:
+   the cell's own background would touch both. */
+.rh-kv:not([data-cols="1"]) table.rh-block-table td {
+  border-bottom: 0;
+  /* -1px spread, -2px offset: the shadow's hole overflows the cell's sides,
+     which leaves only the bottom 1px (a plain inset 0 -1px leaves a seam on
+     each side in the PDF). */
+  box-shadow: inset 0 -2px 0 -1px var(--rh-rule);
+}
+.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-kv-text:not(:last-child) { border-right: 4.5mm solid transparent; }
+.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-pad { box-shadow: none; }
+.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-kv-code {
+  position: relative;
+  padding-right: 2.5mm;
+  text-align: center;
+}
+.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-kv-code::before {
+  content: "";
+  position: absolute;
+  top: 1.7mm;
+  bottom: 1.7mm;
+  left: 0;
+  right: 2.5mm;
+  background: var(--rh-surface);
+  border-radius: 0.6mm;
+}
+.rh-kv[data-cols="3"] table.rh-block-table td.rh-kv-code { width: 9.5%; }
+.rh-kv[data-cols="4"] table.rh-block-table td.rh-kv-code { width: 7.5%; }
+.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-kv-code code {
+  position: relative;
+  padding: 0;
+  font-size: 7.5pt;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  background: none;
+}
 
 /* cols and cards: equal columns, apart by a transparent border (cell widths
    stay at 100 % of the table). A card's outline and top rule are inset

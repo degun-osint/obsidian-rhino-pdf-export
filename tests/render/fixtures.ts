@@ -682,10 +682,10 @@ if (dossierTheme && fs.existsSync(`${process.cwd()}/rhino-pdf-demo/Content block
   const { fm, body } = readNote("Content blocks.md");
   const config = validateDocConfig(fm["rhino-pdf"]);
   const title = String(fm.title);
-  // Probes only: a kv label, the middle card, a moderate severity label, a chip.
+  // Probes only: a kv label, the middle card, a moderate severity label, a code cell of the grid.
   write("blk", buildHtml(markdownToHtml(body), title, resolveTheme(dossierTheme, config), A, makeDocVars(title, "demo-blocks", fm))
     .replace('<td class="rh-kv-label">', '<td class="rh-kv-label" data-probe="blk-label">')
     .replace('<td class="rh-card" data-tone="2">', '<td class="rh-card" data-tone="2" data-probe="blk-card2">')
     .replace('data-level="moderate"><tbody><tr><td class="rh-sev-label">', 'data-level="moderate"><tbody><tr><td class="rh-sev-label" data-probe="blk-moderate">')
-    .replace("<code>JC</code>", '<code data-probe="blk-chip">JC</code>'));
+    .replace('<td class="rh-kv-label rh-kv-code"><code>JC</code>', '<td class="rh-kv-label rh-kv-code" data-probe="blk-code-cell"><code data-probe="blk-chip">JC</code>'));
 }
