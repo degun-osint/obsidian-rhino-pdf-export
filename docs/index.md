@@ -23,6 +23,10 @@ features:
     details: A rhino-pdf block in the frontmatter overrides any setting of the theme for one note, and the export overrides both, in the theme editor, right before exporting.
   - title: Real pages
     details: Header and footer zones with the current section, page numbers, a table of contents with page numbers, table headers repeated on every page, PDF bookmarks.
+  - title: See it before you export
+    details: The theme editor lays out a sample document, or the note you export, page by page next to the settings. Colors change as you pick them; a click on the page opens the setting that styles it.
+  - title: Linked notes come along
+    details: The notes a document links to can be added at the end as appendices, sorted by folder, with their properties in a table. The links of the PDF lead to them.
   - title: Content blocks
     details: Six callout types become key-value rows, columns, cards or severity rows in the PDF, and stay ordinary callouts in Obsidian.
   - title: Folders as one document

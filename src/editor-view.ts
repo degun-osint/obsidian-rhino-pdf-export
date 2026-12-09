@@ -456,8 +456,11 @@ export class ThemeEditorView extends ItemView {
       if (bar.toNote && this.noteSaved) bar.toNote.disabled = !this.pinTheme && same(d.theme, this.noteSaved);
       if (bar.toTheme && this.themeSaved) bar.toTheme.disabled = Object.keys(themePatch(d.theme, this.themeSaved)).length === 0;
     }
-    // Not in the 1.13 typings: the tab's title follows getDisplayText().
+    // Not in the 1.13 typings: the tab's title follows getDisplayText(), and
+    // the title bar of the view, which updateHeader() leaves as it was set
+    // when the view opened ("Theme editor", before the draft existed).
     (this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+    (this as unknown as { titleEl?: HTMLElement }).titleEl?.setText(this.getDisplayText());
   }
 
   private buildInspector(parent: HTMLElement): void {

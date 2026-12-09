@@ -14,7 +14,9 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 ## Features
 
 - **Themes**: five built in (Minimal, Dossier, Report, Academic, Memo), duplicate one or create your own; shared as JSON files
-- **Per-note settings**: a `rhino-pdf` block in the frontmatter overrides any theme setting for one note; the export opens the note in the theme editor, where any setting can change for one export, or be saved to the note or the theme
+- **Theme editor**: every setting of a theme next to a sample document laid out as the PDF will be; colors change as you pick them, each choice of a list drawn as a small tile, a click on the sample opens the setting that styles it
+- **Per-note settings**: a `rhino-pdf` block in the frontmatter overrides any theme setting for one note; the export opens the note itself in the theme editor, where any setting can change for one export, or be saved to the note or the theme
+- **Links between notes**: a link to a heading leads to it in the PDF; the notes a document links to can be added at the end as appendices, with their properties in a table, so that the links still lead somewhere
 - **Covers**: classic, or a full page (band or minimal) with logo, eyebrow, info grid and background picture
 - **Table of contents** with page numbers, dot leaders and numbered headings; **PDF bookmarks**
 - **Header and footer**: six zones with the title, author, current section, page numbers, logo, any frontmatter field

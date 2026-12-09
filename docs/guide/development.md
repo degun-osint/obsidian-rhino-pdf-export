@@ -24,7 +24,7 @@ npm run test:render -- --against <commit>   # page by page pixel comparison with
 ## How an export works
 
 1. Obsidian renders the note into an element kept off screen, as it would in reading view, plugins included.
-2. The plugin turns that HTML into a complete document: cover, table of contents, content blocks, the theme's stylesheet (CSS variables over a static print stylesheet), the paged.js script.
+2. The plugin turns that HTML into a complete document: cover, table of contents, content blocks, the appendices of linked notes, links pointed at their target inside the PDF, the theme's stylesheet (CSS variables over a static print stylesheet), the paged.js script.
 3. A hidden window loads the document; paged.js splits it into pages, with the header, footer and page numbers.
 4. Electron prints the window to PDF, and the plugin adds the bookmarks and properties with pdf-lib.
 
@@ -37,6 +37,16 @@ src/
 ├── types.ts          # DocConfig, PluginSettings
 ├── themes.ts         # Built-in themes, blank theme, duplication
 ├── settings.ts       # Settings tab
+├── editor-view.ts    # Theme editor tab, also the export tab of a note
+├── theme-draft.ts    # The editor's unsaved theme, undo and redo
+├── doc-session.ts    # What Export, Save to note and Save to theme write
+├── specimen.ts       # Sample document of the theme editor
+├── tiles.ts          # One tile per choice of a list setting
+├── pick.ts           # Click on the preview to find the setting
+├── theme-style.ts    # Theme to CSS variables, changes painted in place
+├── core.ts           # The renderer without Obsidian, for the editor and the site
+├── font-rows.ts      # Embedded font rows, settings page and editor
+├── confirm.ts        # Yes/no dialog
 ├── batch.ts          # Folder export, separate or merged
 ├── preview.ts        # Live preview of the editor and the batch dialog
 ├── doc-config-ui.ts  # "This document" section of the batch dialog
@@ -49,11 +59,13 @@ src/
 ├── fit-svg.ts        # Scales diagrams to the page
 ├── render.ts         # HTML of the document, generated part of the stylesheet
 ├── blocks.ts         # Content blocks
+├── links.ts          # Links pointed inside the PDF, or turned into text
 ├── print.css         # Static print stylesheet, driven by CSS variables
 ├── session.ts        # Private temporary folder
 ├── layout.ts         # Waiting for paged.js, progress, cancellation
 ├── pdf.ts            # Hidden window and printToPDF
 ├── remote.ts         # Electron remote access
+├── dom-helpers.ts    # Obsidian's DOM helpers, for tests and the site
 └── vendor/           # paged.js 0.4.3 and the bundled fonts
 ```
 

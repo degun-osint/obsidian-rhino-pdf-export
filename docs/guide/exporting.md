@@ -9,6 +9,8 @@ The note opens in the [theme editor](./theme-editor), in a tab of its own: the n
 
 Change what you like, as in the theme editor: colors show at once, layout changes after a short pause, and a click on the page opens the setting that styles it. **This document** comes first: subtitle, cover, table of contents, links to other notes, watermark, classification, and the frontmatter fields listed on the cover. A setting the note's own `rhino-pdf` block sets is marked *set by this note*.
 
+![Exporting a note: its theme and the three buttons at the top, This document below, the note laid out on the right](/pages/export-tab.webp)
+
 Then one of three buttons:
 
 | Button | What it does |
