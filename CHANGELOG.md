@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lists them. "Appendices title" and "Properties left out of appendices"
   set the title and the keys the table leaves out. The default prints such
   links as text.
+- **Link color** (`linkColor`): the color of links, until now the
+  browser's blue, which stays the default. Dossier, Report, Academic and
+  Memo use a color of their palette. A click on a link in the theme editor
+  opens it.
 
 ### Changed
 - **Export note as PDF opens the theme editor on the note**, in place of

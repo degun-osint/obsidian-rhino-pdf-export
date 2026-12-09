@@ -164,6 +164,10 @@ body {
   page-break-after: always;
 }
 
+/* --- Links: their color (linkColor, the browser's blue by default). A link
+   that leads nowhere in the PDF is a span by then (links.ts). --- */
+a { color: var(--rh-link); }
+
 /* --- External link rendering --- */
 .rhino-url {
   color: var(--rh-url);

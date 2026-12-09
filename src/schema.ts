@@ -368,6 +368,12 @@ export const FIELDS = {
       options: [["off", "Keep as links"], ["inline", "Show inline"], ["footnote", "As footnote"]],
     },
   },
+  // 1.7: until then links printed in the browser's blue, which is the default:
+  // a theme from before 1.7 prints as it did.
+  linkColor: {
+    kind: "color", effect: "paint", css: { var: "--rh-link" }, default: "#0000ee", doc: true,
+    ui: { label: "Link color", desc: "Links that lead somewhere: web pages, headings, other notes printed in the PDF. A link that leads nowhere prints as text." },
+  },
   // 1.7: a link to a note outside the PDF prints as text, or the note is added
   // after the document and the link leads to it.
   internalLinks: {
@@ -631,7 +637,7 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
     heading: "Header and footer",
     fields: ["showHeaderLogo", "headerLogoHeight", "headerText", "showPagination", "paginationFormat", "footerText", "bareFirstPage"],
   },
-  { heading: "Links", fields: ["urlDisplay", "internalLinks", "appendixTitle", "appendixHiddenProperties"] },
+  { heading: "Links", fields: ["linkColor", "urlDisplay", "internalLinks", "appendixTitle", "appendixHiddenProperties"] },
   {
     heading: "Header and footer zones",
     desc: "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there.",

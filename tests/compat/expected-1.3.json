@@ -58,6 +58,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -204,6 +205,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -355,6 +357,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -485,6 +488,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -620,6 +624,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -775,6 +780,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -960,6 +966,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -1134,6 +1141,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -1296,6 +1304,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [
@@ -1451,6 +1460,7 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "linkColor": "#0000ee",
     "internalLinks": "text",
     "appendixTitle": "Appendices",
     "appendixHiddenProperties": [

@@ -197,7 +197,7 @@ const everyField: PdfTheme = {
   customCss: "h2 { color: red }", pageBackground: "#f4eadd",
   severityCritical: "#600000", severityHigh: "#a04000", severityModerate: "#304060", severityLow: "#306030",
   cardColors: "custom", cardColor1: "#102030", cardColor2: "#405060", cardColor3: "#706050",
-  internalLinks: "appendix", appendixTitle: "Annexes", appendixHiddenProperties: ["case_id"],
+  linkColor: "#205020", internalLinks: "appendix", appendixTitle: "Annexes", appendixHiddenProperties: ["case_id"],
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
@@ -1069,20 +1069,20 @@ async function settleTests() {
         <h1 ${W("group:Heading 1")}>A</h1>
         <h2 ${W("group:Heading 2")}><span class="rhino-heading-num" ${W("numberHeadings")}>1.1</span> B</h2>
         <h3 ${W("group:Heading 3")}>C</h3><h4 ${W("group:Heading 4")}>D</h4><h5 ${W("headingFont")}>E</h5><h6 ${W("headingFont")}>F</h6>
-        <p ${W("bodyFont")}>Text <code ${W("codeFont")}>x</code> <a href="https://example.com" ${W("urlDisplay")}>link <code ${W("codeFont")}>y</code></a> <span class="rh-date" ${W("bodyFont")}>2026-12-09</span></p>
+        <p ${W("bodyFont")}>Text <code ${W("codeFont")}>x</code> <a href="https://example.com" ${W("linkColor")}>link <code ${W("codeFont")}>y</code></a> <span class="rh-date" ${W("bodyFont")}>2026-12-09</span> <span class="internal-link rh-unlinked" ${W("internalLinks")}>note</span></p>
         <p><img ${W("imageCaptions")}><span class="rh-caption" ${W("imageCaptions")}>Figure</span></p>
         <pre ${W("codeStyle")}><code ${W("codeStyle")}><span class="token comment" ${W("codeStyle")}>// c</span></code></pre>
         <blockquote ${W("quoteStyle")}><p ${W("quoteStyle")}>Q</p></blockquote>
         <div class="callout" data-callout="note" ${W("calloutStyle")}><div class="callout-title" ${W("calloutStyle")}>N</div><div class="callout-content"><p ${W("calloutStyle")}>c</p>
           <table><tbody><tr><td ${W("tableStyle")}>t</td></tr></tbody></table></div></div>
         <hr ${W("ruleStyle")}>
-        <table ${W("tableStyle")}><thead ${W("tableHeader")}><tr><th ${W("tableHeader")}>H</th></tr></thead><tbody><tr><td ${W("tableStyle")}><a href="#b" ${W("urlDisplay")}>l</a></td></tr></tbody></table>
+        <table ${W("tableStyle")}><thead ${W("tableHeader")}><tr><th ${W("tableHeader")}>H</th></tr></thead><tbody><tr><td ${W("tableStyle")}><a href="#b" ${W("linkColor")}>l</a></td></tr></tbody></table>
         <ol ${W("listNumberStyle")}><li ${W("listNumberStyle")}><p ${W("listNumberStyle")}>one</p><ul><li ${W("bulletStyle")}>a</li></ul></li></ol>
         <ul class="contains-task-list"><li class="task-list-item" ${W("bulletStyle")}><input type="checkbox" class="task-list-item-checkbox" ${W("bulletStyle")}>t</li></ul>
         ${["critical", "high", "moderate", "low"].map((l) => `<table class="rh-block rh-severity rh-block-table" data-level="${l}"><tbody><tr><td class="rh-sev-label"><span class="rh-sev-num" ${W(`severity${l[0].toUpperCase()}${l.slice(1)}`)}>01</span></td><td class="rh-sev-text"><p ${W(`severity${l[0].toUpperCase()}${l.slice(1)}`)}>x</p></td></tr></tbody></table>`).join("")}
         <table class="rh-block rh-severity rh-block-table"><tbody><tr><td ${W("group:Blocks")}>no level</td></tr></tbody></table>
         <div class="rh-block rh-cards" ${W("cardColors")}><table class="rh-block-table"><tbody><tr><td data-tone="2" ${W("cardColors")}><div class="rh-card-text" ${W("cardColors")}>c</div></td></tr></tbody></table></div>
-        <div class="rh-block rh-kv" ${W("group:Blocks")}><div class="rh-block-title" ${W("group:Blocks")}>K</div><table class="rh-block-table"><tbody><tr><td class="rh-kv-code" ${W("group:Blocks")}><code ${W("codeFont")}>ID</code></td><td class="rh-kv-text" ${W("group:Blocks")}>v <a href="#c" ${W("urlDisplay")}>l</a></td></tr></tbody></table></div>
+        <div class="rh-block rh-kv" ${W("group:Blocks")}><div class="rh-block-title" ${W("group:Blocks")}>K</div><table class="rh-block-table"><tbody><tr><td class="rh-kv-code" ${W("group:Blocks")}><code ${W("codeFont")}>ID</code></td><td class="rh-kv-text" ${W("group:Blocks")}>v <a href="#c" ${W("linkColor")}>l</a></td></tr></tbody></table></div>
         <div class="rh-block rh-lead"><p ${W("group:Blocks")}>Lead</p></div>
         <div class="legal-footer" ${W("legalText")}><div class="legal-title" ${W("legalTitle")}>L</div>text</div>
         <section class="footnotes" ${W("bodyFontSize")}><hr ${W("bodyFontSize")}><ol><li ${W("bodyFontSize")}><p>n <a href="#r" ${W("bodyFontSize")}>↩</a></p></li></ol></section>
