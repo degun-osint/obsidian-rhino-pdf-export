@@ -24,8 +24,15 @@ const input = JSON.parse(fs.readFileSync(`${__dirname}/../compat/input-1.3.json`
 const theme = sanitizeTheme(input.themes[0], createBlankTheme()).theme;
 
 let saves = 0;
-const plugin = { settings: { themes: [theme], lastUsedThemeId: "loud", lastOutputDir: "" }, saveSettings: async () => { saves++; } };
-const tab = new ThemedPdfSettingTab({} as never, plugin as never);
+const plugin = {
+  settings: { themes: [theme], lastUsedThemeId: "loud", lastOutputDir: "" },
+  saveSettings: async () => { saves++; },
+  manifest: { id: "rhino-pdf-export" },
+};
+// The settings window: what the tab calls on it, not in the typings.
+const opened: unknown[] = [];
+const app = { setting: { openPagePath: (tab: string, path: string[]) => opened.push([tab, path]), close: () => {} } };
+const tab = new ThemedPdfSettingTab(app as never, plugin as never);
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const diff = (before: Record<string, unknown>, after: Record<string, unknown>) =>
@@ -122,10 +129,16 @@ out.list = defs.map(describe);
 
 /** Every item of a page, flattened out of its groups. */
 const pageItems = (page: Item) => (page.items as Item[]).flatMap((g) => ("type" in g && g.type === "group" ? (g.items as Item[]) : [g]));
-// The theme pages sit under "Edit themes by hand"; the list opens the editor.
-const byHand = defs.flatMap((d) => ("type" in d && d.type === "group" ? (d.items as Item[]) : [d]))
+// The theme pages sit in a hidden group; each list row's Edit opens its page.
+const page = defs.flatMap((d) => ("type" in d && d.type === "group" ? (d.items as Item[]) : [d]))
   .find((i) => "type" in i && i.type === "page") as Item;
-const page = pageItems(byHand)[0];
+{
+  const list = defs.find((d) => "type" in d && d.type === "list") as Item;
+  buttons.length = 0;
+  renderRow((list.items as Item[])[0]);
+  void buttons.find((b) => b.label === "Edit")?.onClick?.();
+  check("settings: a theme's Edit opens its page", JSON.stringify(opened) === JSON.stringify([["rhino-pdf-export", [page.name]]]), JSON.stringify(opened));
+}
 
 // Feed each control of the theme page its probes, the way Obsidian does.
 const target = theme as unknown as Record<string, unknown>;

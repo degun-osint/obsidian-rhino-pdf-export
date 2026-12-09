@@ -87,6 +87,11 @@
 }
 
 /* Theme page: the custom CSS is code, under its description, full width. */
+/* Theme pages, opened by each theme's Edit button (settings.ts). */
+.rhino-theme-pages {
+  display: none;
+}
+
 .rhino-css-group .setting-item {
   flex-wrap: wrap;
 }

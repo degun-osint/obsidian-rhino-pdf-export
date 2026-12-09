@@ -75,6 +75,26 @@ export function pageNames(themes: readonly PdfTheme[]): string[] {
   });
 }
 
+/**
+ * The settings window, as far as opening one of the tab's pages goes. Not in
+ * the 1.13 typings: `openPagePath(tabId, names)` is what the settings search
+ * uses to open a result's page (checked in 1.15.1). Without it, the theme
+ * pages are listed where the user can click them.
+ */
+type SettingsWindow = { openPagePath?: (tabId: string, path: string[]) => unknown; close?: () => void };
+
+function settingsWindow(app: App): SettingsWindow | undefined {
+  return (app as unknown as { setting?: SettingsWindow }).setting;
+}
+
+function canOpenPages(app: App): boolean {
+  return typeof settingsWindow(app)?.openPagePath === "function";
+}
+
+function openSettingsPage(app: App, tabId: string, page: string): void {
+  settingsWindow(app)?.openPagePath?.(tabId, [page]);
+}
+
 function themeSummary(theme: PdfTheme): string {
   return `${theme.primaryColor} / ${theme.accentColor}` +
     (theme.showCover ? " · cover" : "") +
@@ -181,24 +201,21 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
         // and two "New theme" rows collide ("duplicate setting key").
         items: pageNames(this.plugin.settings.themes).map((name, i) => {
           const theme = this.plugin.settings.themes[i];
-          return { name, desc: themeSummary(theme), render: (setting: Setting) => this.renderCustomRow(setting, theme) };
+          return { name, desc: themeSummary(theme), render: (setting: Setting) => this.renderCustomRow(setting, theme, name) };
         }),
+      },
+      {
+        // The theme pages, opened by each row's Edit button and by the
+        // settings search. Their entries would list the themes a second time:
+        // hidden, as long as the button can open a page.
+        type: "group",
+        heading: canOpenPages(this.app) ? undefined : "Edit by hand",
+        cls: canOpenPages(this.app) ? "rhino-theme-pages" : undefined,
+        items: pageNames(this.plugin.settings.themes).map((name, i) => this.themePage(this.plugin.settings.themes[i], name)),
       },
       {
         type: "group",
         items: [
-          {
-            type: "page",
-            name: "Edit themes by hand",
-            desc: "Every setting of each custom theme in a form, without the preview: quicker for a small change.",
-            visible: () => this.plugin.settings.themes.length > 0,
-            items: [
-              {
-                type: "group",
-                items: pageNames(this.plugin.settings.themes).map((name, i) => this.themePage(this.plugin.settings.themes[i], name)),
-              },
-            ],
-          },
           {
             name: "Import a theme",
             desc: "A JSON file exported from this plugin. Every value is checked; an invalid one takes its default.",
@@ -219,8 +236,7 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
 
   /** Close the settings window, so the editor's tab shows, and open it. */
   private openEditor(theme: PdfTheme): void {
-    // Not in the 1.13 typings: the settings window.
-    (this.app as unknown as { setting?: { close(): void } }).setting?.close();
+    settingsWindow(this.app)?.close?.();
     void this.plugin.editTheme(theme);
   }
 
@@ -232,11 +248,16 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     this.update();
   }
 
-  /** A custom theme in the list: its editor, export, copy, removal. No page is open here. */
-  private renderCustomRow(setting: Setting, theme: PdfTheme): void {
+  /** A custom theme in the list: its page, its editor, export, copy, removal. No page is open here. */
+  private renderCustomRow(setting: Setting, theme: PdfTheme, page: string): void {
     this.renderSwatches(setting, theme);
+    if (canOpenPages(this.app)) {
+      setting.addButton((btn) => {
+        btn.setButtonText("Edit").setTooltip("Every setting in a form").onClick(() => openSettingsPage(this.app, this.plugin.manifest.id, page));
+      });
+    }
     setting.addButton((btn) => {
-      btn.setButtonText("Edit").setTooltip("Open in the theme editor").onClick(() => this.openEditor(theme));
+      btn.setButtonText("Visual edit").setCta().setTooltip("Open in the theme editor").onClick(() => this.openEditor(theme));
     });
     this.addExportButton(setting, theme);
     setting.addButton((btn) => {

@@ -334,6 +334,14 @@
         {
          "kind": "button",
          "text": "Edit",
+         "tooltip": "Every setting in a form",
+         "inputType": "text",
+         "cls": []
+        },
+        {
+         "kind": "button",
+         "text": "Visual edit",
+         "cta": true,
          "tooltip": "Open in the theme editor",
          "inputType": "text",
          "cls": []
@@ -389,1645 +397,1638 @@
   },
   {
    "type": "group",
+   "cls": "rhino-theme-pages",
    "items": [
     {
      "type": "page",
-     "name": "Edit themes by hand",
-     "desc": "Every setting of each custom theme in a form, without the preview: quicker for a small change.",
-     "visible": "fn",
+     "name": "Loud",
+     "desc": "#0b6e4f / rgb(196, 92, 38) · cover · legal notice",
      "items": [
       {
        "type": "group",
        "items": [
         {
-         "type": "page",
-         "name": "Loud",
-         "desc": "#0b6e4f / rgb(196, 92, 38) · cover · legal notice",
-         "items": [
+         "name": "Theme",
+         "desc": "Export it to share it, duplicate it to try changes on a copy.",
+         "searchable": false,
+         "render": [
           {
-           "type": "group",
-           "items": [
+           "setting": [
+            [
+             "name",
+             "Theme"
+            ],
+            [
+             "desc",
+             "Export it to share it, duplicate it to try changes on a copy."
+            ],
             {
-             "name": "Theme",
-             "desc": "Export it to share it, duplicate it to try changes on a copy.",
-             "searchable": false,
-             "render": [
-              {
-               "setting": [
-                [
-                 "name",
-                 "Theme"
-                ],
-                [
-                 "desc",
-                 "Export it to share it, duplicate it to try changes on a copy."
-                ],
-                {
-                 "kind": "button",
-                 "text": "Edit visually",
-                 "cta": true,
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "button",
-                 "icon": "download",
-                 "tooltip": "Export as JSON",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "button",
-                 "icon": "copy",
-                 "tooltip": "Duplicate",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "button",
-                 "icon": "trash",
-                 "tooltip": "Delete",
-                 "destructive": true,
-                 "inputType": "text",
-                 "cls": []
-                }
-               ]
-              }
-             ]
+             "kind": "button",
+             "text": "Edit visually",
+             "cta": true,
+             "inputType": "text",
+             "cls": []
             },
             {
-             "name": "Theme name",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:name"
-             }
+             "kind": "button",
+             "icon": "download",
+             "tooltip": "Export as JSON",
+             "inputType": "text",
+             "cls": []
             },
             {
-             "name": "Primary color",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:primaryColor"
-             }
+             "kind": "button",
+             "icon": "copy",
+             "tooltip": "Duplicate",
+             "inputType": "text",
+             "cls": []
             },
             {
-             "name": "Accent color",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:accentColor"
-             }
-            },
-            {
-             "name": "Logo",
-             "desc": "Relative path in vault (e.g. assets/logo.png)",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:logoPath",
-              "placeholder": "assets/logo.png"
-             }
+             "kind": "button",
+             "icon": "trash",
+             "tooltip": "Delete",
+             "destructive": true,
+             "inputType": "text",
+             "cls": []
             }
            ]
-          },
+          }
+         ]
+        },
+        {
+         "name": "Theme name",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:name"
+         }
+        },
+        {
+         "name": "Primary color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:primaryColor"
+         }
+        },
+        {
+         "name": "Accent color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:accentColor"
+         }
+        },
+        {
+         "name": "Logo",
+         "desc": "Relative path in vault (e.g. assets/logo.png)",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:logoPath",
+          "placeholder": "assets/logo.png"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Colors",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Text color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:textColor"
+         }
+        },
+        {
+         "name": "Muted text color",
+         "desc": "Secondary text: lower table of contents entries, legal notice title",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:mutedColor"
+         }
+        },
+        {
+         "name": "Surface color",
+         "desc": "Background of inline code and of callouts without a color of their own",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:surfaceColor"
+         }
+        },
+        {
+         "name": "Rule color",
+         "desc": "Lines between table rows and in the cover info block",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:ruleColor"
+         }
+        },
+        {
+         "name": "Page background",
+         "desc": "Color of the whole sheet, margins included. Band and minimal covers keep their own (Cover background)",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:pageBackground"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Page layout",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Page size",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:pageSize",
+          "options": {
+           "A3": "A3",
+           "A4": "A4",
+           "A5": "A5",
+           "Letter": "Letter",
+           "Legal": "Legal",
+           "Tabloid": "Tabloid"
+          }
+         }
+        },
+        {
+         "name": "Orientation",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:orientation",
+          "options": {
+           "portrait": "Portrait",
+           "landscape": "Landscape"
+          }
+         }
+        },
+        {
+         "name": "Margins",
+         "desc": "Top, right, bottom, left, in CSS length units",
+         "visible": "fn",
+         "render": [
           {
-           "type": "group",
-           "heading": "Colors",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Text color",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:textColor"
-             }
-            },
-            {
-             "name": "Muted text color",
-             "desc": "Secondary text: lower table of contents entries, legal notice title",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:mutedColor"
-             }
-            },
-            {
-             "name": "Surface color",
-             "desc": "Background of inline code and of callouts without a color of their own",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:surfaceColor"
-             }
-            },
-            {
-             "name": "Rule color",
-             "desc": "Lines between table rows and in the cover info block",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:ruleColor"
-             }
-            },
-            {
-             "name": "Page background",
-             "desc": "Color of the whole sheet, margins included. Band and minimal covers keep their own (Cover background)",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:pageBackground"
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Page layout",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Page size",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:pageSize",
-              "options": {
-               "A3": "A3",
-               "A4": "A4",
-               "A5": "A5",
-               "Letter": "Letter",
-               "Legal": "Legal",
-               "Tabloid": "Tabloid"
-              }
-             }
-            },
-            {
-             "name": "Orientation",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:orientation",
-              "options": {
-               "portrait": "Portrait",
-               "landscape": "Landscape"
-              }
-             }
-            },
-            {
-             "name": "Margins",
-             "desc": "Top, right, bottom, left, in CSS length units",
-             "visible": "fn",
-             "render": [
-              {
-               "setting": [
-                [
-                 "name",
-                 "Margins"
-                ],
-                [
-                 "desc",
-                 "Top, right, bottom, left, in CSS length units"
-                ],
-                [
-                 "class",
-                 "rhino-margins-row"
-                ],
-                {
-                 "kind": "text",
-                 "placeholder": "top",
-                 "value": "25mm",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "text",
-                 "placeholder": "right",
-                 "value": "15mm",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "text",
-                 "placeholder": "bottom",
-                 "value": "1in",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "text",
-                 "placeholder": "left",
-                 "value": "30mm",
-                 "inputType": "text",
-                 "cls": []
-                }
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Page breaks",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected.",
-             "searchable": false,
-             "visible": "fn",
-             "render": [
-              {
-               "setting": [
-                [
-                 "name",
-                 "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected."
-                ],
-                [
-                 "name",
-                 ""
-                ],
-                [
-                 "desc",
-                 "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected."
-                ]
-               ]
-              }
-             ]
-            },
-            {
-             "name": "Before heading 1",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:pageBreakBeforeH1"
-             }
-            },
-            {
-             "name": "Before heading 2",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:pageBreakBeforeH2"
-             }
-            },
-            {
-             "name": "Before heading 3",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:pageBreakBeforeH3"
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Typography",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Body font",
-             "desc": "CSS font stack, e.g. 'Inter', sans-serif. Inter and JetBrains Mono are bundled.",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:bodyFont",
-              "validate": true
-             }
-            },
-            {
-             "name": "Heading font",
-             "desc": "CSS font stack for headings and the cover title. inherit: the body font.",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:headingFont",
-              "validate": true
-             }
-            },
-            {
-             "name": "Code font",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:codeFont",
-              "validate": true
-             }
-            },
-            {
-             "name": "Font size",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:bodyFontSize",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Language",
-             "desc": "Language of the text, as a tag such as en, fr or de-CH. Hyphenation follows its rules.",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:language",
-              "placeholder": "en",
-              "validate": true
-             }
-            },
-            {
-             "name": "Hyphenation",
-             "desc": "Break long words at line ends, in the running text. Needs the system's dictionary for the language: without one, nothing is hyphenated.",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:hyphenation",
-              "options": {
-               "off": "Off",
-               "auto": "Automatic"
-              }
-             }
-            },
-            {
-             "name": "Embedded fonts",
-             "desc": "Embed font files stored in your vault (woff2, woff, ttf, otf), so exports look the same everywhere and work offline. Pick a file and its family, weight and style are read from it. Add one row per weight: without a real bold file, the renderer fakes one. Then use the family name in the font fields above.",
-             "visible": "fn",
-             "render": [
-              {
-               "setting": [
-                [
-                 "name",
-                 "Embedded fonts"
-                ],
-                [
-                 "desc",
-                 "Embed font files stored in your vault (woff2, woff, ttf, otf), so exports look the same everywhere and work offline. Pick a file and its family, weight and style are read from it. Add one row per weight: without a real bold file, the renderer fakes one. Then use the family name in the font fields above."
-                ],
-                [
-                 "class",
-                 "rhino-fonts-setting"
-                ],
-                {
-                 "kind": "button",
-                 "text": "Add font file",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "button",
-                 "text": "Import from folder",
-                 "inputType": "text",
-                 "cls": []
-                }
-               ]
-              },
-              {
-               "el": "div",
-               "cls": "rhino-font-list"
-              },
-              {
-               "empty": true
-              },
-              {
-               "setting": [
-                [
-                 "class",
-                 "rhino-font-row"
-                ],
-                {
-                 "kind": "text",
-                 "placeholder": "Family",
-                 "value": "Marianne",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "text",
-                 "placeholder": "Font file path",
-                 "value": "fonts/Marianne-Regular.woff2",
-                 "inputType": "text",
-                 "cls": [
-                  "rhino-font-path"
-                 ]
-                },
-                {
-                 "kind": "text",
-                 "placeholder": "400",
-                 "value": "400",
-                 "inputType": "text",
-                 "cls": [
-                  "rhino-font-weight"
-                 ]
-                },
-                {
-                 "kind": "dropdown",
-                 "options": [
-                  [
-                   "normal",
-                   "Normal"
-                  ],
-                  [
-                   "italic",
-                   "Italic"
-                  ]
-                 ],
-                 "value": "normal",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "extraButton",
-                 "icon": "trash",
-                 "tooltip": "Remove",
-                 "inputType": "text",
-                 "cls": []
-                }
-               ]
-              },
-              {
-               "setting": [
-                [
-                 "class",
-                 "rhino-font-row"
-                ],
-                {
-                 "kind": "text",
-                 "placeholder": "Family",
-                 "value": "Marianne",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "text",
-                 "placeholder": "Font file path",
-                 "value": "fonts/Marianne-Var.woff2",
-                 "inputType": "text",
-                 "cls": [
-                  "rhino-font-path"
-                 ]
-                },
-                {
-                 "kind": "text",
-                 "placeholder": "400",
-                 "value": "100 900",
-                 "inputType": "text",
-                 "cls": [
-                  "rhino-font-weight"
-                 ]
-                },
-                {
-                 "kind": "dropdown",
-                 "options": [
-                  [
-                   "normal",
-                   "Normal"
-                  ],
-                  [
-                   "italic",
-                   "Italic"
-                  ]
-                 ],
-                 "value": "italic",
-                 "inputType": "text",
-                 "cls": []
-                },
-                {
-                 "kind": "extraButton",
-                 "icon": "trash",
-                 "tooltip": "Remove",
-                 "inputType": "text",
-                 "cls": []
-                }
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Heading 1",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Size",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h1Size",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Weight",
-             "visible": "fn",
-             "control": {
-              "type": "slider",
-              "key": "loud:h1Weight",
-              "min": 100,
-              "max": 900,
-              "step": 100
-             }
-            },
-            {
-             "name": "Color",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h1Color",
-              "options": {
-               "primary": "Primary",
-               "accent": "Accent",
-               "text": "Text",
-               "muted": "Muted text"
-              }
-             }
-            },
-            {
-             "name": "Case",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h1Case",
-              "options": {
-               "none": "As written",
-               "uppercase": "Uppercase"
-              }
-             }
-            },
-            {
-             "name": "Letter spacing",
-             "desc": "e.g. 0.05em",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h1LetterSpacing",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Decoration",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h1Decoration",
-              "options": {
-               "none": "None",
-               "rule": "Full-width rule",
-               "bar": "Short bar"
-              }
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Heading 2",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Size",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h2Size",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Weight",
-             "visible": "fn",
-             "control": {
-              "type": "slider",
-              "key": "loud:h2Weight",
-              "min": 100,
-              "max": 900,
-              "step": 100
-             }
-            },
-            {
-             "name": "Color",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h2Color",
-              "options": {
-               "primary": "Primary",
-               "accent": "Accent",
-               "text": "Text",
-               "muted": "Muted text"
-              }
-             }
-            },
-            {
-             "name": "Case",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h2Case",
-              "options": {
-               "none": "As written",
-               "uppercase": "Uppercase"
-              }
-             }
-            },
-            {
-             "name": "Letter spacing",
-             "desc": "e.g. 0.05em",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h2LetterSpacing",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Decoration",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h2Decoration",
-              "options": {
-               "none": "None",
-               "rule": "Full-width rule",
-               "bar": "Short bar"
-              }
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Heading 3",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Size",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h3Size",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Weight",
-             "visible": "fn",
-             "control": {
-              "type": "slider",
-              "key": "loud:h3Weight",
-              "min": 100,
-              "max": 900,
-              "step": 100
-             }
-            },
-            {
-             "name": "Color",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h3Color",
-              "options": {
-               "primary": "Primary",
-               "accent": "Accent",
-               "text": "Text",
-               "muted": "Muted text"
-              }
-             }
-            },
-            {
-             "name": "Case",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h3Case",
-              "options": {
-               "none": "As written",
-               "uppercase": "Uppercase"
-              }
-             }
-            },
-            {
-             "name": "Letter spacing",
-             "desc": "e.g. 0.05em",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h3LetterSpacing",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Decoration",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h3Decoration",
-              "options": {
-               "none": "None",
-               "rule": "Full-width rule",
-               "bar": "Short bar"
-              }
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Heading 4",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Size",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h4Size",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Weight",
-             "visible": "fn",
-             "control": {
-              "type": "slider",
-              "key": "loud:h4Weight",
-              "min": 100,
-              "max": 900,
-              "step": 100
-             }
-            },
-            {
-             "name": "Color",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h4Color",
-              "options": {
-               "primary": "Primary",
-               "accent": "Accent",
-               "text": "Text",
-               "muted": "Muted text"
-              }
-             }
-            },
-            {
-             "name": "Case",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h4Case",
-              "options": {
-               "none": "As written",
-               "uppercase": "Uppercase"
-              }
-             }
-            },
-            {
-             "name": "Letter spacing",
-             "desc": "e.g. 0.05em",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:h4LetterSpacing",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Decoration",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:h4Decoration",
-              "options": {
-               "none": "None",
-               "rule": "Full-width rule",
-               "bar": "Short bar"
-              }
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Components",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Numbered lists",
-             "desc": "Big and circled numbers, in the accent color, apply to top-level lists",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:listNumberStyle",
-              "options": {
-               "default": "Plain numbers",
-               "big": "Big numbers",
-               "circled": "Circled numbers"
-              }
-             }
-            },
-            {
-             "name": "Bullet lists",
-             "desc": "Dashes and squares are drawn in the accent color",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:bulletStyle",
-              "options": {
-               "default": "Discs",
-               "dash": "Dashes",
-               "square": "Squares"
-              }
-             }
-            },
-            {
-             "name": "Tables",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:tableStyle",
-              "options": {
-               "zebra": "Striped rows",
-               "lined": "Lines between rows",
-               "boxed": "Boxed cells"
-              }
-             }
-            },
-            {
-             "name": "Table header",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:tableHeader",
-              "options": {
-               "filled": "Filled with the primary color",
-               "rule": "Primary text over a rule"
-              }
-             }
-            },
-            {
-             "name": "Table header case",
-             "desc": "Uppercase is also set smaller and letter-spaced",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:tableHeaderCase",
-              "options": {
-               "none": "As written",
-               "uppercase": "Uppercase"
-              }
-             }
-            },
-            {
-             "name": "Quotes",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:quoteStyle",
-              "options": {
-               "tinted": "Tinted, with a bar",
-               "bar": "Bar only",
-               "plain": "Italic, indented"
-              }
-             }
-            },
-            {
-             "name": "Callouts",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:calloutStyle",
-              "options": {
-               "obsidian": "Tinted, with a bar",
-               "flat": "Tinted only",
-               "bordered": "Outlined"
-              }
-             }
-            },
-            {
-             "name": "Code blocks",
-             "desc": "Light takes the surface and text colors",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:codeStyle",
-              "options": {
-               "dark": "Dark",
-               "light": "Light"
-              }
-             }
-            },
-            {
-             "name": "Horizontal rules",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:ruleStyle",
-              "options": {
-               "gradient": "Gradient",
-               "line": "Line in the rule color",
-               "dots": "Three dots"
-              }
-             }
-            },
-            {
-             "name": "Image captions",
-             "desc": "Under each image whose link gives a text, centered with it: ![[image.png|Caption]] or ![Caption](image.png). A size or a file name is no caption.",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:imageCaptions",
-              "options": {
-               "off": "None",
-               "below": "Below the image"
-              }
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Blocks",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:",
-             "searchable": false,
-             "visible": "fn",
-             "render": [
-              {
-               "setting": [
-                [
-                 "name",
-                 "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:"
-                ],
-                [
-                 "name",
-                 ""
-                ],
-                [
-                 "desc",
-                 "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:"
-                ]
-               ]
-              }
-             ]
-            },
-            {
-             "name": "Critical",
-             "desc": "Severity blocks (> [!severity|critical]): critique, critical",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:severityCritical"
-             }
-            },
-            {
-             "name": "High",
-             "desc": "élevée, haute, high, major",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:severityHigh"
-             }
-            },
-            {
-             "name": "Moderate",
-             "desc": "modérée, moyenne, moderate, medium",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:severityModerate"
-             }
-            },
-            {
-             "name": "Low",
-             "desc": "faible, basse, low, minor. Any other level takes the accent color",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:severityLow"
-             }
-            },
-            {
-             "name": "Card colors",
-             "desc": "Cards blocks (> [!cards|3]), first, second and third card of a row",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:cardColors",
-              "options": {
-               "palette": "Theme palette: primary, primary lightened, accent",
-               "custom": "The three colors below"
-              }
-             }
-            },
-            {
-             "name": "First card",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:cardColor1"
-             }
-            },
-            {
-             "name": "Second card",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:cardColor2"
-             }
-            },
-            {
-             "name": "Third card",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:cardColor3"
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Cover and contents",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Cover page",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:showCover"
-             }
-            },
-            {
-             "name": "Cover template",
-             "desc": "Classic: title block at the top of page 1. Band and minimal: a full page, with the eyebrow, header, info grid and footer below.",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:coverTemplate",
-              "options": {
-               "classic": "Classic",
-               "band": "Band",
-               "minimal": "Minimal"
-              }
-             }
-            },
-            {
-             "name": "Keep the title heading in the body",
-             "desc": "With a cover page, the first heading 1 repeating the title is left out of the body; in a merge, the one repeating a note's title. Turn on to keep it.",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:titleHeadingInBody"
-             }
-            },
-            {
-             "name": "Subtitle",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:subtitle"
-             }
-            },
-            {
-             "name": "Cover eyebrow",
-             "desc": "Small line above the title (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:coverEyebrow"
-             }
-            },
-            {
-             "name": "Cover header",
-             "desc": "Top of the cover, one line per line (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
-             "visible": "fn",
-             "control": {
-              "type": "textarea",
-              "key": "loud:coverHeader",
-              "rows": 6
-             }
-            },
-            {
-             "name": "Cover footer",
-             "desc": "Bottom of the cover (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:coverFooter"
-             }
-            },
-            {
-             "name": "Cover info block",
-             "desc": "Frontmatter keys listed on the cover by default, comma-separated (e.g. author, date)",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:coverInfoFields",
-              "placeholder": "author, date"
-             }
-            },
-            {
-             "name": "Cover background",
-             "desc": "Page color of the band and minimal covers",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:coverBackground"
-             }
-            },
-            {
-             "name": "Cover image",
-             "desc": "Relative path in vault, shown full page behind the band and minimal covers",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:coverImagePath",
-              "placeholder": "assets/cover.jpg"
-             }
-            },
-            {
-             "name": "Table of contents",
-             "desc": "Auto-generated from h2/h3 headings, after the cover page",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:showToc"
-             }
-            },
-            {
-             "name": "Table of contents title",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:tocTitle"
-             }
-            },
-            {
-             "name": "Table of contents depth",
-             "desc": "In a merge, the notes alone or the notes and their headings",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:tocDepth",
-              "options": {
-               "h2": "Headings 2",
-               "h3": "Headings 2 and 3"
-              }
-             }
-            },
-            {
-             "name": "Table of contents style",
-             "desc": "Leaders: dots up to the page number, top entries in bold, numbers in the accent color",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:tocStyle",
-              "options": {
-               "rule": "Dotted line under each entry",
-               "leaders": "Dot leaders"
-              }
-             }
-            },
-            {
-             "name": "Number headings",
-             "desc": "Automatically number H2/H3 headings (1, 1.1, …), synced with the table of contents",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:numberHeadings"
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Header and footer",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Header logo",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:showHeaderLogo"
-             }
-            },
-            {
-             "name": "Header logo height",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:headerLogoHeight",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Header text",
-             "desc": "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:headerText",
-              "placeholder": "{title}"
-             }
-            },
-            {
-             "name": "Pagination",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:showPagination"
-             }
-            },
-            {
-             "name": "Pagination format",
-             "desc": "Use {page} and {pages}, e.g. \"{page} / {pages}\" or \"Page {page} of {pages}\"",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:paginationFormat"
-             }
-            },
-            {
-             "name": "Footer text",
-             "desc": "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:footerText"
-             }
-            },
-            {
-             "name": "Bare first page",
-             "desc": "No header, footer or page number on page 1, even without a cover page. A cover page is always bare.",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:bareFirstPage"
-             }
-            },
-            {
-             "name": "External links",
-             "desc": "How to display the address of external links in the PDF",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:urlDisplay",
-              "options": {
-               "off": "Keep as links",
-               "inline": "Show inline",
-               "footnote": "As footnote"
-              }
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Header and footer zones",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there.",
-             "searchable": false,
-             "visible": "fn",
-             "render": [
-              {
-               "setting": [
-                [
-                 "name",
-                 "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there."
-                ],
-                [
-                 "name",
-                 ""
-                ],
-                [
-                 "desc",
-                 "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there."
-                ]
-               ]
-              }
-             ]
-            },
-            {
-             "name": "Header left",
-             "desc": "Empty: the header text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:headerLeft"
-             }
-            },
-            {
-             "name": "Header center",
-             "desc": "Empty: the classification. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:headerCenter"
-             }
-            },
-            {
-             "name": "Header right",
-             "desc": "Empty: the header logo. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:headerRight"
-             }
-            },
-            {
-             "name": "Footer left",
-             "desc": "Empty: nothing. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:footerLeft"
-             }
-            },
-            {
-             "name": "Footer center",
-             "desc": "Empty: the page number (unless another zone shows {page}) and the footer text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:footerCenter"
-             }
-            },
-            {
-             "name": "Footer right",
-             "desc": "Empty: nothing. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:footerRight"
-             }
-            },
-            {
-             "name": "Section heading",
-             "desc": "The heading level {section} shows: the last one met on the page or before it",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:sectionLevel",
-              "options": {
-               "h1": "Heading 1",
-               "h2": "Heading 2",
-               "h3": "Heading 3"
-              }
-             }
-            },
-            {
-             "name": "Header and footer size",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:runningFontSize",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Header and footer color",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:runningColor"
-             }
-            },
-            {
-             "name": "Header and footer case",
-             "visible": "fn",
-             "control": {
-              "type": "dropdown",
-              "key": "loud:runningCase",
-              "options": {
-               "none": "As written",
-               "uppercase": "Uppercase"
-              }
-             }
-            },
-            {
-             "name": "Header and footer letter spacing",
-             "desc": "e.g. 0.1em",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:runningLetterSpacing",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Rule under the header",
-             "desc": "A line across the page under the header, in the rule color. The header sits on it.",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:headerRule"
-             }
-            },
-            {
-             "name": "Rule above the footer",
-             "desc": "A line across the page above the footer, in the rule color. The footer hangs from it.",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:footerRule"
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Watermark",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Watermark text",
-             "desc": "Leave empty to disable",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:watermarkText",
-              "placeholder": "DRAFT"
-             }
-            },
-            {
-             "name": "Watermark color",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:watermarkColor"
-             }
-            },
-            {
-             "name": "Watermark opacity",
-             "visible": "fn",
-             "control": {
-              "type": "slider",
-              "key": "loud:watermarkOpacity",
-              "min": 0,
-              "max": 1,
-              "step": 0.01
-             }
-            },
-            {
-             "name": "Watermark font size",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:watermarkFontSize",
-              "placeholder": "CSS length",
-              "validate": true
-             }
-            },
-            {
-             "name": "Watermark rotation",
-             "desc": "In degrees",
-             "visible": "fn",
-             "control": {
-              "type": "slider",
-              "key": "loud:watermarkRotation",
-              "min": -90,
-              "max": 90,
-              "step": 1
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Classification banner",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Classification text",
-             "desc": "Centered on every page (incl. cover). Leave empty to disable. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}.",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:classificationText",
-              "placeholder": "RESTRICTED"
-             }
-            },
-            {
-             "name": "Classification color",
-             "visible": "fn",
-             "control": {
-              "type": "color",
-              "key": "loud:classificationColor"
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Legal notice",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Legal notice",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:showLegal"
-             }
-            },
-            {
-             "name": "Legal notice title",
-             "visible": "fn",
-             "control": {
-              "type": "text",
-              "key": "loud:legalTitle"
-             }
-            },
-            {
-             "name": "Legal notice text",
-             "visible": "fn",
-             "control": {
-              "type": "textarea",
-              "key": "loud:legalText",
-              "rows": 6
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Document properties",
-           "cls": "rhino-editor",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "PDF metadata",
-             "desc": "Write title/author/subject/keywords into the PDF properties (from frontmatter)",
-             "visible": "fn",
-             "control": {
-              "type": "toggle",
-              "key": "loud:includeMetadata"
-             }
-            }
-           ]
-          },
-          {
-           "type": "group",
-           "heading": "Custom CSS",
-           "cls": "rhino-editor rhino-css-group",
-           "visible": "fn",
-           "items": [
-            {
-             "name": "Custom CSS",
-             "desc": "Added after every other rule, so it wins over the theme. url() takes data: URLs only; @import, image-set() and backslash escapes outside strings are refused: the export loads nothing from outside.",
-             "visible": "fn",
-             "control": {
-              "type": "textarea",
-              "key": "loud:customCss",
-              "rows": 12,
-              "validate": true
-             }
+           "setting": [
+            [
+             "name",
+             "Margins"
+            ],
+            [
+             "desc",
+             "Top, right, bottom, left, in CSS length units"
+            ],
+            [
+             "class",
+             "rhino-margins-row"
+            ],
+            {
+             "kind": "text",
+             "placeholder": "top",
+             "value": "25mm",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "text",
+             "placeholder": "right",
+             "value": "15mm",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "text",
+             "placeholder": "bottom",
+             "value": "1in",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "text",
+             "placeholder": "left",
+             "value": "30mm",
+             "inputType": "text",
+             "cls": []
             }
            ]
           }
          ]
         }
        ]
+      },
+      {
+       "type": "group",
+       "heading": "Page breaks",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected.",
+         "searchable": false,
+         "visible": "fn",
+         "render": [
+          {
+           "setting": [
+            [
+             "name",
+             "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected."
+            ],
+            [
+             "name",
+             ""
+            ],
+            [
+             "desc",
+             "Start a new page before each heading of the selected level(s). The cover and table of contents are never affected."
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Before heading 1",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:pageBreakBeforeH1"
+         }
+        },
+        {
+         "name": "Before heading 2",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:pageBreakBeforeH2"
+         }
+        },
+        {
+         "name": "Before heading 3",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:pageBreakBeforeH3"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Typography",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Body font",
+         "desc": "CSS font stack, e.g. 'Inter', sans-serif. Inter and JetBrains Mono are bundled.",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:bodyFont",
+          "validate": true
+         }
+        },
+        {
+         "name": "Heading font",
+         "desc": "CSS font stack for headings and the cover title. inherit: the body font.",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:headingFont",
+          "validate": true
+         }
+        },
+        {
+         "name": "Code font",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:codeFont",
+          "validate": true
+         }
+        },
+        {
+         "name": "Font size",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:bodyFontSize",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Language",
+         "desc": "Language of the text, as a tag such as en, fr or de-CH. Hyphenation follows its rules.",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:language",
+          "placeholder": "en",
+          "validate": true
+         }
+        },
+        {
+         "name": "Hyphenation",
+         "desc": "Break long words at line ends, in the running text. Needs the system's dictionary for the language: without one, nothing is hyphenated.",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:hyphenation",
+          "options": {
+           "off": "Off",
+           "auto": "Automatic"
+          }
+         }
+        },
+        {
+         "name": "Embedded fonts",
+         "desc": "Embed font files stored in your vault (woff2, woff, ttf, otf), so exports look the same everywhere and work offline. Pick a file and its family, weight and style are read from it. Add one row per weight: without a real bold file, the renderer fakes one. Then use the family name in the font fields above.",
+         "visible": "fn",
+         "render": [
+          {
+           "setting": [
+            [
+             "name",
+             "Embedded fonts"
+            ],
+            [
+             "desc",
+             "Embed font files stored in your vault (woff2, woff, ttf, otf), so exports look the same everywhere and work offline. Pick a file and its family, weight and style are read from it. Add one row per weight: without a real bold file, the renderer fakes one. Then use the family name in the font fields above."
+            ],
+            [
+             "class",
+             "rhino-fonts-setting"
+            ],
+            {
+             "kind": "button",
+             "text": "Add font file",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "button",
+             "text": "Import from folder",
+             "inputType": "text",
+             "cls": []
+            }
+           ]
+          },
+          {
+           "el": "div",
+           "cls": "rhino-font-list"
+          },
+          {
+           "empty": true
+          },
+          {
+           "setting": [
+            [
+             "class",
+             "rhino-font-row"
+            ],
+            {
+             "kind": "text",
+             "placeholder": "Family",
+             "value": "Marianne",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "text",
+             "placeholder": "Font file path",
+             "value": "fonts/Marianne-Regular.woff2",
+             "inputType": "text",
+             "cls": [
+              "rhino-font-path"
+             ]
+            },
+            {
+             "kind": "text",
+             "placeholder": "400",
+             "value": "400",
+             "inputType": "text",
+             "cls": [
+              "rhino-font-weight"
+             ]
+            },
+            {
+             "kind": "dropdown",
+             "options": [
+              [
+               "normal",
+               "Normal"
+              ],
+              [
+               "italic",
+               "Italic"
+              ]
+             ],
+             "value": "normal",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "extraButton",
+             "icon": "trash",
+             "tooltip": "Remove",
+             "inputType": "text",
+             "cls": []
+            }
+           ]
+          },
+          {
+           "setting": [
+            [
+             "class",
+             "rhino-font-row"
+            ],
+            {
+             "kind": "text",
+             "placeholder": "Family",
+             "value": "Marianne",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "text",
+             "placeholder": "Font file path",
+             "value": "fonts/Marianne-Var.woff2",
+             "inputType": "text",
+             "cls": [
+              "rhino-font-path"
+             ]
+            },
+            {
+             "kind": "text",
+             "placeholder": "400",
+             "value": "100 900",
+             "inputType": "text",
+             "cls": [
+              "rhino-font-weight"
+             ]
+            },
+            {
+             "kind": "dropdown",
+             "options": [
+              [
+               "normal",
+               "Normal"
+              ],
+              [
+               "italic",
+               "Italic"
+              ]
+             ],
+             "value": "italic",
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "extraButton",
+             "icon": "trash",
+             "tooltip": "Remove",
+             "inputType": "text",
+             "cls": []
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Heading 1",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Size",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h1Size",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Weight",
+         "visible": "fn",
+         "control": {
+          "type": "slider",
+          "key": "loud:h1Weight",
+          "min": 100,
+          "max": 900,
+          "step": 100
+         }
+        },
+        {
+         "name": "Color",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h1Color",
+          "options": {
+           "primary": "Primary",
+           "accent": "Accent",
+           "text": "Text",
+           "muted": "Muted text"
+          }
+         }
+        },
+        {
+         "name": "Case",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h1Case",
+          "options": {
+           "none": "As written",
+           "uppercase": "Uppercase"
+          }
+         }
+        },
+        {
+         "name": "Letter spacing",
+         "desc": "e.g. 0.05em",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h1LetterSpacing",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Decoration",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h1Decoration",
+          "options": {
+           "none": "None",
+           "rule": "Full-width rule",
+           "bar": "Short bar"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Heading 2",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Size",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h2Size",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Weight",
+         "visible": "fn",
+         "control": {
+          "type": "slider",
+          "key": "loud:h2Weight",
+          "min": 100,
+          "max": 900,
+          "step": 100
+         }
+        },
+        {
+         "name": "Color",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h2Color",
+          "options": {
+           "primary": "Primary",
+           "accent": "Accent",
+           "text": "Text",
+           "muted": "Muted text"
+          }
+         }
+        },
+        {
+         "name": "Case",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h2Case",
+          "options": {
+           "none": "As written",
+           "uppercase": "Uppercase"
+          }
+         }
+        },
+        {
+         "name": "Letter spacing",
+         "desc": "e.g. 0.05em",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h2LetterSpacing",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Decoration",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h2Decoration",
+          "options": {
+           "none": "None",
+           "rule": "Full-width rule",
+           "bar": "Short bar"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Heading 3",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Size",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h3Size",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Weight",
+         "visible": "fn",
+         "control": {
+          "type": "slider",
+          "key": "loud:h3Weight",
+          "min": 100,
+          "max": 900,
+          "step": 100
+         }
+        },
+        {
+         "name": "Color",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h3Color",
+          "options": {
+           "primary": "Primary",
+           "accent": "Accent",
+           "text": "Text",
+           "muted": "Muted text"
+          }
+         }
+        },
+        {
+         "name": "Case",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h3Case",
+          "options": {
+           "none": "As written",
+           "uppercase": "Uppercase"
+          }
+         }
+        },
+        {
+         "name": "Letter spacing",
+         "desc": "e.g. 0.05em",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h3LetterSpacing",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Decoration",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h3Decoration",
+          "options": {
+           "none": "None",
+           "rule": "Full-width rule",
+           "bar": "Short bar"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Heading 4",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Size",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h4Size",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Weight",
+         "visible": "fn",
+         "control": {
+          "type": "slider",
+          "key": "loud:h4Weight",
+          "min": 100,
+          "max": 900,
+          "step": 100
+         }
+        },
+        {
+         "name": "Color",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h4Color",
+          "options": {
+           "primary": "Primary",
+           "accent": "Accent",
+           "text": "Text",
+           "muted": "Muted text"
+          }
+         }
+        },
+        {
+         "name": "Case",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h4Case",
+          "options": {
+           "none": "As written",
+           "uppercase": "Uppercase"
+          }
+         }
+        },
+        {
+         "name": "Letter spacing",
+         "desc": "e.g. 0.05em",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:h4LetterSpacing",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Decoration",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:h4Decoration",
+          "options": {
+           "none": "None",
+           "rule": "Full-width rule",
+           "bar": "Short bar"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Components",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Numbered lists",
+         "desc": "Big and circled numbers, in the accent color, apply to top-level lists",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:listNumberStyle",
+          "options": {
+           "default": "Plain numbers",
+           "big": "Big numbers",
+           "circled": "Circled numbers"
+          }
+         }
+        },
+        {
+         "name": "Bullet lists",
+         "desc": "Dashes and squares are drawn in the accent color",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:bulletStyle",
+          "options": {
+           "default": "Discs",
+           "dash": "Dashes",
+           "square": "Squares"
+          }
+         }
+        },
+        {
+         "name": "Tables",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:tableStyle",
+          "options": {
+           "zebra": "Striped rows",
+           "lined": "Lines between rows",
+           "boxed": "Boxed cells"
+          }
+         }
+        },
+        {
+         "name": "Table header",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:tableHeader",
+          "options": {
+           "filled": "Filled with the primary color",
+           "rule": "Primary text over a rule"
+          }
+         }
+        },
+        {
+         "name": "Table header case",
+         "desc": "Uppercase is also set smaller and letter-spaced",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:tableHeaderCase",
+          "options": {
+           "none": "As written",
+           "uppercase": "Uppercase"
+          }
+         }
+        },
+        {
+         "name": "Quotes",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:quoteStyle",
+          "options": {
+           "tinted": "Tinted, with a bar",
+           "bar": "Bar only",
+           "plain": "Italic, indented"
+          }
+         }
+        },
+        {
+         "name": "Callouts",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:calloutStyle",
+          "options": {
+           "obsidian": "Tinted, with a bar",
+           "flat": "Tinted only",
+           "bordered": "Outlined"
+          }
+         }
+        },
+        {
+         "name": "Code blocks",
+         "desc": "Light takes the surface and text colors",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:codeStyle",
+          "options": {
+           "dark": "Dark",
+           "light": "Light"
+          }
+         }
+        },
+        {
+         "name": "Horizontal rules",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:ruleStyle",
+          "options": {
+           "gradient": "Gradient",
+           "line": "Line in the rule color",
+           "dots": "Three dots"
+          }
+         }
+        },
+        {
+         "name": "Image captions",
+         "desc": "Under each image whose link gives a text, centered with it: ![[image.png|Caption]] or ![Caption](image.png). A size or a file name is no caption.",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:imageCaptions",
+          "options": {
+           "off": "None",
+           "below": "Below the image"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Blocks",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:",
+         "searchable": false,
+         "visible": "fn",
+         "render": [
+          {
+           "setting": [
+            [
+             "name",
+             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:"
+            ],
+            [
+             "name",
+             ""
+            ],
+            [
+             "desc",
+             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Critical",
+         "desc": "Severity blocks (> [!severity|critical]): critique, critical",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityCritical"
+         }
+        },
+        {
+         "name": "High",
+         "desc": "élevée, haute, high, major",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityHigh"
+         }
+        },
+        {
+         "name": "Moderate",
+         "desc": "modérée, moyenne, moderate, medium",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityModerate"
+         }
+        },
+        {
+         "name": "Low",
+         "desc": "faible, basse, low, minor. Any other level takes the accent color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityLow"
+         }
+        },
+        {
+         "name": "Card colors",
+         "desc": "Cards blocks (> [!cards|3]), first, second and third card of a row",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:cardColors",
+          "options": {
+           "palette": "Theme palette: primary, primary lightened, accent",
+           "custom": "The three colors below"
+          }
+         }
+        },
+        {
+         "name": "First card",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:cardColor1"
+         }
+        },
+        {
+         "name": "Second card",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:cardColor2"
+         }
+        },
+        {
+         "name": "Third card",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:cardColor3"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Cover and contents",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Cover page",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:showCover"
+         }
+        },
+        {
+         "name": "Cover template",
+         "desc": "Classic: title block at the top of page 1. Band and minimal: a full page, with the eyebrow, header, info grid and footer below.",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:coverTemplate",
+          "options": {
+           "classic": "Classic",
+           "band": "Band",
+           "minimal": "Minimal"
+          }
+         }
+        },
+        {
+         "name": "Keep the title heading in the body",
+         "desc": "With a cover page, the first heading 1 repeating the title is left out of the body; in a merge, the one repeating a note's title. Turn on to keep it.",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:titleHeadingInBody"
+         }
+        },
+        {
+         "name": "Subtitle",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:subtitle"
+         }
+        },
+        {
+         "name": "Cover eyebrow",
+         "desc": "Small line above the title (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:coverEyebrow"
+         }
+        },
+        {
+         "name": "Cover header",
+         "desc": "Top of the cover, one line per line (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
+         "visible": "fn",
+         "control": {
+          "type": "textarea",
+          "key": "loud:coverHeader",
+          "rows": 6
+         }
+        },
+        {
+         "name": "Cover footer",
+         "desc": "Bottom of the cover (band and minimal). Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:coverFooter"
+         }
+        },
+        {
+         "name": "Cover info block",
+         "desc": "Frontmatter keys listed on the cover by default, comma-separated (e.g. author, date)",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:coverInfoFields",
+          "placeholder": "author, date"
+         }
+        },
+        {
+         "name": "Cover background",
+         "desc": "Page color of the band and minimal covers",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:coverBackground"
+         }
+        },
+        {
+         "name": "Cover image",
+         "desc": "Relative path in vault, shown full page behind the band and minimal covers",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:coverImagePath",
+          "placeholder": "assets/cover.jpg"
+         }
+        },
+        {
+         "name": "Table of contents",
+         "desc": "Auto-generated from h2/h3 headings, after the cover page",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:showToc"
+         }
+        },
+        {
+         "name": "Table of contents title",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:tocTitle"
+         }
+        },
+        {
+         "name": "Table of contents depth",
+         "desc": "In a merge, the notes alone or the notes and their headings",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:tocDepth",
+          "options": {
+           "h2": "Headings 2",
+           "h3": "Headings 2 and 3"
+          }
+         }
+        },
+        {
+         "name": "Table of contents style",
+         "desc": "Leaders: dots up to the page number, top entries in bold, numbers in the accent color",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:tocStyle",
+          "options": {
+           "rule": "Dotted line under each entry",
+           "leaders": "Dot leaders"
+          }
+         }
+        },
+        {
+         "name": "Number headings",
+         "desc": "Automatically number H2/H3 headings (1, 1.1, …), synced with the table of contents",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:numberHeadings"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Header and footer",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Header logo",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:showHeaderLogo"
+         }
+        },
+        {
+         "name": "Header logo height",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:headerLogoHeight",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Header text",
+         "desc": "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:headerText",
+          "placeholder": "{title}"
+         }
+        },
+        {
+         "name": "Pagination",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:showPagination"
+         }
+        },
+        {
+         "name": "Pagination format",
+         "desc": "Use {page} and {pages}, e.g. \"{page} / {pages}\" or \"Page {page} of {pages}\"",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:paginationFormat"
+         }
+        },
+        {
+         "name": "Footer text",
+         "desc": "Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:footerText"
+         }
+        },
+        {
+         "name": "Bare first page",
+         "desc": "No header, footer or page number on page 1, even without a cover page. A cover page is always bare.",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:bareFirstPage"
+         }
+        },
+        {
+         "name": "External links",
+         "desc": "How to display the address of external links in the PDF",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:urlDisplay",
+          "options": {
+           "off": "Keep as links",
+           "inline": "Show inline",
+           "footnote": "As footnote"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Header and footer zones",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there.",
+         "searchable": false,
+         "visible": "fn",
+         "render": [
+          {
+           "setting": [
+            [
+             "name",
+             "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there."
+            ],
+            [
+             "name",
+             ""
+            ],
+            [
+             "desc",
+             "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there."
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Header left",
+         "desc": "Empty: the header text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:headerLeft"
+         }
+        },
+        {
+         "name": "Header center",
+         "desc": "Empty: the classification. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:headerCenter"
+         }
+        },
+        {
+         "name": "Header right",
+         "desc": "Empty: the header logo. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:headerRight"
+         }
+        },
+        {
+         "name": "Footer left",
+         "desc": "Empty: nothing. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:footerLeft"
+         }
+        },
+        {
+         "name": "Footer center",
+         "desc": "Empty: the page number (unless another zone shows {page}) and the footer text. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:footerCenter"
+         }
+        },
+        {
+         "name": "Footer right",
+         "desc": "Empty: nothing. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}, {page}, {pages}, {section}, {logo}, {classification}",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:footerRight"
+         }
+        },
+        {
+         "name": "Section heading",
+         "desc": "The heading level {section} shows: the last one met on the page or before it",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:sectionLevel",
+          "options": {
+           "h1": "Heading 1",
+           "h2": "Heading 2",
+           "h3": "Heading 3"
+          }
+         }
+        },
+        {
+         "name": "Header and footer size",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:runningFontSize",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Header and footer color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:runningColor"
+         }
+        },
+        {
+         "name": "Header and footer case",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:runningCase",
+          "options": {
+           "none": "As written",
+           "uppercase": "Uppercase"
+          }
+         }
+        },
+        {
+         "name": "Header and footer letter spacing",
+         "desc": "e.g. 0.1em",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:runningLetterSpacing",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Rule under the header",
+         "desc": "A line across the page under the header, in the rule color. The header sits on it.",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:headerRule"
+         }
+        },
+        {
+         "name": "Rule above the footer",
+         "desc": "A line across the page above the footer, in the rule color. The footer hangs from it.",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:footerRule"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Watermark",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Watermark text",
+         "desc": "Leave empty to disable",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:watermarkText",
+          "placeholder": "DRAFT"
+         }
+        },
+        {
+         "name": "Watermark color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:watermarkColor"
+         }
+        },
+        {
+         "name": "Watermark opacity",
+         "visible": "fn",
+         "control": {
+          "type": "slider",
+          "key": "loud:watermarkOpacity",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+         }
+        },
+        {
+         "name": "Watermark font size",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:watermarkFontSize",
+          "placeholder": "CSS length",
+          "validate": true
+         }
+        },
+        {
+         "name": "Watermark rotation",
+         "desc": "In degrees",
+         "visible": "fn",
+         "control": {
+          "type": "slider",
+          "key": "loud:watermarkRotation",
+          "min": -90,
+          "max": 90,
+          "step": 1
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Classification banner",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Classification text",
+         "desc": "Centered on every page (incl. cover). Leave empty to disable. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}.",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:classificationText",
+          "placeholder": "RESTRICTED"
+         }
+        },
+        {
+         "name": "Classification color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:classificationColor"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Legal notice",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Legal notice",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:showLegal"
+         }
+        },
+        {
+         "name": "Legal notice title",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:legalTitle"
+         }
+        },
+        {
+         "name": "Legal notice text",
+         "visible": "fn",
+         "control": {
+          "type": "textarea",
+          "key": "loud:legalText",
+          "rows": 6
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Document properties",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "PDF metadata",
+         "desc": "Write title/author/subject/keywords into the PDF properties (from frontmatter)",
+         "visible": "fn",
+         "control": {
+          "type": "toggle",
+          "key": "loud:includeMetadata"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Custom CSS",
+       "cls": "rhino-editor rhino-css-group",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Custom CSS",
+         "desc": "Added after every other rule, so it wins over the theme. url() takes data: URLs only; @import, image-set() and backslash escapes outside strings are refused: the export loads nothing from outside.",
+         "visible": "fn",
+         "control": {
+          "type": "textarea",
+          "key": "loud:customCss",
+          "rows": 12,
+          "validate": true
+         }
+        }
+       ]
       }
      ]
-    },
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "items": [
     {
      "name": "Import a theme",
      "desc": "A JSON file exported from this plugin. Every value is checked; an invalid one takes its default.",
