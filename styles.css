@@ -311,8 +311,18 @@
   color: var(--text-accent);
 }
 
-.rhino-editor-group .rhino-cover-info-item {
-  padding-left: 12px;
+.rhino-cover-info-head .setting-item-name {
+  font-weight: var(--font-semibold);
+}
+
+.rhino-cover-info-list {
+  margin-left: var(--size-4-4);
+  padding-left: var(--size-4-3);
+  border-left: 2px solid var(--background-modifier-border);
+}
+
+.rhino-cover-info-list .rhino-cover-info-item .setting-item-name {
+  font-size: var(--font-ui-small);
 }
 
 .rhino-editor-inspector {

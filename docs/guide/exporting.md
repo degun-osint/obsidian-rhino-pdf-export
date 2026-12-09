@@ -7,7 +7,7 @@
 
 The note opens in the [theme editor](./theme-editor), in a tab of its own: the note laid out page by page as the PDF will be, and every setting of its theme on the left. The theme is the one the note pins with `theme:`, or else the last one you used; pick another at the top.
 
-Change what you like, as in the theme editor: colors show at once, layout changes after a short pause, and a click on the page opens the setting that styles it. **This document** comes first: subtitle, cover, table of contents, watermark, classification, and the frontmatter fields listed on the cover. A setting the note's own `rhino-pdf` block sets is marked *set by this note*.
+Change what you like, as in the theme editor: colors show at once, layout changes after a short pause, and a click on the page opens the setting that styles it. **This document** comes first: subtitle, cover, table of contents, links to other notes, watermark, classification, and the frontmatter fields listed on the cover. A setting the note's own `rhino-pdf` block sets is marked *set by this note*.
 
 Then one of three buttons:
 
