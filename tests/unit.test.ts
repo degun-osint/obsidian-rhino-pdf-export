@@ -885,8 +885,10 @@ async function settleTests() {
   await new Promise((r) => setTimeout(r, 150));
   w.close();
 
-  check("tasks: a task item prints its checkbox in place of the bullet",
-    /li\.task-list-item\s*\{\s*list-style:\s*none;\s*\}/.test(PRINT_CSS));
+  // Obsidian's reading view (1.15): bulleted task, no bullet, the box in its
+  // place; numbered task, the number kept, the box after it.
+  check("tasks: a bulleted task item prints its checkbox in place of the bullet, a numbered one keeps its number",
+    /(^|\n)ul > li\.task-list-item\s*\{\s*list-style:\s*none;\s*\}/.test(PRINT_CSS) && !/(^|[\s,}])li\.task-list-item\s*\{/.test(PRINT_CSS.replace(/ul > li\.task-list-item/g, "")));
   check("L11: the toolbar of an embedded base is not printed",
     /\.bases-header\s*,\s*\.bases-search-row\s*\{\s*display:\s*none;/.test(PRINT_CSS));
 }
