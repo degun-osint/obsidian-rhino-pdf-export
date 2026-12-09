@@ -24,6 +24,7 @@ import { applyThemeStyle, applyThemeStyleScript, canPaint, changeEffect, paintSt
 import { groupOf, parsePick, pickRuleOf, pickScript, pickTarget, PICK_PREFIX, PICK_RULES, type Pick } from "../src/pick";
 import { EDITOR_GROUPS } from "../src/schema";
 import { MERGE_MS, ThemeDraft } from "../src/theme-draft";
+import { applyPatchInPlace, noteBlock, noteKeys, noteTheme, setByNote, themePatch } from "../src/doc-session";
 import { storedTheme } from "../src/schema";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
@@ -1204,6 +1205,61 @@ async function settleTests() {
   stored[0].primaryColor = "#999999"; // the settings tab, meanwhile
   check("draft: a change made elsewhere is seen", d2.changedElsewhere(stored[0]));
   check("draft: no theme of that id, nothing saved", !d2.saveInto([]) && d2.dirty);
+  d2.markSaved();
+  check("draft: marked saved, clean, undo kept, revert goes back to it", !d2.dirty && d2.canUndo && d2.revert().length === 0);
+}
+
+// --- Exporting a note in the editor: the three ways out ----------------------
+{
+  const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+  const base = { ...createBlankTheme(), id: "custom-base", name: "Base", coverInfoFields: ["author"] } as PdfTheme;
+  const baseBefore = JSON.stringify(base);
+  const prev = { primaryColor: "#aa0000", zzUnknown: 1, theme: "custom-base", showToc: true };
+  const config = validateDocConfig(prev);
+  const start = noteTheme(base, config);
+  check("note: the draft starts from theme + note", start.primaryColor === "#aa0000" && start.showToc === true
+    && JSON.stringify(start.coverInfoFields) === '["author"]' && JSON.stringify(base) === baseBefore);
+  check("note: the keys the note sets", JSON.stringify(noteKeys(config)) === JSON.stringify(Object.keys(config.overrides)));
+
+  // No edit: nothing written to the note, nothing to the theme.
+  check("note: save to note with no edit writes nothing",
+    noteBlock({ prev, draft: start, saved: start, base, config }).block === null);
+  check("note: save to theme with no edit writes nothing", Object.keys(themePatch(start, start)).length === 0);
+
+  // An edit: the note keeps its keys, unknown and in order; the theme gets only the edit.
+  const draft = { ...clone(start), accentColor: "#00bb00", margins: { ...start.margins, top: "31mm" } };
+  const { block, themeOnly } = noteBlock({ prev, draft, saved: start, base, config });
+  check("note: save to note keeps the block's keys and order, adds the edit",
+    JSON.stringify(Object.keys(block ?? {})) === JSON.stringify(["primaryColor", "zzUnknown", "theme", "showToc", "accentColor", "margins"])
+      && block?.accentColor === "#00bb00" && JSON.stringify(block?.margins) === '{"top":"31mm"}' && themeOnly.length === 0, JSON.stringify(block));
+  const patch = themePatch(draft, start);
+  check("note: save to theme takes the edit only, never a value the note sets",
+    JSON.stringify(Object.keys(patch)) === JSON.stringify(["accentColor", "margins"]) && !("primaryColor" in patch), JSON.stringify(patch));
+
+  // An edit of a value the note sets: saved to the theme, the note still wins.
+  const recolored = { ...clone(start), primaryColor: "#0000cc" };
+  check("note: a theme value the note overrides is named", JSON.stringify(setByNote(themePatch(recolored, start), config)) === '["primaryColor"]');
+
+  // Theme-only fields: not in the block, named.
+  const css = { ...clone(start), customCss: ".x { color: red }" };
+  const cssOnly = noteBlock({ prev, draft: css, saved: start, base, config });
+  check("note: custom CSS is named, not written to the note", cssOnly.block === null && JSON.stringify(cssOnly.themeOnly) === '["customCss"]');
+
+  // A theme picked by hand is pinned, even without another change.
+  const pinned = noteBlock({ prev: {}, draft: noteTheme(base, validateDocConfig({})), saved: noteTheme(base, validateDocConfig({})), base, config: validateDocConfig({}), pinThemeId: "custom-base" });
+  check("note: a theme picked by hand is pinned", JSON.stringify(pinned.block) === '{"theme":"custom-base"}', JSON.stringify(pinned.block));
+
+  // The cover info list: written when it differs from the theme's, even empty; dropped when equal.
+  const none = noteBlock({ prev: {}, draft: { ...clone(start), coverInfoFields: [] }, saved: start, base, config: validateDocConfig({}) });
+  check("note: an empty cover info list is written", JSON.stringify(none.block?.coverInfo) === "[]", JSON.stringify(none.block));
+  const back = noteBlock({ prev: { coverInfo: ["case"] }, draft: { ...clone(start), coverInfoFields: ["author"] },
+    saved: { ...clone(start), coverInfoFields: ["case"] }, base, config: validateDocConfig({ coverInfo: ["case"] }) });
+  check("note: a cover info list back to the theme's is dropped", back.block !== null && !("coverInfo" in back.block), JSON.stringify(back.block));
+
+  // In place, lists spliced.
+  const held = base.coverInfoFields;
+  applyPatchInPlace(base, { coverInfoFields: ["case"], accentColor: "#123456" });
+  check("note: a patch is written in place", base.coverInfoFields === held && held[0] === "case" && base.accentColor === "#123456");
 }
 
 void layoutTests()
