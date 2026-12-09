@@ -15,6 +15,14 @@ import * as path from "path";
 export default class RhinoPdfExport extends Plugin {
   settings: PluginSettings = DEFAULT_SETTINGS;
   private settingTab: ThemedPdfSettingTab | null = null;
+  /** Told after each save: an export tab follows its theme (editor-view.ts). */
+  private savedListeners = new Set<() => void>();
+
+  /** Call `listener` after each save of the settings; returns how to stop. */
+  onSettingsSaved(listener: () => void): () => void {
+    this.savedListeners.add(listener);
+    return () => this.savedListeners.delete(listener);
+  }
 
   onunload() {
     removeSessionDir();
@@ -320,6 +328,7 @@ export default class RhinoPdfExport extends Plugin {
       lastUsedThemeId: this.settings.lastUsedThemeId,
       lastOutputDir: this.settings.lastOutputDir,
     });
+    for (const listener of this.savedListeners) listener();
   }
 }
 

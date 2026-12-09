@@ -114,6 +114,7 @@ interface Toolbar {
 const labels = (keys: readonly ThemeKey[]) => keys.map((k) => fieldDef(k).ui.label).join(", ");
 
 export class ThemeEditorView extends ItemView {
+  /** The theme edited; exporting a note, the theme picked by hand ("" = the note's). */
   private themeId = "";
   /** Set: the export screen of this note. */
   private notePath = "";
@@ -130,6 +131,8 @@ export class ThemeEditorView extends ItemView {
   /** A theme picked by hand: Save to note writes it into the block. */
   private pinTheme = false;
   private body: NoteBody | null = null;
+  /** The body being rendered: overlapping builds share it. */
+  private bodyTask: { page: string; promise: Promise<NoteBody> } | null = null;
   private bodyRequest = 0;
   private exportRun: AbortController | null = null;
   private docGroup: HTMLDetailsElement | null = null;
@@ -227,6 +230,13 @@ export class ThemeEditorView extends ItemView {
       this.refreshHeader();
       this.app.workspace.requestSaveLayout();
     }));
+    // A settings page saves at each keystroke: the draft follows once it settles.
+    let sync: number | null = null;
+    this.register(this.plugin.onSettingsSaved(() => {
+      if (sync !== null) window.clearTimeout(sync);
+      sync = window.setTimeout(() => { sync = null; this.syncBase(); }, 300);
+    }));
+    this.register(() => { if (sync !== null) window.clearTimeout(sync); });
     this.openTheme();
     await Promise.resolve();
   }
@@ -263,6 +273,7 @@ export class ThemeEditorView extends ItemView {
   private openDraft(): PdfTheme | null {
     this.file = this.config = this.base = this.noteSaved = this.themeSaved = this.storedSeen = null;
     this.body = null;
+    this.bodyTask = null;
     this.pinTheme = false;
     this.warnedChange = false;
     if (!this.notePath) return this.stored() ?? null;
@@ -272,11 +283,12 @@ export class ThemeEditorView extends ItemView {
     this.config = readDocConfig(this.app, file);
     const all = this.allThemes();
     const last = all.find((t) => t.id === this.plugin.settings.lastUsedThemeId) ?? all[0];
-    // A theme picked in this tab before a restart stays picked.
+    // A theme picked in this tab stays picked (reopened, restored); otherwise
+    // the note's, resolved again each time: its `theme:` may have changed.
+    const resolved = resolveBaseTheme(all, this.config, last);
     const picked = this.themeId ? all.find((t) => t.id === this.themeId) : undefined;
-    this.base = picked ?? resolveBaseTheme(all, this.config, last);
-    this.pinTheme = picked !== undefined && picked.id !== resolveBaseTheme(all, this.config, last).id;
-    this.themeId = this.base.id;
+    this.base = picked ?? resolved;
+    this.pinTheme = picked !== undefined && picked.id !== resolved.id;
     const start = noteTheme(this.base, this.config);
     this.noteSaved = clone(start);
     this.themeSaved = clone(start);
@@ -797,19 +809,36 @@ export class ThemeEditorView extends ItemView {
     const file = this.file;
     if (!file) return null;
     const page = JSON.stringify([theme.pageSize, theme.orientation, theme.margins]);
-    // Until a render is filed that no newer one (the note changed) replaced.
-    while (!this.body || this.body.page !== page) {
-      const request = ++this.bodyRequest;
-      const md = await this.app.vault.cachedRead(file);
-      const frontmatter = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
-      const title = extractTitle(this.app, file, md);
-      const html = await renderNoteHtml(this.app, md, file.path, theme);
-      if (request === this.bodyRequest) this.body = { html, title, frontmatter, page };
-    }
-    const body = this.body;
+    const body = await this.noteBody(file, theme, page);
     const assets = await this.assets.get(theme, false);
     const vars = makeDocVars(body.title, file.basename, body.frontmatter);
     return buildHtml(body.html, body.title, theme, assets, vars, coverInfoRows(body.frontmatter, theme.coverInfoFields));
+  }
+
+  /**
+   * The body for a page geometry: the one filed, the one being rendered, or a
+   * new render. Filed only if the note did not change meanwhile; returned
+   * either way (the change scheduled a build of its own).
+   */
+  private noteBody(file: TFile, theme: PdfTheme, page: string): Promise<NoteBody> {
+    if (this.body?.page === page) return Promise.resolve(this.body);
+    if (this.bodyTask?.page === page) return this.bodyTask.promise;
+    const request = ++this.bodyRequest;
+    const task = { page, promise: this.renderBody(file, theme, page, request) };
+    this.bodyTask = task;
+    // Done: the next build asks again (and finds the filed body).
+    void task.promise.finally(() => { if (this.bodyTask === task) this.bodyTask = null; }).catch(() => {});
+    return task.promise;
+  }
+
+  private async renderBody(file: TFile, theme: PdfTheme, page: string, request: number): Promise<NoteBody> {
+    const md = await this.app.vault.cachedRead(file);
+    const frontmatter = (this.app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
+    const title = extractTitle(this.app, file, md);
+    const html = await renderNoteHtml(this.app, md, file.path, theme);
+    const body = { html, title, frontmatter, page };
+    if (request === this.bodyRequest) this.body = body;
+    return body;
   }
 
   /** The note changed (an edit elsewhere, or Save to note). */
@@ -817,6 +846,7 @@ export class ThemeEditorView extends ItemView {
     const file = this.file;
     if (!file || !this.config) return;
     this.body = null;
+    this.bodyTask = null;
     this.bodyRequest++;
     const config = readDocConfig(this.app, file);
     const key = (c: DocConfig) => JSON.stringify([c.overrides, c.theme, c.coverInfo]);
@@ -925,14 +955,33 @@ export class ThemeEditorView extends ItemView {
    */
   private switchTheme(id: string): void {
     const next = this.allThemes().find((t) => t.id === id);
+    if (!next || next.id === this.base?.id) return;
+    this.themeId = next.id;
+    this.pinTheme = true;
+    this.rebase(next);
+  }
+
+  /**
+   * The stored theme changed elsewhere (a settings page): the draft starts
+   * again from it, with the changes made here since the last save on top.
+   * Without it, Save to note would write the theme's old values as overrides.
+   */
+  private syncBase(): void {
+    const base = this.base;
+    if (!this.notePath || !base || !this.storedSeen) return;
+    const stored = this.plugin.settings.themes.find((t) => t.id === base.id);
+    if (!stored || same(stored, this.storedSeen)) return;
+    this.rebase(stored);
+  }
+
+  /** A new draft over `next`, carrying the changes made since the last save. */
+  private rebase(next: PdfTheme): void {
     const draft = this.draft;
-    if (!next || !draft || !this.config || next.id === this.base?.id) return;
+    if (!draft || !this.config) return;
     const edits = changedKeys(draft.theme as PdfTheme, draft.saved as PdfTheme)
       .map((k) => [k, clone((draft.theme as unknown as Record<string, unknown>)[k])] as const);
     const start = noteTheme(next, this.config);
     this.base = next;
-    this.themeId = next.id;
-    this.pinTheme = true;
     this.noteSaved = clone(start);
     this.themeSaved = clone(start);
     this.storedSeen = clone(next);
@@ -946,9 +995,17 @@ export class ThemeEditorView extends ItemView {
 
   /** Write the changes into the note's `rhino-pdf` block. */
   private async saveToNote(): Promise<void> {
+    this.syncBase();
     const { file, draft, config, base, noteSaved } = this;
     if (!file || !draft || !config || !base || !noteSaved) return;
     const pinThemeId = this.pinTheme ? base.id : undefined;
+    // Nothing to write: the note is not touched at all (no YAML rewrite).
+    const first = noteBlock({ prev: {}, draft: draft.theme, saved: noteSaved, base, config, pinThemeId });
+    if (!first.block) {
+      const left = first.themeOnly.length ? ` Not in the note, a theme's only: ${labels(first.themeOnly)}. Save to theme keeps them.` : "";
+      new Notice(`Nothing to save to the note.${left}`, first.themeOnly.length ? 8000 : undefined);
+      return;
+    }
     let result: ReturnType<typeof noteBlock> = { block: null, themeOnly: [] };
     try {
       await this.app.fileManager.processFrontMatter(file, (frontmatter: unknown) => {
@@ -1007,6 +1064,8 @@ export class ThemeEditorView extends ItemView {
       applyPatchInPlace(target, patch);
     }
     this.plugin.settings.lastUsedThemeId = target.id;
+    // Seen before the save tells the views (syncBase): this change is ours.
+    this.storedSeen = clone(target);
     await this.plugin.saveThemes();
     if (copied) {
       // The note now exports with the copy: Save to note writes its id.
@@ -1016,7 +1075,6 @@ export class ThemeEditorView extends ItemView {
       if (this.toolbar?.themes) this.fillThemes(this.toolbar.themes);
       this.app.workspace.requestSaveLayout();
     }
-    this.storedSeen = clone(target);
     this.themeSaved = clone(draft.theme);
     draft.markSaved();
     this.refreshHeader();
@@ -1027,6 +1085,7 @@ export class ThemeEditorView extends ItemView {
 
   /** Export the note with the draft as it is now: nothing is saved but the folder. */
   private async exportPdf(): Promise<void> {
+    this.syncBase();
     const { file, draft, base } = this;
     const bar = this.toolbar;
     if (!file || !draft || !base || !bar?.exportBtn || this.exportRun) return;
