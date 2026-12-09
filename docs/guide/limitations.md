@@ -15,7 +15,7 @@ What the plugin cannot do yet, or cannot do at all, and why.
 - Pages are not mirrored: no different margins or headers for left and right pages.
 - A row of a table that fits on a page alone but not under the repeated header takes that page without the header.
 - Tables with merged cells may change column widths from page to page.
-- A link to a note that is not in the PDF, or to a block, prints as text (see [Links between notes](./exporting#links-between-notes)).
+- A link to a block prints as text, and so does a link to a note that is not in the PDF unless the note is added as an appendix (see [Links between notes](./exporting#links-between-notes)). A merged export adds no appendices.
 
 ## Fonts and languages
 

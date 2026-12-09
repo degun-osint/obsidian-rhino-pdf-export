@@ -58,6 +58,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": true,
     "showLegal": true,
     "legalTitle": "Mentions",
@@ -197,6 +204,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": false,
     "showLegal": false,
     "legalTitle": "",
@@ -341,6 +355,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": false,
     "showLegal": false,
     "legalTitle": "",
@@ -464,6 +485,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": false,
     "showLegal": false,
     "legalTitle": "",
@@ -592,6 +620,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "off",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": false,
     "showLegal": false,
     "legalTitle": "",
@@ -740,6 +775,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": true,
     "showLegal": true,
     "legalTitle": "Mentions",
@@ -918,6 +960,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": true,
     "showLegal": true,
     "legalTitle": "Mentions",
@@ -1085,6 +1134,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": true,
     "showLegal": true,
     "legalTitle": "Mentions",
@@ -1240,6 +1296,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": true,
     "showLegal": true,
     "legalTitle": "Mentions",
@@ -1388,6 +1451,13 @@
     "coverBackground": "#ffffff",
     "coverImagePath": "",
     "urlDisplay": "footnote",
+    "internalLinks": "text",
+    "appendixTitle": "Appendices",
+    "appendixHiddenProperties": [
+     "aliases",
+     "cssclasses",
+     "tags"
+    ],
     "numberHeadings": true,
     "showLegal": true,
     "legalTitle": "Mentions",

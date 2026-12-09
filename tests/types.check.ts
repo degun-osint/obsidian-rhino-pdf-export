@@ -59,7 +59,8 @@ type Added15 =
   | "listNumberStyle" | "bulletStyle" | "tableStyle" | "tableHeader" | "tableHeaderCase" | "quoteStyle" | "calloutStyle"
   | "codeStyle" | "ruleStyle" | "tocDepth" | "tocStyle" | "imageCaptions" | "language" | "hyphenation" | "customCss" | "pageBackground";
 type Added16 = `severity${"Critical" | "High" | "Moderate" | "Low"}` | "cardColors" | `cardColor${1 | 2 | 3}`;
+type Added17 = "internalLinks" | "appendixTitle" | "appendixHiddenProperties";
 
-export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15 | Added16>>, Expand<PdfTheme13>> = true;
+export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15 | Added16 | Added17>>, Expand<PdfTheme13>> = true;
 // Not `any`: a collapsed type would satisfy the line above.
 export const notAny: Equal<PdfTheme["watermarkOpacity"], string> = false;

@@ -368,6 +368,26 @@ export const FIELDS = {
       options: [["off", "Keep as links"], ["inline", "Show inline"], ["footnote", "As footnote"]],
     },
   },
+  // 1.7: a link to a note outside the PDF prints as text, or the note is added
+  // after the document and the link leads to it.
+  internalLinks: {
+    kind: "enum", effect: "structure", default: "text", values: ["text", "appendix"], doc: true,
+    ui: {
+      label: "Links to other notes",
+      desc: "A note that is not in the PDF: its links print as text, or the note is added at the end as an appendix and its links lead there. Notes linked from an appendix are added too.",
+      options: [["text", "Print as text"], ["appendix", "Add the notes as appendices"]],
+    },
+    exportUi: { label: "Linked notes as appendices" },
+  },
+  appendixTitle: { kind: "text", effect: "structure", default: "Appendices", doc: true, ui: { label: "Appendices title" } },
+  appendixHiddenProperties: {
+    kind: "keyList", effect: "structure", default: ["aliases", "cssclasses", "tags"],
+    ui: {
+      label: "Properties left out of appendices",
+      desc: "Each appendix starts with a table of its note's properties, without these keys (comma-separated). An identifier (id, or a key ending in _id) and rhino-pdf are never shown.",
+      placeholder: "aliases, cssclasses, tags",
+    },
+  },
 
   numberHeadings: {
     kind: "boolean", effect: "structure", default: false, doc: true,
@@ -609,8 +629,9 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   },
   {
     heading: "Header and footer",
-    fields: ["showHeaderLogo", "headerLogoHeight", "headerText", "showPagination", "paginationFormat", "footerText", "bareFirstPage", "urlDisplay"],
+    fields: ["showHeaderLogo", "headerLogoHeight", "headerText", "showPagination", "paginationFormat", "footerText", "bareFirstPage"],
   },
+  { heading: "Links", fields: ["urlDisplay", "internalLinks", "appendixTitle", "appendixHiddenProperties"] },
   {
     heading: "Header and footer zones",
     desc: "Three zones at the top of each page, three at the bottom. A zone left empty shows what the settings above put there.",
@@ -632,7 +653,7 @@ export type DocField = {
 }[ThemeKey];
 
 /** Overrides worth changing right before a single-note export. */
-export const MODAL_FIELDS: readonly DocField[] = ["subtitle", "showCover", "showToc", "watermarkText", "classificationText"];
+export const MODAL_FIELDS: readonly DocField[] = ["subtitle", "showCover", "showToc", "internalLinks", "watermarkText", "classificationText"];
 
 /**
  * Same overrides in the batch modal, minus the cover info block (there is no

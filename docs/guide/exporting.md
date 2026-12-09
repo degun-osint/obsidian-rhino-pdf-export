@@ -60,7 +60,28 @@ rhino-pdf:
 
 A link to a heading of the note (`[[#Heading]]`, `[[Note#Heading]]` in the note itself) is a link inside the PDF, like the entries of the table of contents. In a merged export, a link to another note of the folder leads to its first page, or to its heading.
 
-A link to a note that is not in the PDF prints as its text: a reader of the PDF has no vault to open it in. So do a link to a block (`[[Note#^block]]`), a note that does not exist and a tag. Links to web pages and email addresses stay links.
+A reader of the PDF has no vault to open a note in. **Links to other notes** (`internalLinks`) chooses what becomes of a link to a note that is not in the PDF:
+
+- `text`, the default: the link prints as its text;
+- `appendix`: the note is added at the end of the PDF, and the link leads to it.
+
+```yaml
+rhino-pdf:
+  internalLinks: appendix
+  appendixTitle: Annexes
+```
+
+With appendices, every note the document links to is added after it, then every note those link to, each note once. They are sorted by folder, then by title, under the title of **Appendices title**. Each starts a page, with its folder's name above its title, then its properties in a table and its text. The table leaves out identifiers (`id`, keys ending in `_id`), the note's `rhino-pdf` block and the keys of **Properties left out of appendices** (a theme setting: `aliases`, `cssclasses` and `tags` by default). A wikilink in a property leads to its appendix too. The table of contents lists the appendices whatever its depth, without their headings; the headings of an appendix never start a page and are not numbered.
+
+The appendices take the theme of the document: their own `rhino-pdf` block is not read. A canvas, an image or a PDF is never added. The export stops at 200 notes and says so: a note linking to the whole vault would otherwise put it in the PDF.
+
+<div class="pages">
+
+![An appendix: folder, title, properties, text](/pages/appendix.webp)
+
+</div>
+
+Either way, a link to a block (`[[Note#^block]]`), to a note that does not exist, and a tag print as text. Links to web pages and email addresses stay links. A merged export adds no appendices: a link to a note outside the folder prints as text.
 
 ## Page breaks
 

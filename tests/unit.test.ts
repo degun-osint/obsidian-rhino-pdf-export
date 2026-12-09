@@ -197,6 +197,7 @@ const everyField: PdfTheme = {
   customCss: "h2 { color: red }", pageBackground: "#f4eadd",
   severityCritical: "#600000", severityHigh: "#a04000", severityModerate: "#304060", severityLow: "#306030",
   cardColors: "custom", cardColor1: "#102030", cardColor2: "#405060", cardColor3: "#706050",
+  internalLinks: "appendix", appendixTitle: "Annexes", appendixHiddenProperties: ["case_id"],
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
@@ -1275,7 +1276,7 @@ async function settleTests() {
     `${A("Start here", "other", ` data-rh-path="Start here.md"`)} ` +
     `<a class="internal-link is-unresolved" href="Nowhere">nowhere</a> ` +
     `<a href="Start here.md" class="internal-link">md</a> <a href="notes/x.html">raw</a> ` +
-    `<a href="#Personne" class="tag">#Personne</a> <a href="https://example.org" class="external-link">web</a> ` +
+    `<a href="#person" class="tag">#person</a> <a href="https://example.org" class="external-link">web</a> ` +
     `<a href="mailto:a@b.c">mail</a> <sup class="footnote-ref"><a href="#fn-1" class="footnote-link">1</a></sup></p>` +
     `<section class="footnotes"><ol><li id="fn-1">note</li></ol></section>`;
   const theme = { ...createBlankTheme(), showToc: false, numberHeadings: false };
@@ -1290,7 +1291,7 @@ async function settleTests() {
   check("links: no link into the temporary folder", !/href="(?!#|https?:|mailto:)/.test(html.slice(html.indexOf("<body"))));
   const unlinked = Array.from(doc.querySelectorAll(".rh-unlinked")).map((s) => s.textContent).join(",");
   check("links: a note outside the document, unresolved, a block, a raw path, a tag become text",
-    unlinked === "block,other,nowhere,md,raw,#Personne", unlinked);
+    unlinked === "block,other,nowhere,md,raw,#person", unlinked);
   check("links: a tag keeps its class as text", !!doc.querySelector("span.tag.rh-unlinked"));
   check("links: the annotations are gone from the document", !/data-rh-(path|self|heading)/.test(html));
   check("links: footnotes, web and mail links stay", hrefs.includes("#fn-1") && hrefs.includes("https://example.org") && hrefs.includes("mailto:a@b.c"));
@@ -1311,6 +1312,56 @@ async function settleTests() {
   check("links: merged, a heading of another note leads to it", link("to sub") === `#${sub}`, link("to sub"));
   check("links: merged, a heading the note lost leads to the note", link("missing") === `#${titles[1]}`, link("missing"));
   check("links: merged, a note outside the merge is text", link("gone") === "" && mdoc.querySelector(".rh-unlinked")?.textContent === "gone");
+}
+
+// Appendices (1.7): the notes the document links to, after it.
+{
+  const A = (path: string, text: string, heading?: string) =>
+    `<a class="internal-link" href="x" data-href="x" data-rh-path="${path}"${heading ? ` data-rh-heading="${heading}"` : ""}>${text}</a>`;
+  const appendices = [
+    { path: "Entities/People/Clara Voss.md", title: "Clara Voss", group: "People",
+      bodyHtml: `<h1>Clara Voss</h1><p>Mandated by ${A("Entities/People/Ines Morel.md", "ines")}, back to ${A("Rapport/R.md", "the report")}, ${A("Rapport/R.md", "phase", "Phase 1")}, ${A("Elsewhere.md", "far")}.</p><h2 data-heading="Relations">Relations</h2>`,
+      properties: [{ label: "country", items: [[{ text: "FR" }]] }, { label: "mandate", items: [[{ text: "by " }, { text: "Ines Morel", path: "Entities/People/Ines Morel.md" }], [{ text: "Gone", path: "Gone.md" }]] }] },
+    { path: "Entities/People/Ines Morel.md", title: "Ines Morel", group: "People",
+      bodyHtml: `<p>${A("Entities/People/Clara Voss.md", "clara", "Relations")}</p>`, properties: [] },
+    { path: "Note.md", title: PAYLOAD, group: PAYLOAD,
+      bodyHtml: "<p>root</p>", properties: [{ label: PAYLOAD, items: [[{ text: PAYLOAD, path: "Note.md" }]] }] },
+  ];
+  const main = `<h2 data-heading="Phase 1">Phase 1</h2><p>${A("Entities/People/Clara Voss.md", "clara")} ${A("Entities/People/Clara Voss.md", "relations of clara", "Relations")}</p>`;
+  const theme = { ...createBlankTheme(), showToc: true, tocDepth: "h2" as const, numberHeadings: true, pageBreakBeforeH2: true, appendixTitle: "Annexes" };
+  const html = buildHtml(main, "R", theme, NO_ASSETS, vars, [], { path: "Rapport/R.md", appendices });
+  const doc = new JSDOM(html).window.document;
+  const href = (text: string) => Array.from(doc.querySelectorAll("body a")).find((a) => a.textContent === text)?.getAttribute("href") ?? "";
+  const titles = Array.from(doc.querySelectorAll(".rh-appendix-title")).map((h) => h.id);
+  const relations = doc.querySelector(".rh-appendix-body h2")?.id ?? "?";
+  check("appendix: a link to an appended note leads to its title", href("clara") === `#${titles[0]}` && href("ines") === `#${titles[1]}`, `${href("clara")} ${href("ines")}`);
+  check("appendix: a heading of an appended note", href("relations of clara") === `#${relations}` && href("clara") !== href("relations of clara"), href("relations of clara"));
+  check("appendix: back to the note's start, to its heading",
+    href("the report") !== "" && doc.getElementById(href("the report").slice(1))?.closest(".rh-appendices") === null && href("phase") === `#${doc.querySelector("body > h2")?.id}`,
+    `${href("the report")} ${href("phase")}`);
+  check("appendix: a note not appended is text", href("far") === "" && Array.from(doc.querySelectorAll(".rh-unlinked")).some((s) => s.textContent === "far"));
+  const props = Array.from(doc.querySelectorAll(".rh-appendix-props tr")).map((tr) => tr.textContent).join(" | ");
+  check("appendix: properties in a kv block, values joined", props.startsWith("countryFR | mandateby Ines Morel, Gone"), props);
+  const propLink = doc.querySelector(".rh-appendix-props a")?.getAttribute("href");
+  check("appendix: a property's link leads to its appendix", propLink === `#${titles[1]}`, String(propLink));
+  check("appendix: the note's own title heading is left out", !Array.from(doc.querySelectorAll(".rh-appendix-body h1")).some((h) => h.textContent === "Clara Voss"));
+  check("appendix: the folder above the title", doc.querySelector(".rh-appendix-group")?.textContent === "People");
+  const toc = Array.from(doc.querySelectorAll(".toc li")).map((li) => li.textContent?.trim()).join(" | ");
+  check("appendix: listed in the contents whatever the depth, not their headings",
+    toc === `1. Phase 1 | Annexes | Clara Voss | Ines Morel | ${PAYLOAD}`, toc);
+  check("appendix: headings of an appendix are not numbered", !doc.querySelector(".rh-appendices .rhino-heading-num"));
+  check("appendix: values from the vault stay text", safe(html) && !html.includes("window.__pwn='pwned'</script>"));
+  const css = doc.querySelector("style")?.textContent ?? "";
+  check("appendix: each starts a page, the first under the title, their headings never",
+    css.includes(".rh-appendix:not([data-first]) { break-before: page") &&
+    css.indexOf(".rh-appendices h1, .rh-appendices h2, .rh-appendices h3 { break-before: avoid") > css.lastIndexOf("h2 { break-before: page;"));
+  check("appendix: the appendices' title stays text",
+    safe(buildHtml(main, "R", { ...theme, appendixTitle: PAYLOAD }, NO_ASSETS, vars, [], { path: "Rapport/R.md", appendices })));
+  const bad = Array.from(doc.querySelectorAll("body a[href]")).map((a) => a.getAttribute("href") ?? "")
+    .filter((h) => !(h.startsWith("#") && doc.getElementById(h.slice(1))));
+  check("appendix: every link reaches something", bad.length === 0, bad.join(" "));
+  const none = buildHtml(main, "R", theme, NO_ASSETS, vars, [], { path: "Rapport/R.md", appendices: [] });
+  check("appendix: none, no rules", !none.includes("rh-appendices"));
 }
 
 void layoutTests()

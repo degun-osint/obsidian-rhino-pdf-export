@@ -30,6 +30,7 @@ Everything in these notes is invented: the companies, the people and the documen
 | Tables across pages | Long tables, a repeated header row, a table too wide for the page | Report |
 | Language and hyphenation | A French text, hyphenated, on A5 pages | Academic |
 | Links, footnotes and breaks | Link addresses as footnotes, manual page breaks, a legal notice, PDF properties | Report |
+| Linked notes | The notes a note links to, added as appendices; links to headings | Report |
 | Merged report | A folder exported as one PDF, notes ordered by their `order` key | your choice |
 
 ## Three layers

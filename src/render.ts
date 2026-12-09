@@ -159,7 +159,7 @@ ${PRINT_CSS}
 ${usesSection(theme) ? `
 /* --- {section} in the header or footer: body headings only, not the cover
    title nor the TOC's (paged.js runs this selector through querySelectorAll) --- */
-${theme.sectionLevel}:not(.cover ${theme.sectionLevel}):not(.toc ${theme.sectionLevel}) { string-set: section content(text); }
+${theme.sectionLevel}:not(.cover ${theme.sectionLevel}):not(.toc ${theme.sectionLevel}):not(.rh-appendix-body ${theme.sectionLevel}) { string-set: section content(text); }
 ` : ""}${runningRules(theme, bareFirst)}${theme.pageBreakBeforeH1 || theme.pageBreakBeforeH2 || theme.pageBreakBeforeH3 ? `
 /* --- Automatic page breaks before headings --- */
 ${theme.pageBreakBeforeH1 ? "h1 { break-before: page; page-break-before: always; }" : ""}
@@ -1145,6 +1145,108 @@ ${body}
 </html>`;
 }
 
+/** A piece of a property value: text, or a link to a note (its vault path). */
+export interface PropertyPiece {
+  text: string;
+  path?: string;
+}
+
+/** A row of an appendix's property table: one value, or several. */
+export interface PropertyRow {
+  label: string;
+  items: PropertyPiece[][];
+}
+
+/** A note added after the document (internalLinks: appendix). */
+export interface AppendixNote {
+  path: string;
+  title: string;
+  /** The name of its folder, printed above its title; "" at the vault's root. */
+  group: string;
+  bodyHtml: string;
+  properties: PropertyRow[];
+}
+
+/** What the export of a note adds to buildHtml(): its path, its appendices. */
+export interface NoteExtras {
+  /** The note's vault path: a link to it from an appendix leads to its start. */
+  path?: string;
+  appendices?: AppendixNote[];
+}
+
+/**
+ * Each appendix starts a page, the first one under the appendices' title
+ * (a title followed by a forced break would get a page of its own). The
+ * headings of an appendix never start a page: a theme breaking before every
+ * heading 2 would give "Relations" a page in each. After the theme's rules,
+ * as the table of contents' (paged.js applies the last one it reads).
+ */
+const APPENDIX_CSS = `
+/* --- Appendices --- */
+.rh-appendices { break-before: page; page-break-before: always; }
+.rh-appendix:not([data-first]) { break-before: page; page-break-before: always; }
+.rh-appendices h1, .rh-appendices h2, .rh-appendices h3 { break-before: avoid; page-break-before: avoid; }
+`;
+
+/** The id of the first element of a part, given one if it has none: where a link to the note leads. */
+function firstAnchor(el: Element): string | undefined {
+  const first = el.firstElementChild;
+  if (!first) return undefined;
+  if (!first.id) first.id = "rh-note-start";
+  return first.id;
+}
+
+/** A property value's pieces: text, and links annotated as renderNoteHtml annotates the body's. */
+function appendPieces(cell: HTMLElement, items: PropertyPiece[][]): void {
+  items.forEach((pieces, i) => {
+    if (i > 0) cell.append(", ");
+    for (const piece of pieces) {
+      if (!piece.path) {
+        cell.append(piece.text);
+        continue;
+      }
+      const a = cell.createEl("a", { cls: "internal-link", text: piece.text });
+      a.setAttribute("href", "");
+      a.setAttribute("data-rh-path", piece.path);
+    }
+  });
+}
+
+/**
+ * The appendices, sorted by the caller: the title, then each note with its
+ * folder's name, its title (the anchor its links lead to), its properties in
+ * a kv block and its body. Built with the DOM: titles, folder names, keys and
+ * values are the vault's text.
+ */
+function buildAppendices(notes: AppendixNote[], theme: PdfTheme): { html: string; headings: Heading[] } {
+  const root = parseBody("");
+  const holder = root.createDiv({ cls: "rh-appendices" });
+  holder.createEl("h1", { cls: "rh-appendices-title", text: theme.appendixTitle }).id = "rh-appendices";
+  const headings: Heading[] = [{ level: 2, text: theme.appendixTitle, id: "rh-appendices", num: "", always: true }];
+  notes.forEach((note, i) => {
+    const part = holder.createDiv({ cls: "rh-appendix" });
+    if (i === 0) part.setAttribute("data-first", "");
+    if (note.group) part.createEl("p", { cls: "rh-appendix-group", text: note.group });
+    const id = `rh-appendix-${i}`;
+    part.createEl("h2", { cls: "rh-appendix-title", text: note.title }).id = id;
+    headings.push({ level: 3, text: note.title, id, num: "", always: true });
+    if (note.properties.length > 0) {
+      const block = part.createDiv({ cls: "rh-block rh-kv rh-appendix-props" });
+      block.setAttribute("data-cols", "1");
+      const tbody = block.createEl("table", { cls: "rh-block-table" }).createEl("tbody");
+      for (const row of note.properties) {
+        const tr = tbody.createEl("tr");
+        tr.createEl("td", { cls: "rh-kv-label", text: row.label });
+        appendPieces(tr.createEl("td", { cls: "rh-kv-text" }), row.items);
+      }
+    }
+    const body = part.createDiv({ cls: "rh-appendix-body" });
+    const html = theme.titleHeadingInBody ? note.bodyHtml : stripTitleHeading(note.bodyHtml, note.title);
+    body.append(...Array.from(parseBody(html).childNodes));
+  });
+  return { html: root.innerHTML, headings };
+}
+
 /**
  * Build the complete HTML document for PDF generation.
  */
@@ -1154,10 +1256,12 @@ export function buildHtml(
   rawTheme: PdfTheme,
   assets: RenderAssets,
   vars: DocVars,
-  coverInfo: InfoRow[] = []
+  coverInfo: InfoRow[] = [],
+  extra: NoteExtras = {}
 ): string {
   const theme = validTheme(rawTheme);
-  const css = buildCss(theme, assets.fontFaceCss);
+  const appendices = extra.appendices?.length ? extra.appendices : null;
+  const css = buildCss(theme, assets.fontFaceCss) + (appendices ? APPENDIX_CSS : "");
 
   // Table of contents and numbering (anchor IDs and numbers written into the body)
   let toc = "";
@@ -1168,14 +1272,34 @@ export function buildHtml(
   // gives the marker a page of its own, blank. A table of contents already
   // starts its own page.
   const coverBreak = processedBody !== bodyHtml && theme.pageBreakBeforeH1 && !theme.showToc && !hasCoverPage(theme);
+  let headings: Heading[] = [];
   if (theme.showToc || theme.numberHeadings) {
     const extracted = extractHeadings(processedBody, { numbered: theme.numberHeadings });
     processedBody = extracted.html;
-    if (theme.showToc) toc = buildTocHtml(extracted.headings, theme);
+    headings = extracted.headings;
   }
-  processedBody = rewire(processedBody, (root) => [{ el: root }]);
+  // The appendices after the body: a link from an appendix to the note
+  // leads to its start, a heading is looked for in the note it names only.
+  const added = appendices ? buildAppendices(appendices, theme) : null;
+  if (added) {
+    // Not wrapped: a body in a div of its own after the table of contents
+    // gets a blank page (the contents' break, then its first heading's).
+    processedBody = `${processedBody}\n${added.html}`;
+    headings = headings.concat(added.headings);
+  }
+  if (theme.showToc) toc = buildTocHtml(headings, theme);
   processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedBody)), theme.urlDisplay)));
   if (theme.imageCaptions === "below") processedBody = applyImageCaptions(processedBody);
+  // Last: the blocks and captions above move elements, never links.
+  processedBody = rewire(processedBody, (root) => {
+    if (!added) return [{ el: root }];
+    // The body holds the appendices: each of them is a part nested in it.
+    const parts: LinkPart[] = [{ el: root, path: extra.path, anchor: firstAnchor(root) }];
+    for (const [i, el] of Array.from(root.querySelectorAll(":scope > .rh-appendices > .rh-appendix")).entries()) {
+      parts.push({ el, path: appendices?.[i]?.path, anchor: el.querySelector(":scope > .rh-appendix-title")?.id });
+    }
+    return parts;
+  });
 
   const body = [
     ...coverAndRunning(theme, title, assets, vars, coverInfo, coverBreak),
@@ -1338,16 +1462,16 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
+  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedSections)), theme.urlDisplay)));
+  if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
   // A link to another merged note leads to its section.
-  const linked = rewire(processedSections, (root) =>
+  sectionsHtml = rewire(sectionsHtml, (root) =>
     Array.from(root.querySelectorAll(":scope > .merged-section")).map((el, i) => ({
       el,
       path: sections[i]?.path,
       anchor: el.querySelector(":scope > .merged-section-title")?.id,
     }))
   );
-  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(linked)), theme.urlDisplay)));
-  if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
 
   // Table of contents for merged document
   let toc = "";
@@ -1371,6 +1495,8 @@ export interface Heading {
   id: string;
   /** Number label with its trailing space ("1. ", "1.2 "), or "". */
   num: string;
+  /** Listed whatever the depth: the appendices. */
+  always?: boolean;
 }
 
 function numberSpan(num: string): string {
@@ -1431,7 +1557,7 @@ function extractHeadings(
  * target-counter) are flex items of the link.
  */
 export function buildTocHtml(allHeadings: Heading[], theme: PdfTheme): string {
-  const headings = allHeadings.filter((h) => theme.tocDepth === "h3" || h.level === 2);
+  const headings = allHeadings.filter((h) => h.always || theme.tocDepth === "h3" || h.level === 2);
   if (headings.length === 0) return "";
   const leaders = theme.tocStyle === "leaders";
   const items = headings.map((h) => {

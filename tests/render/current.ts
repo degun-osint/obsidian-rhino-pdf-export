@@ -6,7 +6,7 @@ import "../dom-setup.mjs";
 import { applyThemeStyleScript, paintStyle } from "../../src/theme-style";
 import { buildSpecimen } from "../../src/specimen";
 import { pickScript } from "../../src/pick";
-import { buildTileHtml, NO_ASSETS } from "../../src/render";
+import { buildHtml, buildTileHtml, makeDocVars, NO_ASSETS, type AppendixNote } from "../../src/render";
 import { buildTile, galleries } from "../../src/tiles";
 import { BUILTIN_THEMES, createBlankTheme } from "../../src/themes";
 import type { PdfTheme } from "../../src/types";
@@ -42,6 +42,39 @@ for (const t of BUILTIN_THEMES) write(`sp-${t.id}`, buildSpecimen(t, A));
 // classic cover and running elements (sp-full) and with Dossier's band cover
 // and zones (sp-dossier).
 for (const name of ["sp-full", "sp-dossier"]) fs.writeFileSync(`${dir}/${name}.pick.js`, pickScript());
+
+// ap: linked notes as appendices (internalLinks: appendix), as
+// collectAppendices() hands them over: sorted by folder, then title, links
+// annotated as renderNoteHtml() leaves them. A theme that breaks before every
+// heading 2 (an appendix's "Relations" must not start a page) and shows the
+// running heading 2 in the header (an appendix's title, not "Relations").
+{
+  const link = (path: string, text: string, heading?: string) =>
+    `<a class="internal-link" href="${text}" data-href="${text}" data-rh-path="${path}"${heading ? ` data-rh-heading="${heading}"` : ""} target="_blank" rel="noopener nofollow">${text}</a>`;
+  const people = ["Clara Voss", "Ines Morel", "Tomas Brandt"];
+  const firms = ["Harbour Logistics Ltd", "Østerhavn Shipping AS"];
+  const path = (name: string) => (people.includes(name) ? `Entities/People/${name}.md` : `Entities/Companies/${name}.md`);
+  const para = (n: number) => Array.from({ length: n }, (_, i) =>
+    `<p dir="auto">Paragraph ${i + 1} of the note, long enough to fill a few lines of the page with ordinary text, as an entity sheet of an investigation would.</p>`).join("");
+  const appendices: AppendixNote[] = [...firms, ...people].map((name, i) => ({
+    path: path(name), title: name, group: people.includes(name) ? "People" : "Companies",
+    properties: [
+      { label: "country", items: [[{ text: i % 2 ? "FR" : "TR" }]] },
+      { label: "confidence", items: [[{ text: String(60 + i * 5) }]] },
+      { label: "linked to", items: [[{ text: people[(i + 1) % 3], path: path(people[(i + 1) % 3]) }], [{ text: "Nowhere", path: "Nowhere.md" }]] },
+    ],
+    bodyHtml: `<p dir="auto"><strong>Entity ${name}</strong>. Back to ${link("Rapport/Report.md", "the report")}, see ${link(path(firms[i % 2]), firms[i % 2])}.</p>${para(3)}` +
+      `<h2 data-heading="Relations" dir="auto">Relations</h2><ul><li dir="auto">${link(path(people[i % 3]), people[i % 3], "Relations")}</li></ul>${para(i === 2 ? 14 : 2)}` +
+      `<h2 data-heading="Events" dir="auto">Events</h2>${para(2)}`,
+  }));
+  const main = `<h2 data-heading="Summary" dir="auto">Summary</h2><p dir="auto">The report names ${people.concat(firms).map((n) => link(path(n), n)).join(", ")}, and ${link("Outside.md", "a note left out")}.</p>${para(4)}` +
+    `<h2 data-heading="Findings" dir="auto">Findings</h2><p dir="auto">The relations of ${link(path("Tomas Brandt"), "Tomas Brandt", "Relations")}; back to ${link("Rapport/Report.md", "the summary", "Summary")}.</p>${para(3)}`;
+  const theme: PdfTheme = {
+    ...createBlankTheme(), ...bench, showToc: true, tocDepth: "h2", numberHeadings: true, pageBreakBeforeH2: true,
+    headerRight: "{section}", sectionLevel: "h2", internalLinks: "appendix", appendixTitle: "Annexes",
+  };
+  write("ap", buildHtml(main, "Report", theme, A, makeDocVars("Report", "Report", {}), [], { path: "Rapport/Report.md", appendices }));
+}
 
 // tiles: the theme editor's gallery tiles (src/tiles.ts), every value of every
 // gallery, under a new theme with the bench's fonts and under Dossier as

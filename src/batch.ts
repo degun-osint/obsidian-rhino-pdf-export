@@ -20,10 +20,12 @@ import { generatePdf } from "./pdf";
 import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme } from "./frontmatter";
 import {
   AssetCache,
+  collectAppendices,
   exportNoteToPdf,
   extractTitle,
   getVaultBasePath,
   renderNoteHtml,
+  type AppendixCache,
 } from "./export";
 import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
 import { BATCH_FIELDS } from "./schema";
@@ -56,6 +58,7 @@ export class BatchExportModal extends Modal {
   private docConfigOpen = false;
   private preview: PreviewController | null = null;
   private assetCache: AssetCache;
+  private appendixCache: AppendixCache = new Map();
 
   constructor(
     app: App,
@@ -259,7 +262,12 @@ export class BatchExportModal extends Modal {
     const fm = this.app.metadataCache.getFileCache(firstFile)?.frontmatter ?? {};
     const vars = makeDocVars(title, firstFile.basename, fm);
     const coverInfo = coverInfoRows(fm, resolveCoverInfoKeys(theme, docConfig));
-    return buildHtml(bodyHtml, title, theme, assets, vars, coverInfo);
+    // As each note's own PDF will be (exportNoteToPdf). Not in a merged
+    // export: there a link to a note outside the folder prints as text.
+    const appendices = theme.internalLinks === "appendix"
+      ? (await collectAppendices(this.app, firstFile, bodyHtml, theme, { cache: this.appendixCache })).notes
+      : undefined;
+    return buildHtml(bodyHtml, title, theme, assets, vars, coverInfo, { path: firstFile.path, appendices });
   }
 
   /** False when nothing was exported: dialog dismissed or run cancelled. */
