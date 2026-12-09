@@ -375,6 +375,7 @@ const pbCases: [string, string][] = [
   ["```markdown\n<!-- pagebreak -->\n```\n<!-- pagebreak -->", `\`\`\`markdown\n<!-- pagebreak -->\n\`\`\`\n${PB}`],
   ["~~~~\n<!-- pagebreak -->\n~~~\n<!-- pagebreak -->\n~~~~", "~~~~\n<!-- pagebreak -->\n~~~\n<!-- pagebreak -->\n~~~~"],
   ["text <!-- pagebreak -->", "text <!-- pagebreak -->"],
+  ["a\r\n<!-- pagebreak -->\r\nb", `a\r\n${PB}\r\nb`],
 ];
 for (const [md, want] of pbCases) check(`page break marker: ${JSON.stringify(md)}`, applyPageBreaks(md) === want, JSON.stringify(applyPageBreaks(md)));
 

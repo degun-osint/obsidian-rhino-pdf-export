@@ -1627,8 +1627,9 @@ export function applyPageBreaks(md: string): string {
         else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null;
         return line;
       }
-      return fence === null && /^[ \t]*<!--\s*pagebreak\s*-->[ \t]*$/i.test(line)
-        ? '<div class="rhino-pagebreak"></div>'
+      // `m`: `$` also matches before the `\r` of a CRLF note, which is kept.
+      return fence === null
+        ? line.replace(/^[ \t]*<!--\s*pagebreak\s*-->[ \t]*$/im, '<div class="rhino-pagebreak"></div>')
         : line;
     })
     .join("\n");
