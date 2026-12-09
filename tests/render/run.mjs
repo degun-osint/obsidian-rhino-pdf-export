@@ -942,7 +942,11 @@ await withChrome(async (browser) => {
   for (const name of names) {
     const stalls = name in STALLS;
     const r = await browser.render(`${dir}/${name}.html`, { inspect: INSPECT, timeoutMs: STALLS[name], afterLayout: afterLayoutOf(name), clicks: pickOf(name) });
-    if (r.picks) checkPicks(name, r.picks);
+    if (name in PICKS) {
+      // A missing script or a page never laid out must not skip the clicks in silence.
+      if (r.picks) checkPicks(name, r.picks);
+      else check(`${name}: clicks ran`, false, existsSync(`${dir}/${name}.pick.js`) ? `state ${JSON.stringify(r.state)}` : `no ${name}.pick.js`);
+    }
     if (r.pdf) writeFileSync(`${dir}/${name}.pdf`, r.pdf);
     const pages = r.data?.pages ?? [];
     const res = { ...r.data, pages };

@@ -22,5 +22,5 @@ export { installDomHelpers } from "./dom-helpers";
 export { buildTile, galleries, hasGallery } from "./tiles";
 export type { Gallery } from "./tiles";
 export { buildSpecimen, specimenBody, SPECIMEN_TITLE, SPECIMEN_FRONTMATTER } from "./specimen";
-export { pickTarget, pickScript, groupOf, PICK_PREFIX } from "./pick";
+export { pickTarget, pickScript, parsePick, groupOf, PICK_PREFIX } from "./pick";
 export type { Pick } from "./pick";
