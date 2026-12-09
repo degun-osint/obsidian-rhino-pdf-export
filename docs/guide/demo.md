@@ -21,6 +21,7 @@ The repository holds a folder of notes made to be exported, [`rhino-pdf-demo`](h
 | Components | Every component in a non-default style, image captions, a diagram | Minimal |
 | Tables across pages | A long table, a repeated header row, a table too wide for the page | Report |
 | Language and hyphenation | A French text, hyphenated, on A5 pages | Academic |
+| Linked notes | The notes it links to, added as [appendices](./exporting#links-between-notes); links to headings | Report |
 | Links, footnotes and breaks | Link addresses as footnotes, manual page breaks, a legal notice, PDF properties | Report |
 | Merged report | A folder exported as one PDF, notes ordered by their `order` key | your choice |
 

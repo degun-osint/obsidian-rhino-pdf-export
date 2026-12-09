@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   browser's blue, which stays the default. Dossier, Report, Academic and
   Memo use a color of their palette. A click on a link in the theme editor
   opens it.
+- Demo folder: "Linked notes", a note exported with its linked notes as
+  appendices.
 
 ### Changed
 - **Export note as PDF opens the theme editor on the note**, in place of
@@ -40,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings: each custom theme has two buttons, "Edit" for its settings
   page, as before, and "Visual edit" for the theme editor. Deleting a theme
   from the list asks first.
+- "External links" moves from "Header and footer" to a new "Links" group of
+  the theme settings, with the link color and the settings of appendices.
 
 ### Fixed
 - Links to other notes pointed at the export's temporary folder, whose path
