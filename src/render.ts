@@ -1088,6 +1088,52 @@ ${body}
 }
 
 /**
+ * Tiles of the theme editor's galleries: a fragment of a document laid out
+ * under a theme, to compare the values of one field side by side. Not paged:
+ * no paged.js, no script at all (the policy has no script-src; the editor
+ * also shows it in a sandboxed iframe). What paged.js would have written is
+ * in the fragment itself (data-item-num on numbered items) or drawn here (a
+ * contents entry's page number, from data-page: target-counter needs paged.js).
+ *
+ * The variants select on <html>: a tile showing another value than the page
+ * is its own document. Same stylesheet and body transforms as buildHtml(),
+ * the theme's own sheet last.
+ */
+const TILE_CSS = `
+/* --- Gallery tile --- */
+html, body.rh-tile { margin: 0; }
+body.rh-tile { padding: 4mm 5mm; overflow: hidden; }
+body.rh-tile > :first-child, body.rh-tile > :first-child > :first-child { margin-top: 0; padding-top: 0; }
+.toc li a[data-page]::after { content: attr(data-page); }
+`;
+
+export function buildTileHtml(
+  rawTheme: PdfTheme,
+  fragmentHtml: string,
+  { fontFaceCss = "", numbered = true }: { fontFaceCss?: string; numbered?: boolean } = {}
+): string {
+  const theme = validTheme(rawTheme);
+  let body = fragmentHtml;
+  // Not a contents list: built apart in a document, its entries carry their numbers.
+  if (theme.numberHeadings && numbered) body = extractHeadings(body, { numbered: true }).html;
+  body = keepDatesWhole(normalizeCalloutColors(dropDiagramControls(applyBlocks(body))));
+  const custom = theme.customCss ? `\n/* --- Theme's custom CSS --- */\n${theme.customCss}\n` : "";
+  const css = (buildCss(theme, fontFaceCss) + TILE_CSS + custom).replace(/<\//g, "<\\/");
+  const policy = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
+  return `<!DOCTYPE html>
+<html lang="${escapeHtml(theme.language)}"${variantAttributes(theme)}>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="${policy}">
+  <style>${css}</style>
+</head>
+<body class="rh-tile">
+${body}
+</body>
+</html>`;
+}
+
+/**
  * Build the complete HTML document for PDF generation.
  */
 export function buildHtml(
@@ -1296,7 +1342,7 @@ export function buildMergedHtml(
   return assembleDocument(css, theme, body, assets.pagedJsUrl);
 }
 
-interface Heading {
+export interface Heading {
   level: number;
   text: string;
   id: string;
@@ -1361,7 +1407,7 @@ function extractHeadings(
  * leaders, the text and an empty filler before the page number (a::after,
  * target-counter) are flex items of the link.
  */
-function buildTocHtml(allHeadings: Heading[], theme: PdfTheme): string {
+export function buildTocHtml(allHeadings: Heading[], theme: PdfTheme): string {
   const headings = allHeadings.filter((h) => theme.tocDepth === "h3" || h.level === 2);
   if (headings.length === 0) return "";
   const leaders = theme.tocStyle === "leaders";

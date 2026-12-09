@@ -38,7 +38,7 @@ export async function withChrome(fn) {
       try { port = Number(readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]); } catch { await sleep(100); }
     }
     if (!port) throw new Error("Chrome did not open its DevTools port.");
-    return await fn({ render: (file, opts) => render(port, file, opts) });
+    return await fn({ render: (file, opts) => render(port, file, opts), screenshot: (file, opts) => screenshot(port, file, opts) });
   } finally {
     chrome.kill();
     await sleep(200);
@@ -84,6 +84,48 @@ async function render(port, file, { inspect = "null", timeoutMs = 45000, afterLa
     const printed = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
     const pdf = printed.result?.data ? Buffer.from(printed.result.data, "base64") : null;
     return { state, errors, data, pdf, ms };
+  } finally {
+    await send("Page.close");
+    ws.close();
+  }
+}
+
+/**
+ * Load `file` at `width` CSS pixels, wait for its fonts, and capture the whole
+ * page as PNG (Buffer). For the editor's gallery tiles: no paged.js, shown on
+ * screen, not printed.
+ */
+async function screenshot(port, file, { width = 480 } = {}) {
+  const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+  let id = 0;
+  const pending = new Map();
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
+  };
+  const send = (method, params = {}) => new Promise((resolve) => {
+    const i = ++id; pending.set(i, resolve); ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  try {
+    await send("Page.enable");
+    // Height of the content, not of the window: the document is never shorter than the window.
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 600, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: `file://${file}` });
+    let height = 0;
+    for (let i = 0; i < 100 && !height; i++) {
+      const r = await send("Runtime.evaluate", {
+        expression: `document.readyState === "complete" ? document.fonts.ready.then(() => Math.ceil(document.body.getBoundingClientRect().bottom)) : 0`,
+        awaitPromise: true, returnByValue: true,
+      });
+      height = r.result?.result?.value ?? 0;
+      if (!height) await sleep(50);
+    }
+    const shot = await send("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: Math.max(height, 1), scale: 1 },
+    });
+    return { png: Buffer.from(shot.result.data, "base64"), height };
   } finally {
     await send("Page.close");
     ws.close();
