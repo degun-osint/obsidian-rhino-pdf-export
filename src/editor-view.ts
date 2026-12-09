@@ -510,10 +510,13 @@ export class ThemeEditorView extends ItemView {
     const head = new Setting(parent).setName("Cover info block").setDesc(candidates.length
       ? "Frontmatter fields listed in a table on the cover."
       : "This note has no frontmatter field to list on the cover.");
+    head.setClass("rhino-cover-info-head");
+    // The fields under their title, set in: one setting, not as many.
+    const list = candidates.length ? parent.createDiv("rhino-cover-info-list") : parent;
     const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
     const toggles = new Map<string, (on: boolean) => void>();
     for (const key of candidates) {
-      new Setting(parent).setName(key).setDesc(frontmatterToString(fm[key])).setClass("rhino-cover-info-item").addToggle((t) => {
+      new Setting(list).setName(key).setDesc(frontmatterToString(fm[key])).setClass("rhino-cover-info-item").addToggle((t) => {
         t.setValue(this.draft?.theme.coverInfoFields.includes(key) ?? false).onChange((on) => {
           const draft = this.draft;
           if (!draft || this.refreshing) return;
