@@ -15,6 +15,7 @@ import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
 import { isCssLength, isFontStack, isLangTag, sanitizeTheme } from "./frontmatter";
 import { customCssProblem } from "./css-guard";
 import { renderFontSetting } from "./font-rows";
+import { confirm } from "./confirm";
 
 /** A theme value the editor can write: every registry field, and the name. */
 type EditorKey = ThemeKey | "name";
@@ -81,8 +82,10 @@ function themeSummary(theme: PdfTheme): string {
 }
 
 /**
- * The settings tab, declarative (Obsidian 1.13): built-in themes, then one
- * page per custom theme, its fields generated from the registry (schema.ts).
+ * The settings tab, declarative (Obsidian 1.13): built-in themes, custom
+ * themes, each opened in the theme editor (editor-view.ts), and under "Edit
+ * themes by hand" one page per custom theme, its fields generated from the
+ * registry (schema.ts), quicker for a small change.
  *
  * Never `update()` while a theme page is open. Obsidian finds the open page
  * again by its name: a renamed theme left an empty page (checked in 1.15). A
@@ -92,6 +95,12 @@ function themeSummary(theme: PdfTheme): string {
 export class ThemedPdfSettingTab extends PluginSettingTab {
   plugin: RhinoPdfExport;
   private listStale = false;
+  /**
+   * The first row of each theme page drawn. A page is on screen while its row
+   * is in the document: a count kept by render and cleanup would stick if a
+   * cleanup were missed (not guaranteed when a window closes).
+   */
+  private pageRows = new Set<HTMLElement>();
 
   constructor(app: App, plugin: RhinoPdfExport) {
     super(app, plugin);
@@ -139,16 +148,13 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
           desc: themeSummary(theme),
           render: (setting: Setting) => {
             this.renderSwatches(setting, theme);
-            this.addExportButton(setting, theme);
-            // Available on built-ins too: starting from one used to mean retyping it.
             setting.addButton((btn) => {
-              btn.setIcon("copy").setTooltip("Duplicate").onClick(async () => {
-                const copy = duplicateTheme(theme);
-                this.plugin.settings.themes.push(copy);
-                await this.plugin.saveSettings();
-                new Notice(`Theme duplicated as "${copy.name}".`);
-                this.update();
-              });
+              // editTheme() makes the copy: built-in themes are not edited.
+              btn.setButtonText("Customize").setTooltip("Edit a copy in the theme editor").onClick(() => this.openEditor(theme));
+            });
+            this.addExportButton(setting, theme);
+            setting.addButton((btn) => {
+              btn.setIcon("copy").setTooltip("Duplicate").onClick(() => this.duplicate(theme));
             });
           },
         })),
@@ -156,21 +162,43 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
       {
         type: "list",
         heading: "Custom themes",
-        emptyState: "No custom themes yet. Duplicate a built-in theme to start from it.",
+        emptyState: "No custom themes yet. Customize a built-in theme, or start from the defaults with +.",
         addItem: {
           name: "New theme",
           action: () => {
-            this.plugin.settings.themes.push(createBlankTheme());
-            void this.plugin.saveSettings().then(() => this.update());
+            const theme = createBlankTheme();
+            this.plugin.settings.themes.push(theme);
+            void this.plugin.saveSettings().then(() => {
+              // On the root, no page open: the list can be redrawn.
+              this.update();
+              this.openEditor(theme);
+            });
           },
         },
-        // No onDelete: on a page entry it shows no button, but Delete and
-        // Backspace remove the focused theme, without confirmation or undo.
-        items: pageNames(this.plugin.settings.themes).map((name, i) => this.themePage(this.plugin.settings.themes[i], name)),
+        // No onDelete: Delete and Backspace would remove the focused theme
+        // without confirmation. The row's own button asks first.
+        // Unique names, as for the pages: Obsidian keys a row by its name,
+        // and two "New theme" rows collide ("duplicate setting key").
+        items: pageNames(this.plugin.settings.themes).map((name, i) => {
+          const theme = this.plugin.settings.themes[i];
+          return { name, desc: themeSummary(theme), render: (setting: Setting) => this.renderCustomRow(setting, theme) };
+        }),
       },
       {
         type: "group",
         items: [
+          {
+            type: "page",
+            name: "Edit themes by hand",
+            desc: "Every setting of each custom theme in a form, without the preview: quicker for a small change.",
+            visible: () => this.plugin.settings.themes.length > 0,
+            items: [
+              {
+                type: "group",
+                items: pageNames(this.plugin.settings.themes).map((name, i) => this.themePage(this.plugin.settings.themes[i], name)),
+              },
+            ],
+          },
           {
             name: "Import a theme",
             desc: "A JSON file exported from this plugin. Every value is checked; an invalid one takes its default.",
@@ -187,6 +215,42 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
       preview.createSpan({ cls: "rhino-color-swatch" }).setCssStyles({ backgroundColor: color });
     }
     setting.nameEl.prepend(preview);
+  }
+
+  /** Close the settings window, so the editor's tab shows, and open it. */
+  private openEditor(theme: PdfTheme): void {
+    // Not in the 1.13 typings: the settings window.
+    (this.app as unknown as { setting?: { close(): void } }).setting?.close();
+    void this.plugin.editTheme(theme);
+  }
+
+  private async duplicate(theme: PdfTheme): Promise<void> {
+    const copy = duplicateTheme(theme);
+    this.plugin.settings.themes.push(copy);
+    await this.plugin.saveSettings();
+    new Notice(`Theme duplicated as "${copy.name}".`);
+    this.update();
+  }
+
+  /** A custom theme in the list: its editor, export, copy, removal. No page is open here. */
+  private renderCustomRow(setting: Setting, theme: PdfTheme): void {
+    this.renderSwatches(setting, theme);
+    setting.addButton((btn) => {
+      btn.setButtonText("Edit").setTooltip("Open in the theme editor").onClick(() => this.openEditor(theme));
+    });
+    this.addExportButton(setting, theme);
+    setting.addButton((btn) => {
+      btn.setIcon("copy").setTooltip("Duplicate").onClick(() => this.duplicate(theme));
+    });
+    setting.addButton((btn) => {
+      btn.setIcon("trash").setTooltip("Delete").onClick(async () => {
+        const name = theme.name.trim() || "Untitled theme";
+        if (!(await confirm(this.app, `Delete the theme "${name}"? It cannot be brought back, unless it was exported.`, "Delete"))) return;
+        this.plugin.settings.themes = this.plugin.settings.themes.filter((t) => t.id !== theme.id);
+        await this.plugin.saveSettings();
+        this.update();
+      });
+    });
   }
 
   private addExportButton(setting: Setting, theme: PdfTheme): void {
@@ -232,14 +296,21 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     };
   }
 
+  /**
+   * The themes changed outside the tab (theme editor, export window). Redrawn
+   * now, unless a theme page is on screen: then once it is left.
+   */
+  themesChanged(): void {
+    for (const el of this.pageRows) if (!el.isConnected) this.pageRows.delete(el);
+    if (this.pageRows.size > 0) this.listStale = true;
+    else this.update();
+  }
+
   /** Export, duplicate, delete. Its cleanup refreshes the list once the page is left. */
   private renderThemeActions(setting: Setting, theme: PdfTheme): () => void {
+    this.pageRows.add(setting.settingEl);
     setting.addButton((btn) => {
-      btn.setButtonText("Edit visually").setCta().onClick(() => {
-        // Not in the 1.13 typings: the settings window, closed so the editor shows.
-        (this.app as unknown as { setting?: { close(): void } }).setting?.close();
-        void this.plugin.editTheme(theme);
-      });
+      btn.setButtonText("Edit visually").setCta().onClick(() => this.openEditor(theme));
     });
     this.addExportButton(setting, theme);
     setting.addButton((btn) => {
@@ -261,6 +332,7 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
       });
     });
     return () => {
+      this.pageRows.delete(setting.settingEl);
       if (!this.listStale) return;
       this.listStale = false;
       // After the page is gone: the list is what update() redraws.

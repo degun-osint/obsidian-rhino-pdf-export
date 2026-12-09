@@ -96,7 +96,7 @@ function renderRow(item: Item) {
   setting.setName(item.name as string);
   if (typeof item.desc === "string") setting.setDesc(item.desc);
   const cleanup = (item.render as RenderRow)(setting, null);
-  return { logged: clone(log.slice(from)), cleanup };
+  return { logged: clone(log.slice(from)), cleanup, setting };
 }
 
 /** The definitions as data: functions become what they are, render rows what they draw. */
@@ -122,8 +122,10 @@ out.list = defs.map(describe);
 
 /** Every item of a page, flattened out of its groups. */
 const pageItems = (page: Item) => (page.items as Item[]).flatMap((g) => ("type" in g && g.type === "group" ? (g.items as Item[]) : [g]));
-const customList = defs.find((d) => "type" in d && d.type === "list") as Item;
-const page = (customList.items as Item[])[0];
+// The theme pages sit under "Edit themes by hand"; the list opens the editor.
+const byHand = defs.flatMap((d) => ("type" in d && d.type === "group" ? (d.items as Item[]) : [d]))
+  .find((i) => "type" in i && i.type === "page") as Item;
+const page = pageItems(byHand)[0];
 
 // Feed each control of the theme page its probes, the way Obsidian does.
 const target = theme as unknown as Record<string, unknown>;
@@ -198,6 +200,25 @@ async function staleListChecks() {
   (cleanup as () => void)();
   await new Promise((r) => setTimeout(r, 0));
   check("settings: and not again", calls.update === 1, JSON.stringify(calls));
+
+  // A change made outside the tab (theme editor, export window) redraws the
+  // list, but never over an open theme page: once it is left.
+  calls.update = 0;
+  tab.themesChanged();
+  check("settings: a change made elsewhere redraws the list", calls.update === 1, JSON.stringify(calls));
+  const open = renderRow(actions);
+  (open.setting.settingEl as unknown as { isConnected: boolean }).isConnected = true;
+  tab.themesChanged();
+  check("settings: not over an open theme page", calls.update === 1, JSON.stringify(calls));
+  (open.cleanup as () => void)();
+  await new Promise((r) => setTimeout(r, 0));
+  check("settings: once the page is left", calls.update === 2, JSON.stringify(calls));
+
+  // Obsidian keys a row by its name: the list's rows are unique too.
+  plugin.settings.themes = [theme, { ...theme, id: "custom-twin" }];
+  const list = (tab.getSettingDefinitions() as Item[]).find((d) => "type" in d && d.type === "list") as Item;
+  const rowNames = (list.items as Item[]).map((i) => i.name);
+  check("settings: custom theme rows have unique names", new Set(rowNames).size === 2, JSON.stringify(rowNames));
   plugin.settings.themes = themes;
   Object.assign(theme, named);
 }

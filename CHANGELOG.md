@@ -13,10 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   short pause. Settings with a fixed list of choices show each choice as a
   small tile. A click on an element of the sample opens the settings that
   style it. Changes are saved only with Save, with Undo, Redo and Revert.
-  Open it with the command "Edit a theme", or "Edit visually" on a theme's
-  settings page.
+  Open it with the command "Edit a theme", or from the settings: "Edit" next
+  to a custom theme, "Customize" next to a built-in one, "+" for a new theme.
+
+### Changed
+- Settings: the custom themes open in the theme editor. Their settings
+  pages, quicker for a small change, are under "Edit themes by hand"; the
+  settings search still finds every setting. Deleting a theme from the list
+  asks first.
 
 ### Fixed
+- A theme created by "Save as theme default" in the export window, from a
+  built-in theme, showed in the settings only after Obsidian restarted.
 - A bulleted task item printed a bullet before its checkbox. The checkbox
   now stands where the bullet was, and its text lines up with the other
   items of the list; a numbered task item keeps its number, the checkbox
