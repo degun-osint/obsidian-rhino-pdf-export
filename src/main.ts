@@ -1,10 +1,11 @@
-import { Plugin, TFile, TFolder, Notice, FileSystemAdapter } from "obsidian";
+import { App, FuzzySuggestModal, Plugin, TFile, TFolder, Notice, FileSystemAdapter } from "obsidian";
 import type { PdfTheme, PluginSettings } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
 import { ThemedPdfSettingTab } from "./settings";
 import { ExportModal } from "./modal";
 import { BatchExportModal } from "./batch";
-import { BUILTIN_THEMES, createBlankTheme } from "./themes";
+import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
+import { THEME_EDITOR_VIEW, ThemeEditorView } from "./editor-view";
 import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme, sanitizeTheme } from "./frontmatter";
 import { migrateTheme, storedTheme } from "./schema";
 import { removeSessionDir } from "./session";
@@ -21,6 +22,15 @@ export default class RhinoPdfExport extends Plugin {
 
   async onload() {
     await this.loadSettings();
+
+    this.registerView(THEME_EDITOR_VIEW, (leaf) => new ThemeEditorView(leaf, this));
+    this.addCommand({
+      id: "edit-theme",
+      name: "Edit a theme",
+      callback: () => {
+        new ThemePickModal(this.app, [...this.settings.themes, ...BUILTIN_THEMES], (theme) => void this.editTheme(theme)).open();
+      },
+    });
 
     this.addCommand({
       id: "export-themed-pdf",
@@ -89,6 +99,25 @@ export default class RhinoPdfExport extends Plugin {
     );
 
     this.addSettingTab(new ThemedPdfSettingTab(this.app, this));
+  }
+
+  /**
+   * Open the theme editor on `theme`. A built-in theme is not edited: it is
+   * duplicated first, and the copy opened.
+   */
+  async editTheme(theme: PdfTheme): Promise<void> {
+    let target = this.settings.themes.find((t) => t.id === theme.id);
+    if (!target) {
+      target = duplicateTheme(theme);
+      this.settings.themes.push(target);
+      await this.saveSettings();
+      new Notice(`Built-in themes are not edited: "${target.name}" is a copy to edit.`);
+    }
+    const open = this.app.workspace.getLeavesOfType(THEME_EDITOR_VIEW)
+      .find((l) => (l.view.getState() as { themeId?: unknown }).themeId === target.id);
+    const leaf = open ?? this.app.workspace.getLeaf("tab");
+    if (!open) await leaf.setViewState({ type: THEME_EDITOR_VIEW, active: true, state: { themeId: target.id } });
+    await this.app.workspace.revealLeaf(leaf);
   }
 
   /**
@@ -282,5 +311,25 @@ export default class RhinoPdfExport extends Plugin {
       lastUsedThemeId: this.settings.lastUsedThemeId,
       lastOutputDir: this.settings.lastOutputDir,
     });
+  }
+}
+
+/** Pick a theme to edit: custom themes first, then the built-ins. */
+class ThemePickModal extends FuzzySuggestModal<PdfTheme> {
+  constructor(app: App, private themes: PdfTheme[], private onPick: (theme: PdfTheme) => void) {
+    super(app);
+    this.setPlaceholder("Theme to edit (a built-in one is duplicated first)");
+  }
+
+  getItems(): PdfTheme[] {
+    return this.themes;
+  }
+
+  getItemText(theme: PdfTheme): string {
+    return theme.builtin ? `${theme.name} (built-in)` : theme.name;
+  }
+
+  onChooseItem(theme: PdfTheme): void {
+    this.onPick(theme);
   }
 }

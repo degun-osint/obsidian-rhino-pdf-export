@@ -307,6 +307,13 @@
             ],
             {
              "kind": "button",
+             "text": "Edit visually",
+             "cta": true,
+             "inputType": "text",
+             "cls": []
+            },
+            {
+             "kind": "button",
              "icon": "download",
              "tooltip": "Export as JSON",
              "inputType": "text",
