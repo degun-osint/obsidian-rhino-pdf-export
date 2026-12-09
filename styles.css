@@ -365,3 +365,51 @@
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
 }
+
+/* Galleries: one tile per value of an enum, under its dropdown */
+.rhino-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 0 12px;
+}
+
+.rhino-tile {
+  cursor: pointer;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 4px;
+  background: var(--background-primary);
+}
+
+.rhino-tile:hover {
+  border-color: var(--interactive-accent-hover);
+}
+
+.rhino-tile.is-chosen {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.rhino-tile-frame {
+  overflow: hidden;
+  min-height: 40px;
+  background: #fff;
+  border-radius: 3px;
+}
+
+.rhino-tile-frame iframe {
+  border: 0;
+  display: block;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+.rhino-tile-label {
+  margin-top: 4px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
