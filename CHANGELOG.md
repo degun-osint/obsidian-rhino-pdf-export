@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   label) and `severity` (rows with a colored level and number). They take
   the theme's colors; four new settings, under **Blocks**, color the
   severity levels. A row, a card row or a severity row stays whole on its
-  page. See the README and `docs/demo-blocks.md`.
+  page. See the README and `rhino-pdf-demo/Content blocks.md`.
 
 ### Changed
 - The callout types `lead`, `memo`, `kv`, `cols`, `cards` and `severity` are
@@ -99,7 +99,7 @@ old behavior back where there is a way.
 - **Built-in themes**: Dossier (an investigation report: band cover, contents
   with dot leaders, big list numbers, filled table header, header and footer
   in three zones with the current section), Report, Academic and Memo, next
-  to Minimal. `docs/demo-dossier.md` is a note made to be exported with
+  to Minimal. `rhino-pdf-demo/Dossier report.md` is a note made to be exported with
   Dossier.
 - **Archivo and Spectral** are bundled, like Inter and JetBrains Mono. A PDF
   only embeds the bundled fonts its theme names.

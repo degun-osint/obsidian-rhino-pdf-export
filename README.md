@@ -13,7 +13,7 @@ Theme customization. Every new setting defaults to the 1.4 look.
 - **Table of contents** depth and dot leaders, **image captions**
 - **Language and hyphenation**, per theme or per note
 - **Custom CSS** per theme, for what the settings do not cover
-- **Four new built-in themes**: Dossier, Report, Academic and Memo, with the Archivo and Spectral fonts bundled; [`docs/demo-dossier.md`](docs/demo-dossier.md) is a note to try Dossier on
+- **Four new built-in themes**: Dossier, Report, Academic and Memo, with the Archivo and Spectral fonts bundled; [`rhino-pdf-demo/Dossier report.md`](rhino-pdf-demo/Dossier%20report.md) is a note to try Dossier on
 - **Tables across pages**: the header row repeats on each page, columns keep their widths, a table wider than the page is fitted to it
 - **Text no longer lost in tables and code blocks**: rows and code lines cut off at the bottom of a page are now carried to the next one
 - **Changes to existing exports**: the title is no longer printed twice with a cover, page 1 keeps its header and footer without one, Letter landscape, Legal and Tabloid sizes are applied, the classification shows on the cover
@@ -464,7 +464,7 @@ A callout type colored by a CSS snippet, your Obsidian theme or Callout Manager 
 
 ## Content blocks
 
-Six callout types are laid out as blocks in the PDF: an opening paragraph, a tinted box, label and text rows, columns, cards, and severity rows. In Obsidian they stay ordinary callouts, so the note reads as it is. [`docs/demo-blocks.md`](docs/demo-blocks.md) shows them all; export it with the Dossier theme, or any other: the blocks take the theme's colors.
+Six callout types are laid out as blocks in the PDF: an opening paragraph, a tinted box, label and text rows, columns, cards, and severity rows. In Obsidian they stay ordinary callouts, so the note reads as it is. [`rhino-pdf-demo/Content blocks.md`](rhino-pdf-demo/Content%20blocks.md) shows them all; export it with the Dossier theme, or any other: the blocks take the theme's colors.
 
 ````markdown
 > [!lead]
@@ -571,9 +571,9 @@ scripts/
 ├── defines.mjs       # Build-time constants, shared by the build and the tests
 └── vendor-fonts.mjs  # Regenerates the vendored font stylesheets
 
-docs/
-├── demo-dossier.md   # Demonstration note for the Dossier theme
-└── demo-blocks.md    # Demonstration note for the content blocks
+rhino-pdf-demo/
+├── Dossier report.md   # Demonstration note for the Dossier theme
+└── Content blocks.md   # Demonstration note for the content blocks
 ```
 
 Fonts are vendored, not fetched. `node scripts/vendor-fonts.mjs` re-downloads Inter, JetBrains Mono, Archivo and Spectral from Google Fonts (or only the stylesheets named as arguments), keeps the latin and latin-ext subsets, and inlines each woff2 as a data URI. Inter, JetBrains Mono and Archivo are variable fonts: one `@font-face` per subset carries a `font-weight` range. Spectral is static: one rule per subset, style and weight.

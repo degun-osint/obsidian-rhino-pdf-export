@@ -110,15 +110,15 @@ write("cc", buildMergedHtml(
   write("pb2", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${filler}`, "Doc", { ...base, ...bg, showCover: true, coverTemplate: "band", coverBackground: "#dde8f4" }, A, vars));
 }
 
-// Demonstration notes (docs/*.md), read from the files themselves, with the
+// Demonstration notes (rhino-pdf-demo/*.md), read from the files themselves, with the
 // built-in theme as shipped and their rhino-pdf block resolved as an export
 // does. The markdown is turned into Obsidian-like HTML by a converter that
 // knows only what the notes use (extend it if they change); Obsidian itself
 // renders them in the app check.
 
-/** Front matter and body of a note of docs/, from the repository root (npm runs there). */
+/** Front matter and body of a note of rhino-pdf-demo/, from the repository root (npm runs there). */
 function readNote(file: string): { fm: Record<string, unknown>; body: string } {
-  const md = fs.readFileSync(`${process.cwd()}/docs/${file}`, "utf8");
+  const md = fs.readFileSync(`${process.cwd()}/rhino-pdf-demo/${file}`, "utf8");
   const [, yaml, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(md) ?? [];
   // YAML: scalars, quoted strings, booleans, [a, b] lists, one nested map, |- blocks.
   const scalar = (v: string): unknown => {
@@ -232,14 +232,14 @@ function markdownToHtml(body: string): string {
     + `\n<section class="footnotes"><hr><ol>${notes.map((id, n) => `<li data-footnote-id="fn-${n + 1}" id="fn-${n + 1}" dir="auto"><p>${inline(defs[id] ?? "")}<a class="footnote-backref footnote-link" href="#fnref-${n + 1}">↩︎</a></p></li>`).join("")}</ol></section>`;
 }
 
-// dos: the demonstration note of the Dossier theme (docs/demo-dossier.md).
+// dos: the demonstration note of the Dossier theme (rhino-pdf-demo/Dossier report.md).
 // Phase 2 acceptance: band cover, contents with dot leaders, big numbers, a
 // filled table header repeated when the table changes page, three-zone header
 // and footer with the section. Built against a src/ without the theme
 // (--against an older commit): skipped.
 const dossierTheme = BUILTIN_THEMES.find((t) => t.id === "dossier");
 if (dossierTheme) {
-  const { fm, body } = readNote("demo-dossier.md");
+  const { fm, body } = readNote("Dossier report.md");
   const html = markdownToHtml(body);
   // Test markers only, on the first numbered list and the timeline's header.
   const marked = html.replace("<ol>", '<ol data-probe="ol">').replace("<thead><tr><th>Date</th>", '<thead data-probe="th"><tr><th>Date</th>');
@@ -674,12 +674,12 @@ for (const t of BUILTIN_THEMES) {
   write("bk2", `${bk2.slice(0, row2)}<tr data-probe="bk2-tr">${bk2.slice(row2 + 4)}`);
 }
 
-// blk: the demonstration note of the blocks (docs/demo-blocks.md), with
+// blk: the demonstration note of the blocks (rhino-pdf-demo/Content blocks.md), with
 // Dossier. Phase 3 acceptance: pages 6, 7, 28 and 30 of the reference PDF
 // (sources in kv rows and a memo, the grading cards and the source codes,
 // vulnerabilities by severity, recommendations in titled kv groups).
-if (dossierTheme && fs.existsSync(`${process.cwd()}/docs/demo-blocks.md`)) {
-  const { fm, body } = readNote("demo-blocks.md");
+if (dossierTheme && fs.existsSync(`${process.cwd()}/rhino-pdf-demo/Content blocks.md`)) {
+  const { fm, body } = readNote("Content blocks.md");
   const config = validateDocConfig(fm["rhino-pdf"]);
   const title = String(fm.title);
   // Probes only: a kv label, the middle card, a moderate severity label, a chip.
