@@ -37,10 +37,9 @@ src/
 ├── types.ts          # DocConfig, PluginSettings
 ├── themes.ts         # Built-in themes, blank theme, duplication
 ├── settings.ts       # Settings tab
-├── modal.ts          # Export dialog
 ├── batch.ts          # Folder export, separate or merged
-├── preview.ts        # Live preview of both dialogs
-├── doc-config-ui.ts  # "This document" section
+├── preview.ts        # Live preview of the editor and the batch dialog
+├── doc-config-ui.ts  # "This document" section of the batch dialog
 ├── frontmatter.ts    # rhino-pdf validation and theme resolution
 ├── css-guard.ts      # Checks a theme's custom CSS
 ├── export.ts         # Note to PDF pipeline, asset cache
@@ -60,7 +59,7 @@ src/
 
 Fonts are vendored, not fetched at run time. `node scripts/vendor-fonts.mjs` downloads Inter, JetBrains Mono, Archivo and Spectral again (or only the stylesheets named as arguments), keeps the latin and latin-ext subsets, and inlines each woff2 as a data URI.
 
-Adding a theme setting means one entry in `FIELDS` (`schema.ts`), its place in `EDITOR_GROUPS`, and its rule in `render.ts` or `print.css`. The settings tab, the frontmatter validation, the export dialogs and the [settings reference](../reference/settings) of this site follow from the entry.
+Adding a theme setting means one entry in `FIELDS` (`schema.ts`), its place in `EDITOR_GROUPS`, and its rule in `render.ts` or `print.css`. The settings tab, the frontmatter validation, the theme editor, the batch dialog and the [settings reference](../reference/settings) of this site follow from the entry.
 
 ## This site
 

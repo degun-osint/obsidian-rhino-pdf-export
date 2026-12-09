@@ -331,15 +331,6 @@ export function readDocConfig(app: App, file: TFile): DocConfig {
   return validateDocConfig(fm[DOC_CONFIG_KEY]);
 }
 
-/** Number of settings this note overrides, for the export modal badge. */
-export function countOverrides(config: DocConfig): number {
-  return (
-    Object.keys(config.overrides).length +
-    (config.theme ? 1 : 0) +
-    (config.coverInfo ? 1 : 0)
-  );
-}
-
 /**
  * Resolve which theme a document is based on: the one pinned by `theme:`
  * (by id, then by name, case-insensitive), else the caller's fallback.

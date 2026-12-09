@@ -4,11 +4,11 @@ A PDF takes its settings from three places. When two of them set the same thing,
 
 | Layer | Holds | Edited in |
 | --- | --- | --- |
-| **Export** | A one-off change, made just before exporting | The **This document** section of the export dialog |
+| **Export** | A one-off change, made just before exporting | The [theme editor](./theme-editor) opened by **Export note as PDF** |
 | **Note** | What is specific to this document: subtitle, watermark, classification, the fields listed on the cover | The `rhino-pdf` key of the note's frontmatter |
 | **Theme** | The look shared by every document: colors, fonts, headings, components, header and footer, cover template, logo, margins, page size, legal notice | Settings → Rhino PDF Export |
 
-Two buttons of the export dialog move a change up a layer. **Save to note** writes the dialog's changes into the note's frontmatter: a one-off tweak becomes part of the document. **Save as theme default** writes them into the theme instead, after duplicating it if it is a built-in theme.
+Two buttons of the export move a change down a layer, to keep it. **Save to note** writes the changes into the note's frontmatter: a one-off tweak becomes part of the document. **Save to theme** writes them into the theme instead, after copying it if it is a built-in theme. See [Exporting](./exporting).
 
 ## The `rhino-pdf` frontmatter
 
@@ -54,7 +54,7 @@ rhino-pdf:
   footerLeft: "{section}"
 ```
 
-A key the plugin does not know, or a value it refuses (a color that is not a color, a margin without a unit), is ignored rather than applied: the theme's value stays. The export dialog shows a badge listing the ignored keys, so a typo does not go unnoticed.
+A key the plugin does not know, or a value it refuses (a color that is not a color, a margin without a unit), is ignored rather than applied: the theme's value stays. The export lists the ignored keys at the top of **This document**, so a typo does not go unnoticed.
 
 ## Text variables
 

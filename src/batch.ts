@@ -218,8 +218,6 @@ export class BatchExportModal extends Modal {
     this.docConfigEl.empty();
     renderDocConfigSection({
       container: this.docConfigEl,
-      app: this.app,
-      file: null,
       baseTheme: this.selectedTheme,
       docConfig: EMPTY_DOC_CONFIG,
       state: this.state,

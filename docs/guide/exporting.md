@@ -5,13 +5,25 @@
 - **Command palette**: Export note as PDF.
 - **File explorer**: right-click a note, Export note as PDF.
 
-The export dialog has the theme picker, a live preview of the PDF with its page count, and the **This document** section for one-off changes. **Edit theme** opens the theme's settings without losing what you changed in the dialog.
+The note opens in the [theme editor](./theme-editor), in a tab of its own: the note laid out page by page as the PDF will be, and every setting of its theme on the left. The theme is the one the note pins with `theme:`, or else the last one you used; pick another at the top.
 
-While an export runs, its button shows the current step and the number of pages laid out so far. **Cancel** stops it: nothing is written.
+Change what you like, as in the theme editor: colors show at once, layout changes after a short pause, and a click on the page opens the setting that styles it. **This document** comes first: subtitle, cover, table of contents, watermark, classification, and the frontmatter fields listed on the cover. A setting the note's own `rhino-pdf` block sets is marked *set by this note*.
+
+Then one of three buttons:
+
+| Button | What it does |
+| --- | --- |
+| **Export** | Writes the PDF with your changes. Nothing else is saved: the next export starts from the note and its theme again. |
+| **Save to note** | Writes your changes into the note's `rhino-pdf` frontmatter, so that every export of this note has them. Its other keys stay as they are. |
+| **Save to theme** | Writes your changes into the theme, for every note that uses it. A built-in theme is copied first. Only what you changed goes into the theme, never a value the note sets. |
+
+Embedded fonts and custom CSS belong to the theme only: **Save to note** leaves them out and says so. If you change a setting the note sets itself and save it to the theme, the note keeps its own value at the next export; the notice names those settings, and **Save to note** applies them to the note too.
+
+While an export runs, its button shows the current step and the number of pages laid out so far. **Cancel** stops it: nothing is written. Unsaved changes are lost when you close the tab.
 
 ## Quick export
 
-**Export note as PDF with last settings** exports without opening the dialog. It takes the theme pinned by the note's `theme:` key, or else the last theme you used, and writes the PDF to the folder of your last export, or next to the note.
+**Export note as PDF with last settings** exports without opening the editor. It takes the theme pinned by the note's `theme:` key, or else the last theme you used, and writes the PDF to the folder of your last export, or next to the note.
 
 ::: warning
 Quick export overwrites a PDF of the same name without asking. The notice shows where the file goes, the progress, and a **Cancel** button.
@@ -36,7 +48,7 @@ rhino-pdf:
 ---
 ```
 
-**Table of contents depth** set to `h2` lists the notes alone, `h3` the notes and their headings. Each note keeps what its own frontmatter says about its text: its language, its hyphenation, its page breaks before headings. The theme chosen in the dialog applies to all of them.
+**Table of contents depth** set to `h2` lists the notes alone, `h3` the notes and their headings. Each note keeps what its own frontmatter says about its text: its language, its hyphenation, its page breaks before headings. The theme chosen in the batch dialog applies to all of them.
 
 <div class="pages">
 

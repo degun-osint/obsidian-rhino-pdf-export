@@ -42,11 +42,11 @@ A full-page cover holds, from top to bottom:
 
 **Cover background** (`coverBackground`) colors the page, and **Cover image** (`coverImagePath`, a path from the vault root) lays a picture over it, full page. If the cover holds too much, its middle part is clipped and the header and footer keep their place.
 
-The cover template is not offered in the export dialog: set it in the theme, or in a note with `coverTemplate: band`.
+Set the cover template in the theme, in a note with `coverTemplate: band`, or when exporting the note.
 
 ### The cover info block
 
-In the export dialog, under **This document → Cover info block**, each frontmatter field of the note is offered as a checkbox. The ticked ones are listed on the cover as label and value. **Save to note** keeps the choice in the note as `coverInfo: [author, case_id]`; **Save as theme default** keeps it in the theme, for every note exported with it.
+When exporting a note, under **This document → Cover info block**, each frontmatter field of the note is offered as a switch. The ones turned on are listed on the cover as label and value. **Save to note** keeps the choice in the note as `coverInfo: [author, case_id]`; **Save to theme** keeps it in the theme, for every note exported with it.
 
 ### The title, printed once
 

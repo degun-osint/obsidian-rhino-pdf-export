@@ -29,7 +29,7 @@ rhino-pdf:
 
 # Headings and colors
 
-This note keeps the **Minimal** theme and changes its palette and its headings from the frontmatter. Compare it with the same note exported with Minimal as it is: delete the `rhino-pdf` block, or pick another theme in the export dialog.
+This note keeps the **Minimal** theme and changes its palette and its headings from the frontmatter. Compare it with the same note exported with Minimal as it is: delete the `rhino-pdf` block, or pick another theme at the top of the export.
 
 ## The palette
 

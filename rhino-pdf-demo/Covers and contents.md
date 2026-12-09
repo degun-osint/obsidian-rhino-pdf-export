@@ -73,14 +73,14 @@ Every entry is a link to its heading. The same headings make the bookmarks of th
 
 ### Picking the fields
 
-In the export dialog, under **This document**, each frontmatter field of the note is offered as a checkbox. The ticked ones are listed on the cover. **Save to note** keeps the choice in the note, as `coverInfo` in this one:
+When you export a note, under **This document**, each frontmatter field of the note is offered as a switch. The ones turned on are listed on the cover. **Save to note** keeps the choice in the note, as `coverInfo` in this one:
 
 ```yaml
 rhino-pdf:
   coverInfo: [client, reference, date]
 ```
 
-**Save as theme default** keeps it in the theme instead, for every note exported with it.
+**Save to theme** keeps it in the theme instead, for every note exported with it.
 
 ### Dates
 

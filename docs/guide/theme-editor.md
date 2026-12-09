@@ -20,7 +20,7 @@ On the right is a sample document, laid out page by page as the PDF will be. It 
 - **Zoom**: the **−** and **+** buttons step the zoom. **Fit width** fits a page to the width of the pane, and keeps fitting it when the pane is resized.
 - **Clicking an element** opens the group of settings that styles it and highlights the setting, for example the table header, a heading or a severity row. An element styled by a whole group, such as a level 2 heading, opens that group.
 
-The sample is in English, with made-up people and companies. To see a theme on one of your own notes, export the note.
+The sample is in English, with made-up people and companies. To see a theme on one of your own notes, export the note: **Export note as PDF** opens this editor on the note, with its own buttons (see [Exporting](./exporting)).
 
 ## Changing settings
 

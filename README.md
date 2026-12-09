@@ -14,7 +14,7 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 ## Features
 
 - **Themes**: five built in (Minimal, Dossier, Report, Academic, Memo), duplicate one or create your own; shared as JSON files
-- **Per-note settings**: a `rhino-pdf` block in the frontmatter overrides any theme setting for one note; the export dialog overrides both, with a live preview
+- **Per-note settings**: a `rhino-pdf` block in the frontmatter overrides any theme setting for one note; the export opens the note in the theme editor, where any setting can change for one export, or be saved to the note or the theme
 - **Covers**: classic, or a full page (band or minimal) with logo, eyebrow, info grid and background picture
 - **Table of contents** with page numbers, dot leaders and numbered headings; **PDF bookmarks**
 - **Header and footer**: six zones with the title, author, current section, page numbers, logo, any frontmatter field
@@ -38,13 +38,13 @@ Requires Obsidian 1.13 or later, desktop only. On an older Obsidian, the communi
 
 ## Usage
 
-- **Command palette**: Export note as PDF, or Export note as PDF with last settings to skip the dialog (it overwrites a PDF of the same name without asking).
+- **Command palette**: Export note as PDF, or Export note as PDF with last settings to skip the editor (it overwrites a PDF of the same name without asking).
 - **Right-click a note**: Export note as PDF.
 - **Right-click a folder**: Export folder as PDF, one PDF per note or merged into one.
 
 Settings come from three places, and the higher one wins:
 
-1. **The export dialog**, its "This document" section: a change for this export only. **Save to note** keeps it in the note.
+1. **The export**, in the theme editor: a change for this export only. **Save to note** keeps it in the note, **Save to theme** in the theme.
 2. **The note**, the `rhino-pdf` key of its frontmatter.
 3. **The theme**, in Settings → Rhino PDF Export.
 
@@ -60,7 +60,7 @@ rhino-pdf:
 ---
 ```
 
-Values must be valid YAML: quote anything that holds `{`, `:` or `#`. Unknown or invalid keys are ignored, and the export dialog lists them. Every setting, with its key, is in the [settings reference](https://degun-osint.github.io/obsidian-rhino-pdf-export/reference/settings).
+Values must be valid YAML: quote anything that holds `{`, `:` or `#`. Unknown or invalid keys are ignored, and the export lists them. Every setting, with its key, is in the [settings reference](https://degun-osint.github.io/obsidian-rhino-pdf-export/reference/settings).
 
 ## Demo folder
 

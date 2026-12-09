@@ -20,7 +20,7 @@ features:
   - title: Themes, not one-off tweaks
     details: A theme holds the look of a document, from the cover template to the style of table headers. Five are built in; duplicate one and make it yours, or share it as a JSON file.
   - title: The note has its say
-    details: A rhino-pdf block in the frontmatter overrides any setting of the theme for one note, and the export dialog overrides both, right before exporting.
+    details: A rhino-pdf block in the frontmatter overrides any setting of the theme for one note, and the export overrides both, in the theme editor, right before exporting.
   - title: Real pages
     details: Header and footer zones with the current section, page numbers, a table of contents with page numbers, table headers repeated on every page, PDF bookmarks.
   - title: Content blocks

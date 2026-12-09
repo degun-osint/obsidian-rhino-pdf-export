@@ -1,12 +1,13 @@
 import { App, Setting, TFile } from "obsidian";
 import type { DocConfig, PdfTheme } from "./types";
 import { FIELDS, type DocField } from "./schema";
-import { DOC_CONFIG_KEY, resolveCoverInfoKeys, resolveTheme } from "./frontmatter";
+import { DOC_CONFIG_KEY, resolveTheme } from "./frontmatter";
 import { frontmatterToString } from "./render";
 
 export type { DocField } from "./schema";
 /**
- * Per-export overrides being edited in a modal.
+ * Per-export overrides being edited in the batch modal (a single note's
+ * export is the theme editor: editor-view.ts).
  *
  * `edits` uses key presence, not truthiness: `{subtitle: ""}` deliberately
  * clears a subtitle the theme defines. `coverInfo` left undefined means
@@ -31,16 +32,11 @@ export function infoBlockCandidates(app: App, file: TFile): string[] {
 
 interface RenderOpts {
   container: HTMLElement;
-  app: App;
-  /** Null in batch mode: there is no single note to read frontmatter from. */
-  file: TFile | null;
   baseTheme: PdfTheme;
   docConfig: DocConfig;
   state: DocConfigState;
   fields: readonly DocField[];
   onChange: () => void;
-  /** Show the cover info block checkboxes (single-note export only). */
-  showCoverInfo?: boolean;
   /** Initial expanded state, so a re-render does not collapse the section. */
   open?: boolean;
   onToggle?: (open: boolean) => void;
@@ -54,7 +50,7 @@ interface RenderOpts {
  * writes into `state.edits` on change.
  */
 export function renderDocConfigSection(opts: RenderOpts): void {
-  const { container, app, file, baseTheme, docConfig, state, fields, onChange } = opts;
+  const { container, baseTheme, docConfig, state, fields, onChange } = opts;
 
   const details = container.createEl("details", { cls: "rhino-doc-config" });
   details.open = opts.open ?? false;
@@ -91,44 +87,4 @@ export function renderDocConfigSection(opts: RenderOpts): void {
     }
   }
 
-  if (opts.showCoverInfo && file) {
-    renderCoverInfo(body, app, file, baseTheme, docConfig, state, onChange);
-  }
-}
-
-/** One checkbox per frontmatter field that can go into the cover info table. */
-function renderCoverInfo(
-  body: HTMLElement,
-  app: App,
-  file: TFile,
-  baseTheme: PdfTheme,
-  docConfig: DocConfig,
-  state: DocConfigState,
-  onChange: () => void
-): void {
-  const candidates = infoBlockCandidates(app, file);
-  if (candidates.length === 0) return;
-
-  const fm = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
-  const selected = new Set(resolveCoverInfoKeys(baseTheme, docConfig, state.coverInfo));
-
-  new Setting(body)
-    .setName("Cover info block")
-    .setDesc("Frontmatter fields to list in a table on the cover page")
-    .setHeading();
-
-  for (const key of candidates) {
-    new Setting(body)
-      .setName(key)
-      .setDesc(frontmatterToString(fm[key]))
-      .addToggle((t) => {
-        t.setValue(selected.has(key)).onChange((v) => {
-          if (v) selected.add(key);
-          else selected.delete(key);
-          // Keep frontmatter order, and stay explicit once touched.
-          state.coverInfo = candidates.filter((k) => selected.has(k));
-          onChange();
-        });
-      });
-  }
 }
