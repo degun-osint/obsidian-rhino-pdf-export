@@ -10,7 +10,7 @@
  * purpose: 1.2 MB, imported by the page that runs it.
  */
 export { buildHtml, buildMergedHtml, makeDocVars, makePdfMetadata, coverInfoRows, printableWidthCss, printableHeightCss, NO_ASSETS } from "./render";
-export type { MergedSection } from "./render";
+export type { MergedSection, RenderAssets } from "./render";
 export { FIELDS, EDITOR_GROUPS, THEME_KEYS, PAGE_DIMS, fieldDef, themeDefaults, migrateTheme, storedTheme } from "./schema";
 export type { Effect, FieldDef, PdfTheme, ThemeKey } from "./schema";
 export { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
@@ -19,3 +19,4 @@ export { customCssProblem } from "./css-guard";
 export { themeStyle, changeEffect, canPaint, paintStyle, applyThemeStyle, applyThemeStyleScript } from "./theme-style";
 export type { ThemeStyle } from "./theme-style";
 export { installDomHelpers } from "./dom-helpers";
+export { buildSpecimen, specimenBody, SPECIMEN_TITLE, SPECIMEN_FRONTMATTER } from "./specimen";
