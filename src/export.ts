@@ -3,8 +3,12 @@ import type { PdfTheme } from "./types";
 import {
   applyPageBreaks,
   buildHtml,
+  type AppendixNote,
+  type PropertyPiece,
+  type PropertyRow,
   firstH1,
   coverInfoRows,
+  frontmatterToString,
   headingPlainText,
   isCalloutColor,
   makeDocVars,
@@ -15,7 +19,7 @@ import {
   STYLED_CALLOUTS,
   type RenderAssets,
 } from "./render";
-import { isFontFamily, isFontWeight, sanitizeTheme } from "./frontmatter";
+import { DOC_CONFIG_KEY, isFontFamily, isFontWeight, sanitizeTheme } from "./frontmatter";
 import { createBlankTheme } from "./themes";
 import { generatePdf } from "./pdf";
 import { throwIfCancelled, type ExportProgress } from "./layout";
@@ -298,6 +302,118 @@ export class AssetCache {
   }
 }
 
+/**
+ * Bodies of appended notes, rendered once per page geometry and version of
+ * the note, shared while in flight: the editor lays the note out again on
+ * every change, and two builds may overlap.
+ */
+export type AppendixCache = Map<string, { key: string; body: Promise<string> }>;
+
+/** More notes than this is a hub pulling in the vault: the export stops there and says so. */
+export const MAX_APPENDICES = 200;
+
+/** Vault paths of the notes a rendered body links to, as renderNoteHtml annotated them. */
+function linkedPaths(html: string): string[] {
+  if (!html.includes("data-rh-path")) return [];
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return Array.from(doc.querySelectorAll("[data-rh-path]")).map((a) => a.getAttribute("data-rh-path") ?? "");
+}
+
+const WIKILINK = /\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g;
+
+/** A property value written as text, its wikilinks resolved: what the note shows in Obsidian. */
+function propertyPieces(app: App, value: string, sourcePath: string): PropertyPiece[] {
+  const pieces: PropertyPiece[] = [];
+  let last = 0;
+  for (const m of value.matchAll(WIKILINK)) {
+    if (m.index > last) pieces.push({ text: value.slice(last, m.index) });
+    const { path, subpath } = parseLinktext(m[1]);
+    const file = app.metadataCache.getFirstLinkpathDest(path, sourcePath);
+    const text = m[2] ?? (subpath ? `${path} > ${subpath.replace(/^#/, "")}` : path);
+    pieces.push(file ? { text, path: file.path } : { text });
+    last = m.index + m[0].length;
+  }
+  if (last < value.length) pieces.push({ text: value.slice(last) });
+  return pieces;
+}
+
+/** An identifier is for tools, not readers: id, case_id, note-id. */
+const ID_KEY = /^id$|[_-]id$/i;
+
+/** The rows of an appendix's property table, in the note's order. */
+function propertyRows(app: App, file: TFile, hidden: readonly string[]): PropertyRow[] {
+  const fm = (app.metadataCache.getFileCache(file)?.frontmatter ?? {}) as Record<string, unknown>;
+  const skip = new Set([DOC_CONFIG_KEY, "position", ...hidden].map((k) => k.toLowerCase()));
+  const rows: PropertyRow[] = [];
+  for (const [key, raw] of Object.entries(fm)) {
+    if (skip.has(key.toLowerCase()) || ID_KEY.test(key)) continue;
+    const items = (Array.isArray(raw) ? raw : [raw])
+      .map((v) => frontmatterToString(v))
+      .filter((v) => v !== "")
+      .map((v) => propertyPieces(app, v, file.path));
+    if (items.length > 0) rows.push({ label: key, items });
+  }
+  return rows;
+}
+
+/**
+ * The notes to add after a note's body (internalLinks: appendix): every note
+ * its body links to, then every note those link to, from their bodies and
+ * their properties, each once. Markdown notes only (a canvas, an image, a PDF
+ * have no body to print); the note itself is never added. Sorted by folder,
+ * then by title. `capped`: MAX_APPENDICES were reached, the rest left out.
+ */
+export async function collectAppendices(
+  app: App,
+  file: TFile,
+  bodyHtml: string,
+  theme: PdfTheme,
+  opts: { signal?: AbortSignal; onProgress?: (p: ExportProgress) => void; cache?: AppendixCache } = {}
+): Promise<{ notes: AppendixNote[]; capped: boolean }> {
+  const seen = new Set([file.path]);
+  const queue: TFile[] = [];
+  const add = (paths: string[]) => {
+    for (const p of paths) {
+      if (seen.has(p)) continue;
+      seen.add(p);
+      const target = app.vault.getFileByPath(p);
+      if (target?.extension === "md") queue.push(target);
+    }
+  };
+  add(linkedPaths(bodyHtml));
+  const page = JSON.stringify([theme.pageSize, theme.orientation, theme.margins]);
+  const found: (AppendixNote & { folder: string })[] = [];
+  let capped = false;
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    if (found.length >= MAX_APPENDICES) {
+      capped = true;
+      break;
+    }
+    throwIfCancelled(opts.signal);
+    opts.onProgress?.({ phase: "appendix", notes: found.length + 1 });
+    const note = next;
+    const md = await app.vault.cachedRead(note);
+    const key = JSON.stringify([page, note.stat.mtime, md.length]);
+    let entry = opts.cache?.get(note.path);
+    if (!entry || entry.key !== key) {
+      entry = { key, body: renderNoteHtml(app, md, note.path, theme) };
+      opts.cache?.set(note.path, entry);
+      const failed = entry;
+      failed.body.catch(() => { if (opts.cache?.get(note.path) === failed) opts.cache.delete(note.path); });
+    }
+    const body = await entry.body;
+    throwIfCancelled(opts.signal);
+    const properties = propertyRows(app, note, theme.appendixHiddenProperties);
+    add(linkedPaths(body));
+    add(properties.flatMap((r) => r.items.flat().flatMap((piece) => (piece.path ? [piece.path] : []))));
+    const folder = note.parent && !note.parent.isRoot() ? note.parent.path : "";
+    found.push({ path: note.path, title: extractTitle(app, note, md), group: note.parent?.isRoot() === false ? note.parent.name : "", folder, bodyHtml: body, properties });
+  }
+  const order = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+  found.sort((a, b) => order(a.folder, b.folder) || order(a.title, b.title));
+  return { notes: found.map(({ folder: _folder, ...note }) => note), capped };
+}
+
 export interface ExportRequest {
   app: App;
   file: TFile;
@@ -325,10 +441,17 @@ export async function exportNoteToPdf(req: ExportRequest): Promise<void> {
   const bodyHtml = await renderNoteHtml(app, mdContent, file.path, theme);
   throwIfCancelled(signal);
 
+  let appendices: AppendixNote[] | undefined;
+  if (theme.internalLinks === "appendix") {
+    const found = await collectAppendices(app, file, bodyHtml, theme, { signal, onProgress });
+    if (found.capped) new Notice(`Rhino PDF — only the first ${MAX_APPENDICES} linked notes were added as appendices.`, 8000);
+    appendices = found.notes;
+  }
+
   const fm = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
   const vars = makeDocVars(title, file.basename, fm);
   const coverInfo = coverInfoRows(fm, coverInfoKeys);
-  const html = buildHtml(bodyHtml, title, theme, assets, vars, coverInfo);
+  const html = buildHtml(bodyHtml, title, theme, assets, vars, coverInfo, { path: file.path, appendices });
 
   const meta = theme.includeMetadata ? makePdfMetadata(title, fm) : undefined;
   await generatePdf(html, outputPath, { meta, signal, onProgress });

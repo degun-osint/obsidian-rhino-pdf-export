@@ -303,7 +303,9 @@ const INSPECT = `(() => {
   const deadLinks = [...document.querySelectorAll(".pagedjs_pages a[href]")]
     .map((a) => a.getAttribute("href"))
     .filter((h) => !/^(https?:|mailto:)/i.test(h) && !(h.startsWith("#") && document.getElementById(decodeURIComponent(h.slice(1)))));
-  return { deadLinks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  // paged.js marks each forced break; none inside an appendix.
+  const appendixBreaks = [...document.querySelectorAll(".rh-appendix-body :is([data-break-before='page'], [data-break-before='always'])")].map((e) => norm(e.textContent).slice(0, 40));
+  return { deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -658,6 +660,23 @@ const SPECS = {
     const t = all(r.pages);
     check("blk: every block of the note", ["Brightwater Yards did not suffer", "CONFIDENCE LEVEL", "CLIENT FILES", "No intrusive action",
       "ESTABLISHED", "IPO", "CRITICAL 01", "MODERATE 06", "PRIORITY 1: IMMEDIATE", "REDUCE THE OPEN-SOURCE EXPOSURE"].every((w) => t.includes(w)), t.slice(0, 300));
+  },
+  ap: (r) => {
+    const titles = ["Harbour Logistics Ltd", "Østerhavn Shipping AS", "Clara Voss", "Ines Morel", "Tomas Brandt"];
+    const opening = r.pages.find((p) => p.heads.includes("Annexes"));
+    check("ap: the first appendix under the appendices' title", opening?.heads[1] === titles[0], JSON.stringify(opening?.heads));
+    const starts = r.pages.filter((p) => p.heads.some((h) => titles.includes(h)));
+    check("ap: each appendix starts a page, title first",
+      titles.every((t) => starts.some((p) => p.heads[0] === t || (p.heads[0] === "Annexes" && p.heads[1] === t))), JSON.stringify(starts.map((p) => p.heads)));
+    check("ap: no forced break inside an appendix", (r.appendixBreaks ?? ["?"]).length === 0, JSON.stringify(r.appendixBreaks));
+    // {section} is drawn by the margin box's content: read in the PDF.
+    const clara = r.pages.findIndex((p) => p.heads.includes("Clara Voss"));
+    check("ap: the header shows the appendix, not its headings",
+      r.pages[clara + 1]?.heads[0] === "Events" && band("ap", clara + 2, "top") === "Clara Voss", `${r.pages[clara + 1]?.heads} / ${band("ap", clara + 2, "top")}`);
+    check("ap: contents list the appendices, not their headings",
+      r.toc.join("|").includes(["Annexes", ...titles].join("|")) && !r.toc.some((t) => /Relations|Events/.test(t)), r.toc.join(" | "));
+    check("ap: links to appendices and headings, others text",
+      r.structure.links.filter((h) => h.startsWith("#rh-appendix-")).length >= 10 && !all(r.pages).includes("Nowhere.md"), JSON.stringify(r.structure.links));
   },
   s1: (r) => specimenComplete("s1", r),
   sp: (r) => specimenProduct("sp", r),

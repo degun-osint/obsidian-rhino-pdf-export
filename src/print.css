@@ -1178,3 +1178,17 @@ table.rh-severity td.rh-sev-label {
   letter-spacing: 0.12em;
 }
 .rh-severity .rh-sev-num { display: block; font-size: 14pt; font-weight: 700; line-height: 1.2; }
+
+/* --- Appendices (internalLinks: appendix): the folder of the note above its
+   title, the property table under it. --- */
+.rh-appendix-group {
+  margin: 0 0 1mm;
+  color: var(--rh-accent);
+  font-family: var(--rh-font-heading);
+  font-size: 8pt;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.rh-appendix > .rh-appendix-title { margin-top: 0; }
+.rh-block.rh-appendix-props { margin-top: 3mm; }

@@ -1693,7 +1693,15 @@
           "type": "toggle",
           "key": "loud:bareFirstPage"
          }
-        },
+        }
+       ]
+      },
+      {
+       "type": "group",
+       "heading": "Links",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
         {
          "name": "External links",
          "desc": "How to display the address of external links in the PDF",
@@ -1706,6 +1714,37 @@
            "inline": "Show inline",
            "footnote": "As footnote"
           }
+         }
+        },
+        {
+         "name": "Links to other notes",
+         "desc": "A note that is not in the PDF: its links print as text, or the note is added at the end as an appendix and its links lead there. Notes linked from an appendix are added too.",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:internalLinks",
+          "options": {
+           "text": "Print as text",
+           "appendix": "Add the notes as appendices"
+          }
+         }
+        },
+        {
+         "name": "Appendices title",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:appendixTitle"
+         }
+        },
+        {
+         "name": "Properties left out of appendices",
+         "desc": "Each appendix starts with a table of its note's properties, without these keys (comma-separated). An identifier (id, or a key ending in _id) and rhino-pdf are never shown.",
+         "visible": "fn",
+         "control": {
+          "type": "text",
+          "key": "loud:appendixHiddenProperties",
+          "placeholder": "aliases, cssclasses, tags"
          }
         }
        ]
@@ -4129,6 +4168,81 @@
    ]
   },
   {
+   "control": "dropdown Links to other notes",
+   "effects": [
+    {
+     "value": "appendix",
+     "wrote": {
+      "internalLinks": "appendix"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Appendices title",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "appendixTitle": " 7mm "
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "appendixTitle": "red}"
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "appendixTitle": ""
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "text Properties left out of appendices",
+   "effects": [
+    {
+     "value": " 7mm ",
+     "wrote": {
+      "appendixHiddenProperties": [
+       "7mm"
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "red}",
+     "wrote": {
+      "appendixHiddenProperties": [
+       "red}"
+      ]
+     },
+     "saved": 1,
+     "invalid": false
+    },
+    {
+     "value": "",
+     "wrote": {
+      "appendixHiddenProperties": []
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "text Header left",
    "effects": [
     {
@@ -5043,6 +5157,13 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "internalLinks": "text",
+   "appendixTitle": "Appendices",
+   "appendixHiddenProperties": [
+    "aliases",
+    "cssclasses",
+    "tags"
+   ],
    "numberHeadings": false,
    "showLegal": false,
    "legalTitle": "",
@@ -5164,6 +5285,13 @@
    "coverBackground": "#f3e9dc",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "internalLinks": "text",
+   "appendixTitle": "Appendices",
+   "appendixHiddenProperties": [
+    "aliases",
+    "cssclasses",
+    "tags"
+   ],
    "numberHeadings": true,
    "showLegal": false,
    "legalTitle": "",
@@ -5285,6 +5413,13 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "internalLinks": "text",
+   "appendixTitle": "Appendices",
+   "appendixHiddenProperties": [
+    "aliases",
+    "cssclasses",
+    "tags"
+   ],
    "numberHeadings": false,
    "showLegal": false,
    "legalTitle": "",
@@ -5406,6 +5541,13 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "internalLinks": "text",
+   "appendixTitle": "Appendices",
+   "appendixHiddenProperties": [
+    "aliases",
+    "cssclasses",
+    "tags"
+   ],
    "numberHeadings": true,
    "showLegal": false,
    "legalTitle": "",
@@ -5527,6 +5669,13 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "internalLinks": "text",
+   "appendixTitle": "Appendices",
+   "appendixHiddenProperties": [
+    "aliases",
+    "cssclasses",
+    "tags"
+   ],
    "numberHeadings": false,
    "showLegal": false,
    "legalTitle": "",
@@ -5648,6 +5797,13 @@
   "coverBackground": "#ffffff",
   "coverImagePath": "",
   "urlDisplay": "off",
+  "internalLinks": "text",
+  "appendixTitle": "Appendices",
+  "appendixHiddenProperties": [
+   "aliases",
+   "cssclasses",
+   "tags"
+  ],
   "numberHeadings": false,
   "showLegal": false,
   "legalTitle": "",
@@ -5765,6 +5921,8 @@
   "coverBackground",
   "coverImagePath",
   "urlDisplay",
+  "internalLinks",
+  "appendixTitle",
   "numberHeadings",
   "showLegal",
   "legalTitle",

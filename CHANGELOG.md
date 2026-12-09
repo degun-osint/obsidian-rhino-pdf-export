@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Open it with the command "Edit a theme", or from the settings: "Visual
   edit" next to a custom theme, "Customize" next to a built-in one, "+" for a
   new theme.
+- **Linked notes as appendices** (`internalLinks: appendix`): every note the
+  document links to, then the notes those link to, is added at the end of
+  the PDF, sorted by folder then title, each on its own page with its
+  properties in a table; the links lead to them, and the table of contents
+  lists them. "Appendices title" and "Properties left out of appendices"
+  set the title and the keys the table leaves out. The default prints such
+  links as text.
 
 ### Changed
 - **Export note as PDF opens the theme editor on the note**, in place of

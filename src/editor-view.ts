@@ -21,8 +21,8 @@ import type { CustomFont, DocConfig, PdfTheme } from "./types";
 import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, MODAL_FIELDS, PAGE_DIMS, type ThemeKey } from "./schema";
 import { DOC_CONFIG_KEY, isCssLength, readDocConfig, resolveBaseTheme, validateDocConfig } from "./frontmatter";
 import { BUILTIN_THEMES, duplicateTheme } from "./themes";
-import { buildHtml, coverInfoRows, frontmatterToString, makeDocVars } from "./render";
-import { AssetCache, exportNoteToPdf, extractTitle, getVaultBasePath, renderNoteHtml } from "./export";
+import { buildHtml, coverInfoRows, frontmatterToString, makeDocVars, type NoteExtras } from "./render";
+import { AssetCache, collectAppendices, exportNoteToPdf, extractTitle, getVaultBasePath, renderNoteHtml, type AppendixCache } from "./export";
 import { infoBlockCandidates } from "./doc-config-ui";
 import { applyPatchInPlace, changedKeys, noteBlock, noteKeys, noteTheme, setByNote, themePatch } from "./doc-session";
 import { ExportCancelled, isCancelled, progressLabel } from "./layout";
@@ -133,6 +133,8 @@ export class ThemeEditorView extends ItemView {
   private body: NoteBody | null = null;
   /** The body being rendered: overlapping builds share it. */
   private bodyTask: { page: string; promise: Promise<NoteBody> } | null = null;
+  /** Bodies of the notes added as appendices, by path (see AppendixCache). */
+  private appendixCache: AppendixCache = new Map();
   private bodyRequest = 0;
   private exportRun: AbortController | null = null;
   private docGroup: HTMLDetailsElement | null = null;
@@ -810,9 +812,12 @@ export class ThemeEditorView extends ItemView {
     if (!file) return null;
     const page = JSON.stringify([theme.pageSize, theme.orientation, theme.margins]);
     const body = await this.noteBody(file, theme, page);
+    const extra: NoteExtras = { path: file.path };
+    // An appended note changed elsewhere is rendered again at the next build.
+    if (theme.internalLinks === "appendix") extra.appendices = (await collectAppendices(this.app, file, body.html, theme, { cache: this.appendixCache })).notes;
     const assets = await this.assets.get(theme, false);
     const vars = makeDocVars(body.title, file.basename, body.frontmatter);
-    return buildHtml(body.html, body.title, theme, assets, vars, coverInfoRows(body.frontmatter, theme.coverInfoFields));
+    return buildHtml(body.html, body.title, theme, assets, vars, coverInfoRows(body.frontmatter, theme.coverInfoFields), extra);
   }
 
   /**

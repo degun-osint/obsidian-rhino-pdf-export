@@ -13,6 +13,7 @@ export interface PagedState {
 /** Where an export is, for a progress line. */
 export type ExportProgress =
   | { phase: "render" }
+  | { phase: "appendix"; notes: number }
   | { phase: "layout"; pages: number }
   | { phase: "print" };
 
@@ -67,6 +68,8 @@ export function progressLabel(p: ExportProgress): string {
   switch (p.phase) {
     case "render":
       return "Rendering note…";
+    case "appendix":
+      return `Rendering appendices… ${p.notes}`;
     case "layout":
       return p.pages > 0 ? `Laying out… ${pagesLabel(p.pages)}` : "Laying out…";
     case "print":

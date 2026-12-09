@@ -18,7 +18,11 @@
  * No Obsidian import: run on parsed documents, in the unit tests too.
  */
 
-/** A note printed in the document: the body, a merged note, an appendix. */
+/**
+ * A note printed in the document: the body, a merged note, an appendix. A
+ * part may hold others (the body, its appendices): an element belongs to the
+ * innermost.
+ */
 export interface LinkPart {
   /** The element holding the note's content. */
   el: Element;
@@ -44,9 +48,11 @@ function fragment(href: string): string {
 }
 
 /** The first heading of a part that matches, given an id if it has none. */
-function headingAnchor(part: LinkPart, heading: string, ids: { n: number }): string | null {
+function headingAnchor(part: LinkPart, heading: string, ids: { n: number }, partOf: (el: Element) => LinkPart | undefined): string | null {
   const wanted = squash(heading);
   for (const h of Array.from(part.el.querySelectorAll("h1, h2, h3, h4, h5, h6"))) {
+    // Not a heading of a part nested in this one.
+    if (partOf(h) !== part) continue;
     const shown = [squash(h.getAttribute("data-heading") ?? ""), squash(h.textContent ?? "")];
     if (!shown.includes(wanted)) continue;
     if (!h.id) h.id = `rh-link-${ids.n++}`;
@@ -74,7 +80,12 @@ export function rewireLinks(root: Element, parts: LinkPart[]): void {
   const ids = { n: 0 };
   const byPath = new Map<string, LinkPart>();
   for (const p of parts) if (p.path && !byPath.has(p.path)) byPath.set(p.path, p);
-  const partOf = (el: Element) => parts.find((p) => p.el.contains(el));
+  // The innermost part: one may hold others (the body holds the appendices).
+  const partOf = (el: Element) => {
+    let found: LinkPart | undefined;
+    for (const p of parts) if (p.el.contains(el) && (!found || found.el.contains(p.el))) found = p;
+    return found;
+  };
 
   for (const a of Array.from(root.querySelectorAll("a"))) {
     const href = a.getAttribute("href") ?? "";
@@ -87,7 +98,7 @@ export function rewireLinks(root: Element, parts: LinkPart[]): void {
       const part = self || bare ? partOf(a) : path ? byPath.get(path) : undefined;
       const heading = a.getAttribute("data-rh-heading") ?? (bare ? fragment(href) : null);
       // A heading the note no longer has: the note itself, as Obsidian does.
-      const target = part ? (heading && headingAnchor(part, heading, ids)) || part.anchor : undefined;
+      const target = part ? (heading && headingAnchor(part, heading, ids, partOf)) || part.anchor : undefined;
       if (target) {
         a.setAttribute("href", `#${target}`);
         for (const attr of ["target", "rel", "data-href", ...ANNOTATIONS]) a.removeAttribute(attr);
