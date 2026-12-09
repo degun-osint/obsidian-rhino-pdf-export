@@ -557,6 +557,12 @@ const SPECS = {
       p["bk2-pad"]?.shadow === "none" && /^rgb\(51, 51, 51\) 0px 3px 0px 0px inset/.test(p["bk2-card3"]?.shadow ?? "") && p["bk2-card3"]?.borderTop !== "0px",
       JSON.stringify([p["bk2-pad"]?.shadow, p["bk2-card3"]?.shadow, p["bk2-card3"]?.borderTop]));
   },
+  bk3: (r) => {
+    // Minimal's card colors, not its grey palette (#222222, #555555).
+    const top = (n) => (r.probes[`bk3-card${n}`]?.shadow ?? "").match(/^(rgb\([^)]*\)) 0px 3px/)?.[1];
+    check("bk3: Minimal's cards take its own three colors", top(1) === "rgb(34, 34, 34)" && top(2) === "rgb(79, 109, 138)" && top(3) === "rgb(181, 84, 28)",
+      JSON.stringify([1, 2, 3].map(top)));
+  },
   blk: (r) => {
     const p = r.probes;
     check("blk: kv label in the accent color, small caps", p["blk-label"]?.color === "rgb(181, 84, 28)" && p["blk-label"]?.transform === "uppercase",

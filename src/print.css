@@ -1115,6 +1115,11 @@ table.rh-block-table td > :last-child { margin-bottom: 0; }
    :nth-child() has an offset (3n+2). */
 .rh-cards table.rh-block-table td[data-tone="2"] { --rh-card: color-mix(in srgb, var(--rh-primary) 65%, var(--rh-background)); }
 .rh-cards table.rh-block-table td[data-tone="3"] { --rh-card: var(--rh-accent); }
+/* Card colors set to "custom": the theme's three colors, in place of the
+   palette. Same weight as the rules above, and after them. */
+:where(html[data-rh-cards="custom"]) .rh-cards table.rh-block-table td { --rh-card: var(--rh-card-1); }
+:where(html[data-rh-cards="custom"]) .rh-cards table.rh-block-table td[data-tone="2"] { --rh-card: var(--rh-card-2); }
+:where(html[data-rh-cards="custom"]) .rh-cards table.rh-block-table td[data-tone="3"] { --rh-card: var(--rh-card-3); }
 .rh-cards table.rh-block-table td.rh-pad { box-shadow: none; }
 /* Rows apart by a transparent top border, but the first row of each piece
    of the table. Not tr + tr: paged.js 0.4.3 drops a rule with "+" (break

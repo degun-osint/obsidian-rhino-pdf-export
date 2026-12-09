@@ -12,6 +12,11 @@ export const BUILTIN_THEMES: PdfTheme[] = [
     ...themeDefaults(),
     primaryColor: "#222222",
     accentColor: "#555555",
+    // 1.6: its grey palette would give three grey cards.
+    cardColors: "custom",
+    cardColor1: "#222222",
+    cardColor2: "#4f6d8a",
+    cardColor3: "#b5541c",
     showCover: false,
     headerLogoHeight: "10mm",
     bodyFont: "'Georgia', 'Times New Roman', serif",

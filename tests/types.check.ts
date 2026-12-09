@@ -58,7 +58,7 @@ type Added15 =
   | `cover${"Template" | "Eyebrow" | "Header" | "Footer" | "Background" | "ImagePath"}`
   | "listNumberStyle" | "bulletStyle" | "tableStyle" | "tableHeader" | "tableHeaderCase" | "quoteStyle" | "calloutStyle"
   | "codeStyle" | "ruleStyle" | "tocDepth" | "tocStyle" | "imageCaptions" | "language" | "hyphenation" | "customCss" | "pageBackground";
-type Added16 = `severity${"Critical" | "High" | "Moderate" | "Low"}`;
+type Added16 = `severity${"Critical" | "High" | "Moderate" | "Low"}` | "cardColors" | `cardColor${1 | 2 | 3}`;
 
 export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15 | Added16>>, Expand<PdfTheme13>> = true;
 // Not `any`: a collapsed type would satisfy the line above.

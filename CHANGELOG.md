@@ -11,10 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   left as ordinary callouts in Obsidian: `lead` (an opening paragraph),
   `memo` (a tinted box), `kv` (label and text rows, or a grid of codes on
   tinted cells with `kv|3`), `cols` (columns), `cards` (cards with a large
-  mark and a label) and `severity` (rows with a colored level and number). They take
-  the theme's colors; four new settings, under **Blocks**, color the
-  severity levels. A row, a card row or a severity row stays whole on its
-  page. See the README and `rhino-pdf-demo/Content blocks.md`.
+  mark and a label) and `severity` (rows with a colored level and
+  number). They take the theme's colors. New settings, under **Blocks**:
+  the colors of the four severity levels, and **Card colors**, the theme's
+  palette or three colors of its own (Minimal has its own: its grey
+  palette gave three grey cards). A row, a card row or a severity row stays
+  whole on its page. See the
+  [guide](https://degun-osint.github.io/obsidian-rhino-pdf-export/guide/content-blocks)
+  and `rhino-pdf-demo/Content blocks.md`.
 - **Documentation site**, <https://degun-osint.github.io/obsidian-rhino-pdf-export/>:
   a guide organised by task, and a reference of every setting generated from
   the plugin's own list. The README is shorter and points there.

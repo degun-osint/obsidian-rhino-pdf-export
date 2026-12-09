@@ -203,6 +203,20 @@ export const FIELDS = {
     kind: "color", effect: "paint", css: { var: "--rh-sev-low" }, default: "#4d7a4f", doc: true,
     ui: { label: "Low", desc: "faible, basse, low, minor. Any other level takes the accent color" },
   },
+  // 1.6: the cards of a cards block take the palette (primary, primary
+  // lightened, accent) unless the theme gives them their own colors: a
+  // monochrome palette, Minimal's, gives three grey cards.
+  cardColors: {
+    kind: "enum", effect: "paint", variant: "cards", default: "palette", values: ["palette", "custom"], doc: true,
+    ui: {
+      label: "Card colors",
+      desc: "Cards blocks (> [!cards|3]), first, second and third card of a row",
+      options: [["palette", "Theme palette: primary, primary lightened, accent"], ["custom", "The three colors below"]],
+    },
+  },
+  cardColor1: { kind: "color", effect: "paint", css: { var: "--rh-card-1" }, default: "#0b3c5d", doc: true, ui: { label: "First card" } },
+  cardColor2: { kind: "color", effect: "paint", css: { var: "--rh-card-2" }, default: "#608096", doc: true, ui: { label: "Second card" } },
+  cardColor3: { kind: "color", effect: "paint", css: { var: "--rh-card-3" }, default: "#b5541c", doc: true, ui: { label: "Third card" } },
   logoPath: {
     kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Logo", desc: "Relative path in vault (e.g. assets/logo.png)", placeholder: "assets/logo.png", trim: true },
@@ -585,8 +599,8 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   },
   {
     heading: "Blocks",
-    desc: "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:",
-    fields: ["severityCritical", "severityHigh", "severityModerate", "severityLow"],
+    desc: "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:",
+    fields: ["severityCritical", "severityHigh", "severityModerate", "severityLow", "cardColors", "cardColor1", "cardColor2", "cardColor3"],
   },
   {
     heading: "Cover and contents",

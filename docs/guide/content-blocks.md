@@ -53,7 +53,7 @@ Six callout types are laid out as blocks in the PDF: an opening paragraph, a tin
 
 **cols**: one column per item, its bold printed above it as the column's label.
 
-**cards**: one card per item, the bold as a large mark, the italic as its label, the rest as its text. The cards take the primary color, the primary lightened, and the accent, in turn.
+**cards**: one card per item, the bold as a large mark, the italic as its label, the rest as its text. The cards take the primary color, the primary lightened, and the accent, in turn. A theme can give them three colors of its own instead: **Card colors** in the **Blocks** settings (`cardColors: custom`, then `cardColor1` to `cardColor3`). Minimal does, its grey palette would give three grey cards.
 
 **severity**: one callout per row. The word after `|` is the level, printed as typed. `critical`, `high`, `moderate` and `low` take the colors of the **Blocks** settings (`severityCritical`, `severityHigh`, `severityModerate`, `severityLow`); so do their French forms (`critique`, `élevée`, `haute`, `modérée`, `moyenne`, `faible`) and a few others. Any other word takes the accent color. The callout's title is the number of the row.
 

@@ -672,6 +672,15 @@ for (const t of BUILTIN_THEMES) {
     .replace('<td class="rh-card" data-tone="1"><div class="rh-card-mark">C</div>', '<td class="rh-card" data-tone="1" data-probe="bk2-card3"><div class="rh-card-mark">C</div>');
   const row2 = bk2.indexOf('<tr><td class="rh-kv-label">', bk2.indexOf('<tr><td class="rh-kv-label">') + 1);
   write("bk2", `${bk2.slice(0, row2)}<tr data-probe="bk2-tr">${bk2.slice(row2 + 4)}`);
+  // bk3: a row of cards with Minimal as shipped, whose grey palette would
+  // give three grey cards: it sets its own card colors (cardColors "custom").
+  const minimal = BUILTIN_THEMES.find((t) => t.id === "minimal");
+  if (minimal) {
+    let bk3 = buildHtml(co("cards", "3", "Cards", ul(["<strong>E</strong> <em>Un</em> CARTE-1", "<strong>P</strong> <em>Deux</em> CARTE-2", "<strong>H</strong> <em>Trois</em> CARTE-3"])),
+      "Cartes", minimal, A, vars);
+    for (const n of [1, 2, 3]) bk3 = bk3.replace(`<td class="rh-card" data-tone="${n}">`, `<td class="rh-card" data-tone="${n}" data-probe="bk3-card${n}">`);
+    write("bk3", bk3);
+  }
 }
 
 // blk: the demonstration note of the blocks (rhino-pdf-demo/Content blocks.md), with

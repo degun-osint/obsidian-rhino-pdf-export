@@ -1248,7 +1248,7 @@
        "visible": "fn",
        "items": [
         {
-         "name": "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:",
+         "name": "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:",
          "searchable": false,
          "visible": "fn",
          "render": [
@@ -1256,7 +1256,7 @@
            "setting": [
             [
              "name",
-             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:"
+             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:"
             ],
             [
              "name",
@@ -1264,7 +1264,7 @@
             ],
             [
              "desc",
-             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:"
+             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels, then of the cards:"
             ]
            ]
           }
@@ -1304,6 +1304,43 @@
          "control": {
           "type": "color",
           "key": "loud:severityLow"
+         }
+        },
+        {
+         "name": "Card colors",
+         "desc": "Cards blocks (> [!cards|3]), first, second and third card of a row",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:cardColors",
+          "options": {
+           "palette": "Theme palette: primary, primary lightened, accent",
+           "custom": "The three colors below"
+          }
+         }
+        },
+        {
+         "name": "First card",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:cardColor1"
+         }
+        },
+        {
+         "name": "Second card",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:cardColor2"
+         }
+        },
+        {
+         "name": "Third card",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:cardColor3"
          }
         }
        ]
@@ -3425,6 +3462,58 @@
    ]
   },
   {
+   "control": "dropdown Card colors",
+   "effects": [
+    {
+     "value": "custom",
+     "wrote": {
+      "cardColors": "custom"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "color First card",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "cardColor1": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "color Second card",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "cardColor2": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "color Third card",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "cardColor3": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "toggle Cover page",
    "effects": [
     {
@@ -5017,6 +5106,10 @@
    "severityHigh": "#b5541c",
    "severityModerate": "#4f6d8a",
    "severityLow": "#4d7a4f",
+   "cardColors": "custom",
+   "cardColor1": "#222222",
+   "cardColor2": "#4f6d8a",
+   "cardColor3": "#b5541c",
    "logoPath": "",
    "showCover": false,
    "titleHeadingInBody": false,
@@ -5134,6 +5227,10 @@
    "severityHigh": "#b5541c",
    "severityModerate": "#4f6d8a",
    "severityLow": "#4d7a4f",
+   "cardColors": "palette",
+   "cardColor1": "#0b3c5d",
+   "cardColor2": "#608096",
+   "cardColor3": "#b5541c",
    "logoPath": "",
    "showCover": true,
    "titleHeadingInBody": false,
@@ -5251,6 +5348,10 @@
    "severityHigh": "#b5541c",
    "severityModerate": "#4f6d8a",
    "severityLow": "#4d7a4f",
+   "cardColors": "palette",
+   "cardColor1": "#0b3c5d",
+   "cardColor2": "#608096",
+   "cardColor3": "#b5541c",
    "logoPath": "",
    "showCover": true,
    "titleHeadingInBody": false,
@@ -5368,6 +5469,10 @@
    "severityHigh": "#b5541c",
    "severityModerate": "#4f6d8a",
    "severityLow": "#4d7a4f",
+   "cardColors": "palette",
+   "cardColor1": "#0b3c5d",
+   "cardColor2": "#608096",
+   "cardColor3": "#b5541c",
    "logoPath": "",
    "showCover": true,
    "titleHeadingInBody": false,
@@ -5485,6 +5590,10 @@
    "severityHigh": "#b5541c",
    "severityModerate": "#4f6d8a",
    "severityLow": "#4d7a4f",
+   "cardColors": "palette",
+   "cardColor1": "#0b3c5d",
+   "cardColor2": "#608096",
+   "cardColor3": "#b5541c",
    "logoPath": "",
    "showCover": false,
    "titleHeadingInBody": false,
@@ -5602,6 +5711,10 @@
   "severityHigh": "#b5541c",
   "severityModerate": "#4f6d8a",
   "severityLow": "#4d7a4f",
+  "cardColors": "palette",
+  "cardColor1": "#0b3c5d",
+  "cardColor2": "#608096",
+  "cardColor3": "#b5541c",
   "logoPath": "",
   "showCover": true,
   "titleHeadingInBody": false,
@@ -5716,6 +5829,10 @@
   "severityHigh",
   "severityModerate",
   "severityLow",
+  "cardColors",
+  "cardColor1",
+  "cardColor2",
+  "cardColor3",
   "logoPath",
   "showCover",
   "titleHeadingInBody",
