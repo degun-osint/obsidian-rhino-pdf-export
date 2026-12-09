@@ -19,7 +19,14 @@ export default defineConfig({
       { text: "Guide", link: "/guide/getting-started", activeMatch: "/guide/" },
       { text: "Settings", link: "/reference/settings", activeMatch: "/reference/" },
       { text: "Changelog", link: `${repo}/blob/main/CHANGELOG.md` },
-      { text: "Obsidian plugin", link: "https://community.obsidian.md/plugins/rhino-pdf-export" },
+      {
+        text: "Links",
+        items: [
+          { text: "Obsidian plugin page", link: "https://community.obsidian.md/plugins/rhino-pdf-export" },
+          { text: "Oscar Zulu", link: "https://oscarzulu.org" },
+          { text: "La Manufacture Française d'OSINT", link: "https://manufacture-osint.fr" },
+        ],
+      },
     ],
     sidebar: [
       {
