@@ -1194,8 +1194,12 @@ async function settleTests() {
   check("draft: nothing written before save", file() === before && !d2.changedElsewhere(stored[0]));
 
   const order = Object.keys(stored[0]).join();
-  check("draft: save replaces by id, keys in the stored order, clean after", d2.saveInto(stored) && Object.keys(stored[0]).join() === order
+  const held = stored[0], heldFonts = stored[0].customFonts;
+  d2.set("customFonts", [{ family: "Spectral", path: "f/S.woff2", weight: "700", style: "italic" }]);
+  check("draft: save writes by id, keys in the stored order, clean after", d2.saveInto(stored) && Object.keys(stored[0]).join() === order
     && stored[0].margins.top === "30mm" && !d2.dirty && file() !== before);
+  check("draft: save writes in place (an open settings page keeps its objects)",
+    stored[0] === held && stored[0].customFonts === heldFonts && heldFonts.length === 1 && heldFonts[0].family === "Spectral");
   d2.set("primaryColor", "#888888");
   stored[0].primaryColor = "#999999"; // the settings tab, meanwhile
   check("draft: a change made elsewhere is seen", d2.changedElsewhere(stored[0]));

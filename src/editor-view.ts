@@ -83,6 +83,11 @@ export class ThemeEditorView extends ItemView {
   /** The theme of the document in the preview, and of the one being built. */
   private built: PdfTheme | null = null;
   private building: PdfTheme | null = null;
+  /**
+   * Values were set in the page since it was laid out: the page then shows
+   * the draft, not `built`, and going back to `built` must be painted too.
+   */
+  private painted = false;
   private rows = new Map<DraftKey, FieldRow>();
   private groups = new Map<string | null, HTMLDetailsElement>();
   private galleryRows: GalleryRow[] = [];
@@ -95,13 +100,18 @@ export class ThemeEditorView extends ItemView {
 
   constructor(leaf: WorkspaceLeaf, private plugin: RhinoPdfExport) {
     super(leaf);
+    // Opening a note never takes this tab: the draft would go with it.
+    this.navigation = false;
     this.assets = new AssetCache(this.app);
     // Undo and Redo of the draft, unless a text field has the focus: there
     // they undo the typing, as everywhere else.
     this.scope = new Scope(this.app.scope);
     const unlessTyping = (run: () => void) => () => {
       const el = activeDocument.activeElement;
-      if (el && (el.instanceOf(HTMLInputElement) || el.instanceOf(HTMLTextAreaElement))) return true;
+      // A color picker or a slider keeps the focus after use: not typing.
+      const typing = el?.instanceOf(HTMLTextAreaElement)
+        || (el?.instanceOf(HTMLInputElement) && !["color", "range", "checkbox", "radio", "button"].includes(el.type));
+      if (typing) return true;
       run();
       return false;
     };
@@ -533,6 +543,7 @@ export class ThemeEditorView extends ItemView {
 
   private laidOut(): void {
     this.built = this.building;
+    this.painted = false;
     // The page size may have changed.
     this.setZoom(this.zoom);
     void this.preview?.exec(DESK_SCRIPT);
@@ -550,10 +561,14 @@ export class ThemeEditorView extends ItemView {
     const ref = preview.ready ? this.built : this.building;
     if (ref) {
       const effect = changeEffect(ref, draft);
-      if (effect === null || effect === "export") return;
-      if (canPaint(ref, draft)) {
+      // Back to what was laid out: only a painted page needs it set again.
+      const back = effect === null || effect === "export";
+      if (back || canPaint(ref, draft)) {
         // Not laid out yet: laidOut() catches up.
-        if (preview.ready) void preview.exec(applyThemeStyleScript(paintStyle(draft)));
+        if (preview.ready && (!back || this.painted)) {
+          this.painted = true;
+          void preview.exec(applyThemeStyleScript(paintStyle(draft)));
+        }
         return;
       }
     }
