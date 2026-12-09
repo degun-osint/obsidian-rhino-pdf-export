@@ -11,6 +11,21 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 <img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/blocks-severity.webp" width="23%" alt="Severity rows">
 </p>
 
+## New in 2.0
+
+<p>
+<img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/theme-editor.webp" width="48%" alt="The theme editor: settings on the left, a sample document laid out as the PDF on the right">
+<img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/export-tab.webp" width="48%" alt="Exporting a note: its theme, Export, Save to note and Save to theme, the note laid out on the right">
+</p>
+
+- **Theme editor**: a tab with a theme's settings next to a sample document laid out page by page as the PDF will be. Colors change as you pick them, layout settings repaginate after a short pause, each choice of a list is drawn as a tile, and a click on the page opens the setting that styles it. Save, Undo, Redo, Revert. Command "Edit a theme", or "Visual edit" in the settings.
+- **Exporting a note happens in the editor**: Export note as PDF opens the note itself in place of the old dialog, with every setting of its theme. **Export** uses the changes once, **Save to note** writes them into the note's frontmatter, **Save to theme** into the theme (a built-in one is copied first). Settings the note sets are marked.
+- **Links between notes work in the PDF**: they used to point into a temporary folder. A link to a heading now leads to it, and in a merged export a link to another note of the folder leads to that note.
+- **Linked notes as appendices** (`internalLinks: appendix`): every note the document links to, and the notes those link to, follows it at the end of the PDF, sorted by folder, one page each with its properties in a table. The links lead there, and the table of contents and bookmarks list them.
+- **Link color** (`linkColor`), set by each built-in theme.
+
+The full list is in the [changelog](CHANGELOG.md).
+
 ## Features
 
 - **Themes**: five built in (Minimal, Dossier, Report, Academic, Memo), duplicate one or create your own; shared as JSON files
@@ -22,7 +37,7 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 - **Header and footer**: six zones with the title, author, current section, page numbers, logo, any frontmatter field
 - **Palette and headings**: seven colors, page background edge to edge, size, weight, color, case, spacing and decoration of each heading level
 - **Components**: several styles for lists, bullets, tables, table headers, quotes, callouts, code blocks and rules; image captions
-- **Content blocks** (1.6): callouts laid out as key-value rows, columns, cards or severity rows in the PDF
+- **Content blocks**: callouts laid out as key-value rows, columns, cards or severity rows in the PDF
 - **Tables across pages**: header row repeated, column widths kept, wide tables fitted to the page
 - **Folders**: one PDF per note, or merged into one document with one cover and one table of contents, in the order you choose
 - **Language and hyphenation**, per theme or per note

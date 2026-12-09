@@ -76,10 +76,11 @@ function headingAnchor(part: LinkPart, heading: string, ids: { n: number }, part
 
 /** The link's text, without the link: a span, a hook for styling later. */
 function unlink(a: Element): void {
-  const span = a.ownerDocument.createElement("span");
+  const parent = a.parentElement;
+  if (!parent) return;
   // Its classes kept (tag, internal-link, is-unresolved): a theme sheet may
-  // style them.
-  span.className = `${a.className} rh-unlinked`.trim();
+  // style them. Made at the end of the parent, then put in the link's place.
+  const span = parent.createSpan({ cls: [...Array.from(a.classList), "rh-unlinked"] });
   span.append(...Array.from(a.childNodes));
   a.replaceWith(span);
 }
