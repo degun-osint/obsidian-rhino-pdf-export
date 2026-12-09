@@ -4,7 +4,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.6.0] - unreleased
+## [1.6.0] - 2026-12-09
+
+Content blocks: six callout types laid out in the PDF as key-value rows,
+columns, cards and severity rows, after an investigation report. A
+documentation site and a demo folder. Blocks that a plugin fills in just
+after the note is rendered are no longer exported empty.
 
 ### Added
 - **Content blocks**: six callout types laid out as blocks in the PDF, and
@@ -451,6 +456,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[1.6.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.6.0
 [1.5.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.1
 [1.5.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.0
 [1.4.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.4.0
