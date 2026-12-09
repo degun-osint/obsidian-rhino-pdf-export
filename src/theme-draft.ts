@@ -136,6 +136,20 @@ export class ThemeDraft {
     return Object.keys(after) as DraftKey[];
   }
 
+  /** What was opened or last saved: what Revert goes back to. */
+  get saved(): Readonly<PdfTheme> {
+    return this.base;
+  }
+
+  /**
+   * The draft was saved elsewhere than by saveInto (exporting a note: to the
+   * note, or a part of it to the theme): it becomes what Revert goes back to.
+   * Undo keeps its steps.
+   */
+  markSaved(): void {
+    this.base = clone(this.draft);
+  }
+
   /**
    * The stored theme changed since the draft was opened or saved (the
    * settings tab writes in place). Save would overwrite that change.
