@@ -23,6 +23,8 @@ import { buildTile, galleries, hasGallery, hasSample } from "../src/tiles";
 import { applyThemeStyle, applyThemeStyleScript, canPaint, changeEffect, paintStyle, themeStyle } from "../src/theme-style";
 import { groupOf, parsePick, pickRuleOf, pickScript, pickTarget, PICK_PREFIX, PICK_RULES, type Pick } from "../src/pick";
 import { EDITOR_GROUPS } from "../src/schema";
+import { MERGE_MS, ThemeDraft } from "../src/theme-draft";
+import { storedTheme } from "../src/schema";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
 import * as path from "path";
@@ -1139,6 +1141,65 @@ async function settleTests() {
     PICK_PREFIX + JSON.stringify({ field: null, group: null }),
   ];
   check("parsePick: a forged or broken line is ignored", forged.every((l) => parsePick(l) === null), forged.filter((l) => parsePick(l) !== null).join(" | "));
+}
+
+// The theme editor's draft (src/theme-draft.ts).
+{
+  const stored = [{ ...createBlankTheme(), id: "t1", name: "Mine", customFonts: [{ family: "Inter", path: "f/Inter.woff2", weight: "400", style: "normal" as const }] }];
+  const file = () => JSON.stringify(stored.map(storedTheme));
+  const before = file();
+  let clock = 0;
+  const d = new ThemeDraft(stored[0], () => clock);
+  // What the settings tab's rows do to the theme they are given, on the draft's values.
+  const m = d.theme.margins as Record<string, string>;
+  m.top = "99mm";
+  (d.theme.customFonts[0] as { family: string }).family = "Leaked";
+  check("draft: a deep copy, an in-place change never reaches the stored theme", file() === before);
+  // Undo the leak above through set(), as the editor would never do it in place.
+  d.set("margins", { ...stored[0].margins });
+  d.set("customFonts", stored[0].customFonts);
+
+  const d2 = new ThemeDraft(stored[0], () => clock);
+  check("draft: clean when opened", !d2.dirty && !d2.canUndo);
+  check("draft: setting the same value changes nothing", d2.set("primaryColor", stored[0].primaryColor) === false && !d2.canUndo);
+  d2.set("primaryColor", "#a11111"); clock += 100;
+  d2.set("primaryColor", "#a22222"); clock += 100;
+  d2.set("primaryColor", "#a33333"); clock += MERGE_MS + 1;
+  d2.set("primaryColor", "#444444"); clock += 100;
+  d2.set("margins", { ...stored[0].margins, top: "30mm" }); clock += 100;
+  d2.set("name", "Renamed");
+  check("draft: keystrokes of one field merge, another field or a pause starts a step",
+    JSON.stringify(d2.undo()) === '["name"]' && JSON.stringify(d2.undo()) === '["margins"]' && d2.theme.primaryColor === "#444444"
+      && JSON.stringify(d2.undo()) === '["primaryColor"]' && d2.theme.primaryColor === "#a33333"
+      && JSON.stringify(d2.undo()) === '["primaryColor"]' && d2.theme.primaryColor === stored[0].primaryColor && !d2.canUndo);
+  check("draft: undo all = the stored theme to the byte", !d2.dirty && JSON.stringify(storedTheme(d2.theme)) === JSON.stringify(storedTheme(stored[0])));
+  d2.redo(); d2.redo(); d2.redo();
+  check("draft: redo, oldest undone step first", d2.theme.primaryColor === "#444444" && d2.theme.margins.top === "30mm" && d2.theme.name === "Mine" && d2.canRedo);
+  d2.set("bodyFontSize", 13);
+  check("draft: a new edit drops the redo branch", !d2.canRedo);
+  clock += 100;
+  d2.set("primaryColor", "#555555");
+  d2.seal();
+  d2.set("primaryColor", "#666666");
+  d2.undo();
+  check("draft: a sealed step takes no more keystrokes", d2.theme.primaryColor === "#555555");
+  d2.set("primaryColor", "#777777"); clock += 10;
+  d2.set("primaryColor", "#555555");
+  check("draft: typed back to the start, the step is gone", d2.theme.primaryColor === "#555555" && d2.undo().length === 1 && d2.theme.primaryColor === "#444444");
+
+  const keys = d2.revert();
+  check("draft: revert = the stored theme, as one step", !d2.dirty && keys.length >= 2 && JSON.stringify(storedTheme(d2.theme)) === JSON.stringify(storedTheme(stored[0])));
+  d2.undo();
+  check("draft: revert can be undone", d2.dirty && d2.theme.margins.top === "30mm");
+  check("draft: nothing written before save", file() === before && !d2.changedElsewhere(stored[0]));
+
+  const order = Object.keys(stored[0]).join();
+  check("draft: save replaces by id, keys in the stored order, clean after", d2.saveInto(stored) && Object.keys(stored[0]).join() === order
+    && stored[0].margins.top === "30mm" && !d2.dirty && file() !== before);
+  d2.set("primaryColor", "#888888");
+  stored[0].primaryColor = "#999999"; // the settings tab, meanwhile
+  check("draft: a change made elsewhere is seen", d2.changedElsewhere(stored[0]));
+  check("draft: no theme of that id, nothing saved", !d2.saveInto([]) && d2.dirty);
 }
 
 void layoutTests()
