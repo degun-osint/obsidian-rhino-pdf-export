@@ -1263,7 +1263,7 @@ async function settleTests() {
   check("note: a patch is written in place", base.coverInfoFields === held && held[0] === "case" && base.accentColor === "#123456");
 }
 
-// Links between notes (1.7): until then every one pointed into the export's
+// Links between notes (2.0): until then every one pointed into the export's
 // temporary folder. Obsidian 1.15's markup, as renderNoteHtml annotates it.
 {
   const A = (href: string, text: string, attrs = "") =>
@@ -1327,7 +1327,7 @@ async function settleTests() {
   check("links: merged, a note outside the merge is text", link("gone") === "" && mdoc.querySelector(".rh-unlinked")?.textContent === "gone");
 }
 
-// Appendices (1.7): the notes the document links to, after it.
+// Appendices (2.0): the notes the document links to, after it.
 {
   const A = (path: string, text: string, heading?: string) =>
     `<a class="internal-link" href="x" data-href="x" data-rh-path="${path}"${heading ? ` data-rh-heading="${heading}"` : ""}>${text}</a>`;

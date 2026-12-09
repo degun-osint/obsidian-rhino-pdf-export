@@ -4,7 +4,14 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-10
+
+The theme editor: a theme's settings next to a sample document laid out as
+the PDF will be, colors changing as you pick them. Export note as PDF now
+opens the note itself in this editor, in place of the export dialog, with
+Export, Save to note and Save to theme. Links between notes lead somewhere
+inside the PDF, and the notes a document links to can follow it as
+appendices. Themes and rhino-pdf blocks of earlier versions load unchanged.
 
 ### Added
 - **Theme editor**: a tab that shows a theme's settings next to a sample
@@ -509,6 +516,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[2.0.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.0.0
 [1.6.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.6.0
 [1.5.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.1
 [1.5.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.5.0

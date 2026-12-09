@@ -779,7 +779,7 @@ function variants(name, r, expect) {
   for (const [probe, ok] of Object.entries(expect)) check(`${name}: ${probe} variant`, !!p[probe] && ok(p[probe]), JSON.stringify(p[probe]));
   check(`${name}: nested list, footnotes and task list keep their markers`,
     p["nested-li"]?.list === "decimal" && p["nested-li"]?.before === "none" && p["fn-li"]?.list === "decimal" && p["fn-li"]?.before === "none"
-    // A bulleted task item has no bullet (its checkbox stands in for it, 1.7), whatever the variant.
+    // A bulleted task item has no bullet (its checkbox stands in for it, 2.0), whatever the variant.
     && p["task-li"]?.list === "none", JSON.stringify([p["nested-li"], p["fn-li"], p["task-li"]].map((x) => x && [x.list, x.before])));
   // As in Obsidian's reading view: a bulleted task's box in the bullet's place,
   // a numbered task keeps its number (here the variant's) and its box after it.
