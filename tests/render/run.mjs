@@ -674,6 +674,9 @@ const SPECS = {
     const clara = r.pages.findIndex((p) => p.heads.includes("Clara Voss"));
     check("ap: the header shows the appendix, not its headings",
       r.pages[clara + 1]?.heads[0] === "Events" && band("ap", clara + 2, "top") === "Clara Voss", `${r.pages[clara + 1]?.heads} / ${band("ap", clara + 2, "top")}`);
+    const outline = (r.structure.outline ?? []).map((e) => `${e.level}:${e.title}`);
+    check("ap: bookmarks: the appendices under their title, not their headings",
+      outline.includes("1:Annexes") && titles.every((t) => outline.includes(`2:${t}`)) && !outline.some((e) => /Relations|Events/.test(e)), JSON.stringify(outline));
     check("ap: contents list the appendices, not their headings",
       r.toc.join("|").includes(["Annexes", ...titles].join("|")) && !r.toc.some((t) => /Relations|Events/.test(t)), r.toc.join(" | "));
     check("ap: links to appendices and headings, others text",

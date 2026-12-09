@@ -467,6 +467,7 @@ export class BatchExportModal extends Modal {
       assets: await this.assetCache.get(theme),
       signal: run.signal,
       onProgress: run.detail,
+      appendixCache: this.appendixCache,
     });
   }
 }

@@ -1634,6 +1634,9 @@ function buildOutlineScript(): string {
         var headings = document.querySelectorAll("h1, h2, h3, .cover-title");
         for (var i = 0; i < headings.length; i++) {
           var h = headings[i];
+          // An appendix is bookmarked by its title, as in the contents: its
+          // own headings ("Relations" in each) would sit beside the titles.
+          if (h.closest(".rh-appendix-body")) continue;
           var page = h.closest(".pagedjs_page");
           if (page) {
             var pageNum = parseInt(page.getAttribute("data-page-number") || "0");
