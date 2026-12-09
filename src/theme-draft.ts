@@ -145,14 +145,20 @@ export class ThemeDraft {
   }
 
   /**
-   * Put the draft in `themes` in place of the theme of its id, as a copy
-   * (keys in the stored order), and make it the new base. False when no theme
-   * has that id any more (deleted meanwhile): nothing is written.
+   * Write the draft into the stored theme of its id, and make it the new
+   * base. In place: a settings page still open on that theme holds the
+   * object, and its font rows the list of fonts; a new object would leave
+   * them writing to one nobody saves. False when no theme has that id any
+   * more (deleted meanwhile): nothing is written.
    */
   saveInto(themes: PdfTheme[]): boolean {
-    const i = themes.findIndex((t) => t.id === this.draft.id);
-    if (i < 0) return false;
-    themes[i] = clone(this.draft);
+    const stored = themes.find((t) => t.id === this.draft.id) as unknown as Record<string, unknown> | undefined;
+    if (!stored) return false;
+    for (const [key, value] of Object.entries(clone(this.draft))) {
+      const old = stored[key];
+      if (Array.isArray(old) && Array.isArray(value)) old.splice(0, old.length, ...(value as unknown[]));
+      else stored[key] = value;
+    }
     this.base = clone(this.draft);
     return true;
   }
