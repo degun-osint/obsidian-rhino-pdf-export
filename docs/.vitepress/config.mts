@@ -19,6 +19,7 @@ export default defineConfig({
       { text: "Guide", link: "/guide/getting-started", activeMatch: "/guide/" },
       { text: "Settings", link: "/reference/settings", activeMatch: "/reference/" },
       { text: "Changelog", link: `${repo}/blob/main/CHANGELOG.md` },
+      { text: "Obsidian plugin", link: "https://community.obsidian.md/plugins/rhino-pdf-export" },
     ],
     sidebar: [
       {
@@ -66,7 +67,10 @@ export default defineConfig({
       text: "Edit this page on GitHub",
     },
     footer: {
-      message: "Released under the GPL-3.0 license.",
+      message:
+        'By <a href="https://oscarzulu.org">Oscar Zulu</a> · ' +
+        '<a href="https://manufacture-osint.fr">La Manufacture Française d\'OSINT</a>',
+      copyright: "Released under the GPL-3.0 license.",
     },
     outline: [2, 3],
   },

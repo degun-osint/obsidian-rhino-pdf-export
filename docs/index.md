@@ -13,8 +13,8 @@ hero:
       text: Try the demo folder
       link: /guide/demo
     - theme: alt
-      text: All settings
-      link: /reference/settings
+      text: Install from Obsidian
+      link: https://community.obsidian.md/plugins/rhino-pdf-export
 
 features:
   - title: Themes, not one-off tweaks

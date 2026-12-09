@@ -2,7 +2,7 @@
 
 Export Markdown notes to styled PDFs with configurable themes: covers, table of contents, header and footer zones, page numbers, styled tables and callouts, content blocks, watermark, classification, PDF bookmarks.
 
-**Documentation: <https://degun-osint.github.io/obsidian-rhino-pdf-export/>**
+**Documentation: <https://degun-osint.github.io/obsidian-rhino-pdf-export/>** · **Install: [Obsidian community plugins](https://community.obsidian.md/plugins/rhino-pdf-export)**
 
 <p>
 <img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/dossier-cover.webp" width="23%" alt="Band cover of the Dossier theme">
@@ -95,6 +95,10 @@ And the following typefaces, under the SIL Open Font License 1.1:
 - [Spectral](https://github.com/productiontype/Spectral) © 2017 The Spectral Project Authors
 
 Their full license texts are reproduced in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Author
+
+Made by [Oscar Zulu](https://oscarzulu.org) and [La Manufacture Française d'OSINT](https://manufacture-osint.fr).
 
 ## License
 
