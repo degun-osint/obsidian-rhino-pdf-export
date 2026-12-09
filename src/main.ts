@@ -15,6 +15,7 @@ import * as path from "path";
 
 export default class RhinoPdfExport extends Plugin {
   settings: PluginSettings = DEFAULT_SETTINGS;
+  private settingTab: ThemedPdfSettingTab | null = null;
 
   onunload() {
     removeSessionDir();
@@ -43,7 +44,7 @@ export default class RhinoPdfExport extends Plugin {
             this.app,
             file,
             this.settings,
-            () => this.saveSettings(),
+            () => this.saveThemes(),
             this.manifest.id
           ).open();
         }
@@ -74,7 +75,7 @@ export default class RhinoPdfExport extends Plugin {
                   this.app,
                   file,
                   this.settings,
-                  () => this.saveSettings(),
+                  () => this.saveThemes(),
                   this.manifest.id
                 ).open();
               });
@@ -98,7 +99,8 @@ export default class RhinoPdfExport extends Plugin {
       })
     );
 
-    this.addSettingTab(new ThemedPdfSettingTab(this.app, this));
+    this.settingTab = new ThemedPdfSettingTab(this.app, this);
+    this.addSettingTab(this.settingTab);
   }
 
   /**
@@ -110,7 +112,7 @@ export default class RhinoPdfExport extends Plugin {
     if (!target) {
       target = duplicateTheme(theme);
       this.settings.themes.push(target);
-      await this.saveSettings();
+      await this.saveThemes();
       new Notice(`Built-in themes are not edited: "${target.name}" is a copy to edit.`);
     }
     const open = this.app.workspace.getLeavesOfType(THEME_EDITOR_VIEW)
@@ -302,6 +304,18 @@ export default class RhinoPdfExport extends Plugin {
         console.error(`[Rhino PDF] Migration error for plugin "${oldId}":`, err);
       }
     }
+  }
+
+  /**
+   * Save after a change to the themes made outside the settings tab (theme
+   * editor, export modal). The tab draws its list from definitions it keeps:
+   * opening the settings does not ask for them again, so a theme added or
+   * renamed elsewhere was missing until the plugin reloaded. The tab waits
+   * for an open theme page to be left before it redraws (settings.ts).
+   */
+  async saveThemes(): Promise<void> {
+    await this.saveSettings();
+    this.settingTab?.themesChanged();
   }
 
   async saveSettings() {

@@ -8,7 +8,8 @@
  * the usual delay. Paint is always computed against the theme the document
  * was built with, never against the previous edit: canPaint(built, draft).
  */
-import { App, ItemView, Modal, Notice, Scope, Setting, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, Scope, Setting, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { confirm } from "./confirm";
 import type RhinoPdfExport from "./main";
 import type { CustomFont, PdfTheme } from "./types";
 import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, PAGE_DIMS, type ThemeKey } from "./schema";
@@ -601,11 +602,11 @@ export class ThemeEditorView extends ItemView {
       new Notice("This theme no longer exists: nothing saved.");
       return;
     }
-    if (draft.changedElsewhere(stored) && !(await confirm(this.app, `"${stored.name}" was changed in the settings since the editor opened it. Save the editor's version over it?`))) {
+    if (draft.changedElsewhere(stored) && !(await confirm(this.app, `"${stored.name}" was changed in the settings since the editor opened it. Save the editor's version over it?`, "Save"))) {
       return;
     }
     if (!draft.saveInto(this.plugin.settings.themes)) return;
-    await this.plugin.saveSettings();
+    await this.plugin.saveThemes();
     this.refreshHeader();
     new Notice(`Theme "${draft.theme.name}" saved.`);
   }
@@ -622,21 +623,4 @@ export class ThemeEditorView extends ItemView {
     target.addClass("rhino-picked");
     window.setTimeout(() => target.removeClass("rhino-picked"), 1500);
   }
-}
-
-/** Yes or no, in a modal. */
-function confirm(app: App, text: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    let answered = false;
-    const modal = new Modal(app);
-    modal.contentEl.createEl("p", { text });
-    new Setting(modal.contentEl)
-      .addButton((b) => b.setButtonText("Cancel").onClick(() => modal.close()))
-      .addButton((b) => b.setButtonText("Save").setDestructive().setCta().onClick(() => {
-        answered = true;
-        modal.close();
-      }));
-    modal.onClose = () => resolve(answered);
-    modal.open();
-  });
 }

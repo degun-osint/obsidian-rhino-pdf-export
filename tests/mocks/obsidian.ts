@@ -19,6 +19,8 @@ export class MockElement {
   cls = new MockClassList();
   text?: string;
   open = false;
+  /** Off screen unless a test says otherwise: rows are drawn and dropped. */
+  isConnected = false;
   children: MockElement[] = [];
   type = "text";
   rows?: number;

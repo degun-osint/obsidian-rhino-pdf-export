@@ -29,7 +29,7 @@ The **This document** section of the dialog changes a few settings for this expo
 | Academic | Spectral, minimal cover, numbered headings, image captions, lined tables. |
 | Memo | No cover, compact, dashes for bullets, uppercase headings 2. |
 
-A built-in theme cannot be edited, but any theme can be duplicated: Settings → Rhino PDF Export → Duplicate. See [Managing themes](./themes).
+A built-in theme cannot be edited, but it can be copied: Settings → Rhino PDF Export → **Customize** opens a copy in the [theme editor](./theme-editor). See [Managing themes](./themes).
 
 <div class="pages">
 
