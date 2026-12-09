@@ -1,25 +1,20 @@
 import {
   App,
-  DropdownComponent,
   Notice,
   PluginSettingTab,
   Setting,
-  TextComponent,
-  TFile,
-  TFolder,
   type SettingControl,
   type SettingDefinitionItem,
   type SettingDefinitionPage,
   type SettingGroupItem,
 } from "obsidian";
 import type RhinoPdfExport from "./main";
-import type { CustomFont, PdfTheme } from "./types";
+import type { PdfTheme } from "./types";
 import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, migrateTheme, storedTheme, type ThemeKey } from "./schema";
 import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
-import { isCssLength, isFontFamily, isFontStack, isFontWeight, isLangTag, sanitizeTheme } from "./frontmatter";
-import { readFontMetadata } from "./font-meta";
+import { isCssLength, isFontStack, isLangTag, sanitizeTheme } from "./frontmatter";
 import { customCssProblem } from "./css-guard";
-import { FontFileSuggest, FontFolderModal, fontFilesIn, readFontFiles } from "./font-picker";
+import { renderFontSetting } from "./font-rows";
 
 /** A theme value the editor can write: every registry field, and the name. */
 type EditorKey = ThemeKey | "name";
@@ -305,7 +300,7 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
       case "margins":
         return { ...base, render: (setting: Setting) => this.renderMargins(setting, theme) };
       case "fonts":
-        return { ...base, desc: FONTS_DESC, render: (setting: Setting) => this.renderCustomFonts(setting, theme) };
+        return { ...base, desc: FONTS_DESC, render: (setting: Setting) => renderFontSetting(this.app, setting, theme.customFonts, () => this.plugin.saveSettings()) };
       case "text":
         control = def.ui.textarea ? { type: "textarea", key: k, rows: 6 } : { type: "text", key: k, placeholder };
         break;
@@ -358,165 +353,6 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
         });
       });
     }
-  }
-
-  /**
-   * Font files embedded from the vault. Without them a font must be installed on
-   * whichever machine runs the export, and a missing one falls back silently.
-   * The rows live in the setting itself and redraw themselves: a change of the
-   * definitions would mean update(), which a page cannot call (see the class).
-   */
-  private renderCustomFonts(setting: Setting, theme: PdfTheme): void {
-    setting.setClass("rhino-fonts-setting");
-    const list = setting.settingEl.createDiv({ cls: "rhino-font-list" });
-    const redraw = () => {
-      list.empty();
-      theme.customFonts.forEach((font, index) => this.renderFontRow(list, theme, font, index, redraw));
-    };
-    setting
-      .addButton((btn) => {
-        btn.setButtonText("Add font file").onClick(async () => {
-          theme.customFonts.push({ family: "", path: "", weight: "400", style: "normal" });
-          await this.plugin.saveSettings();
-          redraw();
-        });
-      })
-      .addButton((btn) => {
-        btn.setButtonText("Import from folder").onClick(() => {
-          new FontFolderModal(this.app, (folder) => {
-            void this.importFontsFromFolder(folder, theme).then(redraw);
-          }).open();
-        });
-      });
-    redraw();
-  }
-
-  private renderFontRow(c: HTMLElement, theme: PdfTheme, font: CustomFont, index: number, redraw: () => void): void {
-    const row = new Setting(c).setClass("rhino-font-row");
-
-    let familyInput: TextComponent;
-    let weightInput: TextComponent;
-    let styleDropdown: DropdownComponent;
-
-    row.addText((t) => {
-      familyInput = t;
-      t.setPlaceholder("Family").setValue(font.family).onChange((v) => {
-        t.inputEl.toggleClass("rhino-invalid", v.trim() !== "" && !isFontFamily(v));
-        font.family = v.trim();
-        this.save();
-      });
-    });
-
-    row.addText((t) => {
-      t.setPlaceholder("Font file path")
-        .setValue(font.path)
-        .onChange((v) => {
-          font.path = v.trim();
-          this.save();
-        });
-      t.inputEl.addClass("rhino-font-path");
-
-      new FontFileSuggest(this.app, t.inputEl, (file) => {
-        void this.fillFromFontFile(file, font, familyInput, weightInput, styleDropdown);
-      });
-    });
-
-    row.addText((t) => {
-      weightInput = t;
-      t.setPlaceholder("400").setValue(font.weight).onChange((v) => {
-        t.inputEl.toggleClass("rhino-invalid", v.trim() !== "" && !isFontWeight(v));
-        font.weight = v.trim();
-        this.save();
-      });
-      t.inputEl.addClass("rhino-font-weight");
-    });
-
-    row.addDropdown((dd) => {
-      styleDropdown = dd;
-      dd.addOption("normal", "Normal");
-      dd.addOption("italic", "Italic");
-      dd.setValue(font.style).onChange((v) => {
-        font.style = v as CustomFont["style"];
-        this.save();
-      });
-    });
-
-    row.addExtraButton((btn) => {
-      btn.setIcon("trash").setTooltip("Remove").onClick(async () => {
-        theme.customFonts.splice(index, 1);
-        await this.plugin.saveSettings();
-        redraw();
-      });
-    });
-  }
-
-  /** Fill in family/weight/style from the chosen file's own metadata. */
-  private async fillFromFontFile(
-    file: TFile,
-    font: CustomFont,
-    familyInput: TextComponent,
-    weightInput: TextComponent,
-    styleDropdown: DropdownComponent
-  ) {
-    font.path = file.path;
-    const metadata = readFontMetadata(await this.app.vault.readBinary(file));
-    if (!metadata) {
-      new Notice(`Could not read font metadata from ${file.name}. Fill the fields manually.`);
-      await this.plugin.saveSettings();
-      return;
-    }
-
-    font.family = metadata.family;
-    font.weight = metadata.weight;
-    font.style = metadata.style;
-
-    familyInput.setValue(metadata.family);
-    familyInput.inputEl.toggleClass("rhino-invalid", !isFontFamily(metadata.family));
-    weightInput.setValue(metadata.weight);
-    weightInput.inputEl.toggleClass("rhino-invalid", !isFontWeight(metadata.weight));
-    styleDropdown.setValue(metadata.style);
-
-    await this.plugin.saveSettings();
-  }
-
-  /** Add one row per readable font file in the folder, skipping known paths. */
-  private async importFontsFromFolder(folder: TFolder, theme: PdfTheme) {
-    const files = fontFilesIn(folder);
-    const known = new Set(theme.customFonts.map((f) => f.path));
-    const results = await readFontFiles(this.app, files.filter((f) => !known.has(f.path)));
-
-    const added: CustomFont[] = [];
-    const skipped: string[] = [];
-    for (const { file, metadata } of results) {
-      if (!metadata || !isFontFamily(metadata.family) || !isFontWeight(metadata.weight)) {
-        skipped.push(file.name);
-        continue;
-      }
-      added.push({
-        family: metadata.family,
-        path: file.path,
-        weight: metadata.weight,
-        style: metadata.style,
-      });
-    }
-
-    if (added.length === 0 && skipped.length === 0) {
-      new Notice("No new font files in that folder.");
-      return;
-    }
-
-    added.sort(
-      (a, b) =>
-        a.family.localeCompare(b.family) ||
-        parseInt(a.weight) - parseInt(b.weight) ||
-        a.style.localeCompare(b.style)
-    );
-    theme.customFonts.push(...added);
-    await this.plugin.saveSettings();
-
-    const parts = [`${added.length} font${added.length > 1 ? "s" : ""} added`];
-    if (skipped.length > 0) parts.push(`${skipped.length} skipped: ${skipped.join(", ")}`);
-    new Notice(parts.join(" — "));
   }
 
   // --- Import / export ------------------------------------------------------
