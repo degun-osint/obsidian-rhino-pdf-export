@@ -1613,12 +1613,25 @@ export function firstH1(mdContent: string): string | null {
 /**
  * Replace standalone `<!-- pagebreak -->` lines in raw markdown with a page-break
  * element that survives MarkdownRenderer and is honored by the print CSS.
+ * A line inside a fenced code block is left alone: it is shown, not obeyed
+ * (until 1.6 it printed as `<div class="rhino-pagebreak"></div>`).
  */
 export function applyPageBreaks(md: string): string {
-  return md.replace(
-    /^[ \t]*<!--\s*pagebreak\s*-->[ \t]*$/gim,
-    '<div class="rhino-pagebreak"></div>'
-  );
+  let fence: string | null = null;
+  return md
+    .split("\n")
+    .map((line) => {
+      const marker = line.match(/^\s{0,3}(`{3,}|~{3,})/)?.[1];
+      if (marker) {
+        if (fence === null) fence = marker;
+        else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null;
+        return line;
+      }
+      return fence === null && /^[ \t]*<!--\s*pagebreak\s*-->[ \t]*$/i.test(line)
+        ? '<div class="rhino-pagebreak"></div>'
+        : line;
+    })
+    .join("\n");
 }
 
 function escapeHtml(str: string): string {

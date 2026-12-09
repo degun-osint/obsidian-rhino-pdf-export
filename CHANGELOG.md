@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An embedded base (`![[name.base]]`) no longer prints its toolbar (view
   menu, result count, Sort, Filter, New). Its rows are still not printed:
   Obsidian only fills the rows that are on screen.
+- A `<!-- pagebreak -->` line inside a fenced code block, written there to
+  show the syntax, no longer breaks the page and no longer prints as
+  `<div class="rhino-pagebreak"></div>`.
 
 ## [1.5.1] - 2026-12-08
 

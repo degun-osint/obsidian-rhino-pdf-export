@@ -6,7 +6,7 @@
 // The rendering bugs (long callouts, pagination, page totals) need paged.js in
 // a real browser: see tests/render/.
 import "./dom-setup.mjs";
-import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, stripTitleHeading, headingPlainText, STYLED_CALLOUTS, isCalloutColor } from "../src/render";
+import { buildHtml, buildMergedHtml, makeDocVars, NO_ASSETS, resolveImagePaths, firstH1, applyPageBreaks, stripTitleHeading, headingPlainText, STYLED_CALLOUTS, isCalloutColor } from "../src/render";
 import { validateDocConfig, resolveTheme, resolveBaseTheme, sanitizeTheme, isFontStack, isLangTag } from "../src/frontmatter";
 import { customCssProblem } from "../src/css-guard";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
@@ -366,6 +366,17 @@ const h1Cases: [string, string | null][] = [
   ["pas de titre\n", null],
 ];
 for (const [md, want] of h1Cases) check(`L1: firstH1 -> ${want}`, firstH1(md) === want, String(firstH1(md)));
+
+// 5d'. Page break marker: obeyed on its own line, shown inside fenced code.
+const PB = '<div class="rhino-pagebreak"></div>';
+const pbCases: [string, string][] = [
+  ["a\n<!-- pagebreak -->\nb", `a\n${PB}\nb`],
+  ["  <!--PAGEBREAK-->  ", PB],
+  ["```markdown\n<!-- pagebreak -->\n```\n<!-- pagebreak -->", `\`\`\`markdown\n<!-- pagebreak -->\n\`\`\`\n${PB}`],
+  ["~~~~\n<!-- pagebreak -->\n~~~\n<!-- pagebreak -->\n~~~~", "~~~~\n<!-- pagebreak -->\n~~~\n<!-- pagebreak -->\n~~~~"],
+  ["text <!-- pagebreak -->", "text <!-- pagebreak -->"],
+];
+for (const [md, want] of pbCases) check(`page break marker: ${JSON.stringify(md)}`, applyPageBreaks(md) === want, JSON.stringify(applyPageBreaks(md)));
 
 // 5e. CSP: nothing but the plugin's scripts; web images allowed on purpose.
 const csp = buildHtml(body, "T", base, NO_ASSETS, vars).match(/Content-Security-Policy" content="([^"]+)"/)?.[1] ?? "";
