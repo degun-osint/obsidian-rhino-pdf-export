@@ -21,8 +21,23 @@ import { buildSpecimen } from "./specimen";
 import { applyThemeStyleScript, canPaint, changeEffect, paintStyle } from "./theme-style";
 import { renderFontSetting } from "./font-rows";
 import type { Pick } from "./pick";
+import { buildTile, hasGallery } from "./tiles";
 
 export const THEME_EDITOR_VIEW = "rhino-pdf-theme-editor";
+
+/** Width a tile is laid out at, then shown scaled down (tests/render: same width). */
+const TILE_WIDTH = 480;
+/** Delay before the galleries in view follow an edit. */
+const GALLERY_DELAY_MS = 400;
+
+/** The gallery of an enum field: one tile per value, drawn when in view. */
+interface GalleryRow {
+  key: ThemeKey;
+  el: HTMLElement;
+  visible: boolean;
+  stale: boolean;
+  tiles: Map<string, HTMLElement>;
+}
 
 /** A control of the inspector: its row, and how to show the draft's value again (Undo). */
 interface FieldRow {
@@ -70,6 +85,9 @@ export class ThemeEditorView extends ItemView {
   private building: PdfTheme | null = null;
   private rows = new Map<DraftKey, FieldRow>();
   private groups = new Map<string | null, HTMLDetailsElement>();
+  private galleryRows: GalleryRow[] = [];
+  private galleryTimer: number | null = null;
+  private observer: IntersectionObserver | null = null;
   private zoom: "fit" | number = "fit";
   private zoomLabel: HTMLElement | null = null;
   private webviewBox: HTMLElement | null = null;
@@ -128,6 +146,8 @@ export class ThemeEditorView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    this.observer?.disconnect();
+    if (this.galleryTimer !== null) window.clearTimeout(this.galleryTimer);
     if (this.draft?.dirty) new Notice(`Unsaved changes to "${this.draft.theme.name}" discarded.`);
     this.preview?.destroy();
     this.preview = null;
@@ -146,6 +166,8 @@ export class ThemeEditorView extends ItemView {
     this.preview = null;
     this.rows.clear();
     this.groups.clear();
+    this.observer?.disconnect();
+    this.galleryRows = [];
     this.built = this.building = null;
     const root = this.contentEl;
     root.empty();
@@ -165,6 +187,15 @@ export class ThemeEditorView extends ItemView {
     const side = root.createDiv({ cls: "rhino-editor-side" });
     this.buildToolbar(side);
     const inspector = side.createDiv({ cls: "rhino-editor-inspector" });
+    // A gallery is drawn when it comes into view: a closed group draws none.
+    this.observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const row = this.galleryRows.find((g) => g.el === entry.target);
+        if (!row) continue;
+        row.visible = entry.isIntersecting;
+        if (row.visible && row.stale) void this.drawGallery(row);
+      }
+    }, { root: inspector, rootMargin: "200px 0px" });
     this.buildInspector(inspector);
 
     const right = root.createDiv({ cls: "rhino-editor-preview" });
@@ -355,6 +386,7 @@ export class ThemeEditorView extends ItemView {
           d.setValue(this.text(key)).onChange((v) => this.commit(key, v));
           reg(() => { d.setValue(this.text(key)); });
         });
+        if (hasGallery(key)) this.galleryRow(parent, key, choices);
         break;
       }
       case "margins":
@@ -364,6 +396,87 @@ export class ThemeEditorView extends ItemView {
         this.fontsRow(setting, group);
         break;
     }
+  }
+
+  /**
+   * The tiles of an enum field, under its dropdown: the draft with each
+   * value. A tile is a document without script in a sandboxed frame; a click
+   * on its frame never reaches the editor, so the frame lets clicks through
+   * to its holder.
+   */
+  private galleryRow(parent: HTMLElement, key: ThemeKey, choices: readonly (readonly [string, string])[]): void {
+    const el = parent.createDiv({ cls: "rhino-gallery" });
+    const row: GalleryRow = { key, el, visible: false, stale: true, tiles: new Map() };
+    for (const [value, label] of choices) {
+      const tile = el.createDiv({ cls: "rhino-tile", attr: { role: "button", tabindex: "0", "aria-label": label } });
+      tile.createDiv({ cls: "rhino-tile-frame" });
+      tile.createDiv({ cls: "rhino-tile-label", text: label });
+      const choose = () => {
+        if (this.commit(key, value)) this.rows.get(key)?.refresh();
+        this.draft?.seal();
+      };
+      tile.addEventListener("click", choose);
+      tile.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          choose();
+        }
+      });
+      row.tiles.set(value, tile);
+    }
+    this.galleryRows.push(row);
+    this.markChosen(row);
+    this.observer?.observe(el);
+  }
+
+  private markChosen(row: GalleryRow): void {
+    const now = this.text(row.key);
+    for (const [value, tile] of row.tiles) tile.toggleClass("is-chosen", value === now);
+  }
+
+  private async drawGallery(row: GalleryRow): Promise<void> {
+    const theme = this.draft?.theme;
+    if (!theme) return;
+    row.stale = false;
+    const snapshot = clone(theme) as PdfTheme;
+    const assets = await this.assets.get(snapshot, false);
+    // An edit meanwhile: the next pass draws it.
+    if (row.stale) return;
+    for (const [value, tile] of row.tiles) {
+      const holder = tile.querySelector<HTMLElement>(".rhino-tile-frame");
+      if (!holder) continue;
+      const frame = createEl("iframe", { attr: { sandbox: "allow-same-origin", tabindex: "-1", "aria-hidden": "true" } });
+      frame.setCssStyles({ width: `${TILE_WIDTH}px` });
+      frame.srcdoc = buildTile(snapshot, row.key, value, assets.fontFaceCss);
+      // Sized to its content once loaded, then once its fonts are in.
+      const fit = () => {
+        const body = frame.contentDocument?.body;
+        if (!body) return;
+        const scale = holder.clientWidth / TILE_WIDTH;
+        const height = Math.ceil(body.getBoundingClientRect().bottom);
+        frame.setCssStyles({ height: `${height}px`, transform: `scale(${scale})` });
+        holder.setCssStyles({ height: `${Math.ceil(height * scale)}px` });
+      };
+      frame.addEventListener("load", () => {
+        fit();
+        void frame.contentDocument?.fonts.ready.then(fit);
+      });
+      holder.empty();
+      holder.appendChild(frame);
+    }
+  }
+
+  /** After an edit: every gallery is out of date, those in view are drawn again. */
+  private galleriesChanged(): void {
+    for (const row of this.galleryRows) {
+      row.stale = true;
+      this.markChosen(row);
+    }
+    if (this.galleryTimer !== null) window.clearTimeout(this.galleryTimer);
+    this.galleryTimer = window.setTimeout(() => {
+      this.galleryTimer = null;
+      for (const row of this.galleryRows) if (row.visible && row.stale) void this.drawGallery(row);
+    }, GALLERY_DELAY_MS);
   }
 
   /** One input per side; a side that is not a length stays out of the draft. */
@@ -430,6 +543,7 @@ export class ThemeEditorView extends ItemView {
   /** After any change of the draft: paint it in place, or rebuild. */
   private changed(): void {
     this.refreshHeader();
+    this.galleriesChanged();
     const preview = this.preview;
     const draft = this.draft?.theme;
     if (!preview || !draft) return;
