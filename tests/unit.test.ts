@@ -21,7 +21,7 @@ import { shapeBlocks, severityLevel } from "../src/blocks";
 import { offValue } from "./off-values";
 import { buildTile, galleries, hasGallery, hasSample } from "../src/tiles";
 import { applyThemeStyle, applyThemeStyleScript, canPaint, changeEffect, paintStyle, themeStyle } from "../src/theme-style";
-import { groupOf, pickRuleOf, pickScript, pickTarget, PICK_PREFIX, PICK_RULES, type Pick } from "../src/pick";
+import { groupOf, parsePick, pickRuleOf, pickScript, pickTarget, PICK_PREFIX, PICK_RULES, type Pick } from "../src/pick";
 import { EDITOR_GROUPS } from "../src/schema";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
@@ -1086,7 +1086,7 @@ async function settleTests() {
     </div>
   </div>
 </div>
-<p ${W("bodyFont")}>Outside any page: a tile, an unpaginated document.</p>
+<div class="pagedjs_pages"><p ${W("null")}>Between two pages.</p></div>
 </body></html>`;
   const dom = new JSDOM(PICK_DOC, { runScripts: "outside-only" });
   const doc = dom.window.document;
@@ -1128,6 +1128,17 @@ async function settleTests() {
   check("pickScript: picks what pickTarget picks, once per click", installed === true && differ.length === 0, differ.slice(0, 5).join("; "));
   check("pickScript: no click keeps its default action (a link never navigates)", navigable === 0, String(navigable));
   check("pickScript: no markup in the script", !pickScript().includes("</"));
+  const back = logged.map(parsePick);
+  check("parsePick: reads back every line the script logged", logged.length > 0 && back.every((p, i) => p && PICK_PREFIX + JSON.stringify(p) === logged[i]));
+  const forged = [
+    "hello", PICK_PREFIX, PICK_PREFIX + "{", PICK_PREFIX + "null", PICK_PREFIX + "[]",
+    PICK_PREFIX + JSON.stringify({ field: "__proto__", group: null }),
+    PICK_PREFIX + JSON.stringify({ field: "notAField", group: "Components" }),
+    PICK_PREFIX + JSON.stringify({ field: "tableStyle", group: "Watermark" }),
+    PICK_PREFIX + JSON.stringify({ field: null, group: "No such group" }),
+    PICK_PREFIX + JSON.stringify({ field: null, group: null }),
+  ];
+  check("parsePick: a forged or broken line is ignored", forged.every((l) => parsePick(l) === null), forged.filter((l) => parsePick(l) !== null).join(" | "));
 }
 
 void layoutTests()

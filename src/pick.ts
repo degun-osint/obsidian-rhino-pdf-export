@@ -10,12 +10,13 @@
  *   headings, tables and paragraphs themselves;
  * - elements, innermost first: a link in a table cell is the link, a table in
  *   a callout is the table.
- * test:render clicks most rules with the mouse in the laid-out specimen
- * (PICKS in run.mjs); unit.test.ts picks every one of them.
+ * test:render clicks about half the rules with the mouse in the laid-out
+ * specimen (PICKS in run.mjs: body components, classic cover, running
+ * elements, zones); unit.test.ts picks every one of them in jsdom.
  * The watermark has `pointer-events: none`: a click goes through it to the
  * page, which is what a reader wants (pickTarget still names it).
  */
-import { EDITOR_GROUPS, type ThemeKey } from "./schema";
+import { EDITOR_GROUPS, THEME_KEYS, type ThemeKey } from "./schema";
 
 export interface Pick {
   /** The field to show, null when the whole group is the answer. */
@@ -96,10 +97,10 @@ const ELEMENTS: readonly Rule[] = [
   ["ol", "listNumberStyle"],
   ["ul", "bulletStyle"],
   ["a", "urlDisplay"],
-  // Anything else: the text of the page, then the page around it.
+  // Anything else: the text of the page, then the page around it. Between
+  // two pages, nothing.
   [".pagedjs_page_content", "bodyFont"],
   [".pagedjs_page", "margins"],
-  ["body", "bodyFont"],
 ];
 
 /** The rules, for the tests. */
@@ -162,4 +163,28 @@ export function pickScript(): string {
   document.addEventListener("click", window.__rhinoPick, true);
   return true;
 })()`;
+}
+
+/**
+ * A console line of the preview back to a Pick, for the host. Null unless it
+ * carries PICK_PREFIX, then a field of the registry in its own group or a
+ * group of the editor alone: the line comes from a page that also runs the
+ * note's content, never trusted as it is.
+ */
+export function parsePick(line: string): Pick | null {
+  if (!line.startsWith(PICK_PREFIX)) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(line.slice(PICK_PREFIX.length));
+  } catch {
+    return null;
+  }
+  if (typeof raw !== "object" || raw === null) return null;
+  const { field, group } = raw as Record<string, unknown>;
+  if (field === null) {
+    return typeof group === "string" && EDITOR_GROUPS.some((g) => g.heading === group) ? { field: null, group } : null;
+  }
+  if (typeof field !== "string" || !(THEME_KEYS as readonly string[]).includes(field)) return null;
+  const key = field as ThemeKey;
+  return group === groupOf(key) ? { field: key, group: groupOf(key) } : null;
 }
