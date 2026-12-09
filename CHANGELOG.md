@@ -13,14 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   short pause. Settings with a fixed list of choices show each choice as a
   small tile. A click on an element of the sample opens the settings that
   style it. Changes are saved only with Save, with Undo, Redo and Revert.
-  Open it with the command "Edit a theme", or from the settings: "Edit" next
-  to a custom theme, "Customize" next to a built-in one, "+" for a new theme.
+  Open it with the command "Edit a theme", or from the settings: "Visual
+  edit" next to a custom theme, "Customize" next to a built-in one, "+" for a
+  new theme.
 
 ### Changed
-- Settings: the custom themes open in the theme editor. Their settings
-  pages, quicker for a small change, are under "Edit themes by hand"; the
-  settings search still finds every setting. Deleting a theme from the list
-  asks first.
+- Settings: each custom theme has two buttons, "Edit" for its settings
+  page, as before, and "Visual edit" for the theme editor. Deleting a theme
+  from the list asks first.
 
 ### Fixed
 - A theme created by "Save as theme default" in the export window, from a

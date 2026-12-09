@@ -7,7 +7,7 @@ The theme editor shows a theme's settings next to a sample document that uses th
 ## Opening it
 
 - From the command palette: **Edit a theme**, then pick a theme.
-- From the settings: **Edit** next to a custom theme, **Customize** next to a built-in one, or the **+** button for a new theme. Under **Edit themes by hand**, a theme's page also has **Edit visually**.
+- From the settings: **Visual edit** next to a custom theme, **Customize** next to a built-in one, or the **+** button for a new theme. A theme's settings page also has **Edit visually**. The settings window closes, and the editor opens in its tab.
 
 Built-in themes cannot be edited. Picking one makes a copy, named after it with "(copy)", and the editor opens on the copy.
 

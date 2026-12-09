@@ -3,8 +3,11 @@
 Settings → Rhino PDF Export lists the themes.
 
 - **Built-in themes**: Minimal, Dossier, Report, Academic and Memo. They cannot be edited. **Customize** makes a copy and opens it in the [theme editor](./theme-editor); **Duplicate** makes the copy without opening it; **Export** saves the theme as a JSON file.
-- **Custom themes**: your own. **Edit** opens a theme in the [theme editor](./theme-editor), which shows its settings next to a sample document. **Export**, **Duplicate** and **Delete** sit next to it; Delete asks first. The **+** button creates a theme from the defaults and opens it in the editor.
-- **Edit themes by hand**: every setting of each custom theme in a form, without the sample document, grouped as in [All settings](../reference/settings). Quicker for a small change. A change made there is saved at once.
+- **Custom themes**: your own, each with two ways to change it.
+  - **Edit** opens a page with all its settings in a form, grouped as in [All settings](../reference/settings). Quicker for a small change; each change is saved at once.
+  - **Visual edit** opens the [theme editor](./theme-editor), which shows the settings next to a sample document, and closes the settings window.
+
+  **Export**, **Duplicate** and **Delete** sit next to them; Delete asks first. The **+** button creates a theme from the defaults and opens it in the editor.
 - **Import a theme**: reads a theme from a JSON file exported by the plugin.
 
 Obsidian's settings search finds every theme setting, listed under the name of its theme.
