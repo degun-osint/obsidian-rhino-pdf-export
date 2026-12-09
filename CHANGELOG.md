@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - unreleased
+
+### Fixed
+- Blocks that a plugin fills in after the note is rendered, the way Dataview
+  renders its queries, could be exported empty. The export now waits until the note has
+  stopped changing for a moment, three seconds at most. A block that starts
+  rendering later than that pause still comes out as it stood.
+- An embedded base (`![[name.base]]`) no longer prints its toolbar (view
+  menu, result count, Sort, Filter, New). Its rows are still not printed:
+  Obsidian only fills the rows that are on screen.
+
 ## [1.5.1] - 2026-12-08
 
 Requires Obsidian 1.13 or later: older versions of Obsidian keep 1.5.0.

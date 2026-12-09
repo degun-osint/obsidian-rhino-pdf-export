@@ -21,6 +21,7 @@ import { generatePdf } from "./pdf";
 import { throwIfCancelled, type ExportProgress } from "./layout";
 import { pagedJsUrl } from "./session";
 import { fitSvgs } from "./fit-svg";
+import { waitForQuiet } from "./settle";
 
 const MIME_BY_EXT: Record<string, string> = {
   png: "image/png",
@@ -114,6 +115,9 @@ export async function renderNoteHtml(
   component.load();
   try {
     await MarkdownRenderer.render(app, applyPageBreaks(mdContent), host, sourcePath, component);
+    // Before unloading the component: a render child still at work is
+    // unloaded with it.
+    await waitForQuiet(host);
     const diagrams = host.querySelectorAll<HTMLElement>(".mermaid");
     if (diagrams.length > 0) pinMermaidFont(diagrams);
     const callouts = host.querySelectorAll<HTMLElement>(".callout");

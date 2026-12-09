@@ -539,6 +539,11 @@ code {
 .mermaid > :not(svg), .pele-zoom {
   display: none;
 }
+/* An embedded base (![[x.base]]) comes with its toolbar: view menu, result
+   count, Sort, Filter, New. None of it means anything on paper. */
+.bases-header, .bases-search-row {
+  display: none;
+}
 pre {
   background: var(--rh-code-block-background);
   color: var(--rh-code-block-text);

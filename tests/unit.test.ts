@@ -16,6 +16,8 @@ import PRINT_CSS from "../src/print.css";
 import { pagedJsUrl, removeSessionDir, sessionFile } from "../src/session";
 import { fitSvg, fitSvgs } from "../src/fit-svg";
 import { ExportCancelled, isCancelled, progressLabel, raceCancel, waitForLayout, type PagedState } from "../src/layout";
+import { waitForQuiet } from "../src/settle";
+import { JSDOM } from "jsdom";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -745,8 +747,55 @@ async function layoutTests() {
       progressLabel({ phase: "layout", pages: 12 }) === "Laying out… 12 pages");
 }
 
+// 12. L11: late renders. MarkdownRenderer.render() resolves before a code block
+// processor that fills its element later; the host is serialized once its DOM
+// has been still for a while (settle.ts).
+async function settleTests() {
+  const { window: w } = new JSDOM("<div id=h><p>x</p></div>");
+  const host = w.document.getElementById("h")!;
+  const later = (ms: number, f: () => void) => w.setTimeout(f, ms);
+  const timed = async (p: Promise<string>) => {
+    const t0 = Date.now();
+    const how = await p;
+    return { how, ms: Date.now() - t0 };
+  };
+
+  const still = await timed(waitForQuiet(host, { quietMs: 40, capMs: 1000 }));
+  check("L11: a still host settles after the quiet time", still.how === "quiet" && still.ms >= 35 && still.ms < 300, JSON.stringify(still));
+
+  const p0 = host.appendChild(w.document.createElement("p"));
+  p0.textContent = "pending";
+  later(0, () => { p0.textContent = "LATE-0"; });
+  const zero = await timed(waitForQuiet(host, { quietMs: 40, capMs: 1000 }));
+  check("L11: a 0 ms render is waited for", zero.how === "quiet" && host.textContent!.includes("LATE-0"), JSON.stringify(zero));
+
+  let n = 0;
+  const chain = () => { host.setAttribute("data-step", String(++n)); if (n < 5) later(25, chain); };
+  later(0, chain);
+  const chained = await timed(waitForQuiet(host, { quietMs: 40, capMs: 1000 }));
+  check("L11: a render that keeps changing the DOM is waited for to its end", chained.how === "quiet" && n === 5, `n=${n} ${JSON.stringify(chained)}`);
+
+  const span = host.appendChild(w.document.createElement("span"));
+  const ticker = w.setInterval(() => { span.textContent = String(Date.now()); }, 10);
+  const endless = await timed(waitForQuiet(host, { quietMs: 40, capMs: 150 }));
+  w.clearInterval(ticker);
+  check("L11: a DOM that never stops changing stops at the cap", endless.how === "cap" && endless.ms >= 140 && endless.ms < 500, JSON.stringify(endless));
+
+  // The limit, stated: a render that starts after the quiet time is lost.
+  const p1 = host.appendChild(w.document.createElement("p"));
+  later(150, () => { p1.textContent = "TOO-LATE"; });
+  const missed = await timed(waitForQuiet(host, { quietMs: 40, capMs: 1000 }));
+  check("L11: a render that starts after the quiet time is not waited for", missed.how === "quiet" && !host.textContent!.includes("TOO-LATE"), JSON.stringify(missed));
+  await new Promise((r) => setTimeout(r, 150));
+  w.close();
+
+  check("L11: the toolbar of an embedded base is not printed",
+    /\.bases-header\s*,\s*\.bases-search-row\s*\{\s*display:\s*none;/.test(PRINT_CSS));
+}
+
 void layoutTests()
-  .catch((e: unknown) => check("lot 5: layout tests ran", false, String(e)))
+  .then(settleTests)
+  .catch((e: unknown) => check("lot 5 and L11: async tests ran", false, String(e)))
   .then(() => {
     console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
     process.exitCode = failures === 0 ? 0 : 1;
