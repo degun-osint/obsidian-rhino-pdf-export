@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from the list asks first.
 
 ### Fixed
+- Links to other notes pointed at the export's temporary folder, whose path
+  was written into the PDF, and opened nothing. A link to a heading of the
+  note, or in a merged export to another note of the folder, now leads to it
+  inside the PDF; a link to a note outside the PDF, to a block, to a missing
+  note, and a tag print as text. Web and email links are unchanged.
 - A bulleted task item printed a bullet before its checkbox. The checkbox
   now stands where the bullet was, and its text lines up with the other
   items of the list; a numbered task item keeps its number, the checkbox

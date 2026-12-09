@@ -56,6 +56,12 @@ rhino-pdf:
 
 </div>
 
+## Links between notes
+
+A link to a heading of the note (`[[#Heading]]`, `[[Note#Heading]]` in the note itself) is a link inside the PDF, like the entries of the table of contents. In a merged export, a link to another note of the folder leads to its first page, or to its heading.
+
+A link to a note that is not in the PDF prints as its text: a reader of the PDF has no vault to open it in. So do a link to a block (`[[Note#^block]]`), a note that does not exist and a tag. Links to web pages and email addresses stay links.
+
 ## Page breaks
 
 Write this line alone in a note to start a new page after it:

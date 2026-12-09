@@ -298,7 +298,12 @@ const INSPECT = `(() => {
     if (!prev || /\\s$/.test(prev.textContent) || /^\\s/.test(cont.textContent)) return [];
     return [[prev.textContent.slice(-12), cont.textContent.slice(0, 12)]];
   });
-  return { pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  // Every link reaches something: a place in the document, or a web or mail
+  // address. Until 1.7 a link to a note pointed into the temporary folder.
+  const deadLinks = [...document.querySelectorAll(".pagedjs_pages a[href]")]
+    .map((a) => a.getAttribute("href"))
+    .filter((h) => !/^(https?:|mailto:)/i.test(h) && !(h.startsWith("#") && document.getElementById(decodeURIComponent(h.slice(1)))));
+  return { deadLinks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -979,6 +984,7 @@ await withChrome(async (browser) => {
     check(`${name}: a table continued on a page repeats its header`, (res.headless ?? []).length === 0, JSON.stringify(res.headless));
     check(`${name}: no table row crosses the bottom of its page`, (res.clipped ?? []).length === 0, JSON.stringify(res.clipped));
     check(`${name}: no text off the page`, (res.offPage ?? []).length === 0, JSON.stringify(res.offPage));
+    check(`${name}: every link reaches something`, (res.deadLinks ?? []).length === 0, JSON.stringify(res.deadLinks));
     check(`${name}: no table wider than its page`, (res.wide ?? []).length === 0, JSON.stringify(res.wide));
     check(`${name}: a table keeps its column widths from page to page`, (res.columns ?? []).length === 0, JSON.stringify(res.columns));
     check(`${name}: no injected script ran`, res.pwn === null && res.pwn2 === null, `__pwn=${res.pwn} __pwn2=${res.pwn2}`);
