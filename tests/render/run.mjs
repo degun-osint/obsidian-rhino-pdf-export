@@ -58,9 +58,10 @@ if (typeof WebSocket === "undefined") {
 const fixturesBundle = await bundle("render/fixtures.ts");
 const built = spawnSync(process.execPath, [fixturesBundle], { stdio: "inherit" });
 if (built.status !== 0) process.exit(1);
-// The live preview's in-place scripts (pa, pd), from the current src/ only.
-const paintBuilt = spawnSync(process.execPath, [await bundle("render/paint.ts")], { stdio: "inherit" });
-if (paintBuilt.status !== 0) process.exit(1);
+// Fixtures from the current src/ only: the live preview's in-place scripts
+// (pa, pd) and the theme editor's specimen (sp*).
+const currentBuilt = spawnSync(process.execPath, [await bundle("render/current.ts")], { stdio: "inherit" });
+if (currentBuilt.status !== 0) process.exit(1);
 /** The script a fixture runs once laid out (the live preview), or null. */
 const afterLayoutOf = (name) => (existsSync(`${dir}/${name}.paint.js`) ? readFileSync(`${dir}/${name}.paint.js`, "utf8") : null);
 
@@ -133,6 +134,10 @@ const INSPECT = `(() => {
     };
   });
   const toc = [...document.querySelectorAll(".toc li")].map((li) => norm(li.innerText));
+  // Components in the laid-out document (fragments of a split one each count).
+  const components = Object.fromEntries([".rh-lead", ".rh-memo", ".rh-kv", ".rh-kv-code", ".rh-cards", ".rh-cols", ".rh-severity",
+    ".mermaid svg", "img", ".footnotes li", "table:not(.rh-block-table)", "pre", ".callout", ".task-list-item", "blockquote", "h4", "hr"]
+    .map((sel) => [sel, document.querySelectorAll(".pagedjs_page_content " + sel).length]));
   // What pixels and page text cannot see: anchors, bookmarks, link and image targets.
   const content = [...document.querySelectorAll(".pagedjs_page_content")];
   const all = (sel) => content.flatMap((c) => [...c.querySelectorAll(sel)]);
@@ -228,7 +233,7 @@ const INSPECT = `(() => {
     if (!prev || /\\s$/.test(prev.textContent) || /^\\s/.test(cont.textContent)) return [];
     return [[prev.textContent.slice(-12), cont.textContent.slice(0, 12)]];
   });
-  return { pages, toc, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  return { pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -585,6 +590,17 @@ const SPECS = {
       "ESTABLISHED", "IPO", "CRITICAL 01", "MODERATE 06", "PRIORITY 1: IMMEDIATE", "REDUCE THE OPEN-SOURCE EXPOSURE"].every((w) => t.includes(w)), t.slice(0, 300));
   },
   s1: (r) => specimenComplete("s1", r),
+  sp: (r) => specimenProduct("sp", r),
+  "sp-full": (r) => {
+    specimenProduct("sp-full", r);
+    check("sp-full: cover, then contents", r.pages[0]?.cover && r.toc.length >= 4, `${r.toc.length} entries`);
+    check("sp-full: figure captioned", r.pages.some((p) => p.text.includes("Figure 1. Crane moves per week")));
+  },
+  "sp-minimal": (r) => specimenProduct("sp-minimal", r),
+  "sp-dossier": (r) => specimenProduct("sp-dossier", r),
+  "sp-report": (r) => specimenProduct("sp-report", r),
+  "sp-academic": (r) => specimenProduct("sp-academic", r),
+  "sp-memo": (r) => specimenProduct("sp-memo", r),
   pa: () => samePagesAs("pa", "pa-b"),
   pd: () => samePagesAs("pd", "pd-b"),
   s2: (r) => specimenComplete("s2", r),
@@ -712,6 +728,29 @@ function specimenComplete(name, r) {
 }
 
 /**
+ * The theme editor's specimen (src/specimen.ts): every component it carries is
+ * in the laid-out document, shaped (the blocks are tables or boxes, not
+ * callouts), and it stays a few pages long, so a layout change repaginates fast.
+ */
+function specimenProduct(name, r) {
+  const want = { ".rh-lead": 1, ".rh-memo": 1, ".rh-kv": 2, ".rh-kv-code": 6, ".rh-cards": 1, ".rh-cols": 1, ".rh-severity": 4,
+    ".mermaid svg": 1, "img": 1, ".footnotes li": 1, "table:not(.rh-block-table)": 1, "pre": 1, ".callout": 3, ".task-list-item": 2, "blockquote": 1, "h4": 1, "hr": 1 };
+  const missing = Object.entries(want).filter(([sel, n]) => (r.components?.[sel] ?? 0) < n).map(([sel, n]) => `${sel} ${r.components?.[sel] ?? 0}/${n}`);
+  check(`${name}: every component of the specimen laid out`, missing.length === 0, missing.join(", "));
+  const text = r.pages.map((p) => p.text).join(" ");
+  const words = ["Throughput at the harbour", "Period", "Established", "Hypothesis", "rail operator", "Structural", "Rail spur.", "Records.",
+    "waiting_time", "Customs gate", "Rail operator's figures confirmed", "nobody was there", "Port performance indicators"];
+  // Labels may be in capitals (text-transform shows in innerText).
+  const lost = words.filter((w) => !text.toLowerCase().includes(w.toLowerCase()));
+  check(`${name}: specimen text complete`, lost.length === 0, lost.join(", "));
+  check(`${name}: no Obsidian default block title, no copy button`, !/\b(Kv|Cards|Cols|Severity|Lead|Memo|Copy)\b/.test(text),
+    (text.match(/\b(Kv|Cards|Cols|Severity|Lead|Memo|Copy)\b/g) ?? []).join(" "));
+  // From the page the body starts on (the lead), after any cover and contents.
+  const body = r.pages.length - r.pages.findIndex((p) => p.text.includes("Throughput at the harbour"));
+  check(`${name}: a few pages (${r.pages.length}, ${body} of body)`, body >= 2 && body <= 5);
+}
+
+/**
  * The live preview's paint path: `name`, laid out under one theme and painted
  * in place with another, prints the same pages as `twin`, built from scratch
  * with the other theme.
@@ -810,7 +849,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
 // A live-preview fixture is compared with its "-b" twin: render that first.
 for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);
