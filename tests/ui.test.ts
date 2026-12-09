@@ -13,7 +13,7 @@ import { log, controls, buttons, Setting } from "obsidian";
 import type { SettingControl, SettingDefinitionItem } from "obsidian";
 import { ThemedPdfSettingTab, pageNames } from "../src/settings";
 import { renderDocConfigSection, createDocConfigState } from "../src/doc-config-ui";
-import { MODAL_FIELDS, BATCH_FIELDS, type DocField } from "../src/schema";
+import { BATCH_FIELDS, type DocField } from "../src/schema";
 import { sanitizeTheme, OVERRIDABLE_KEYS } from "../src/frontmatter";
 import { BUILTIN_THEMES, createBlankTheme } from "../src/themes";
 import type { PdfTheme } from "../src/types";
@@ -237,14 +237,15 @@ async function staleListChecks() {
 }
 
 // "This document" section, with the single-note and the batch field lists.
-const docLists: Record<string, readonly DocField[]> = { modal: MODAL_FIELDS, batch: BATCH_FIELDS };
+// The single note's export is the theme editor now: the batch modal only.
+const docLists: Record<string, readonly DocField[]> = { batch: BATCH_FIELDS };
 for (const [name, fields] of Object.entries(docLists)) {
   log.length = 0;
   controls.length = 0;
   const state = createDocConfigState();
   const container = (globalThis as unknown as { createDiv: () => HTMLElement }).createDiv();
   renderDocConfigSection({
-    container, app: {} as never, file: null, baseTheme: theme,
+    container, baseTheme: theme,
     docConfig: { overrides: { subtitle: "Du frontmatter" }, ignoredKeys: [] },
     state, fields, onChange: () => { saves++; },
   });

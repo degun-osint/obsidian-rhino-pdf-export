@@ -14,7 +14,7 @@ Everything in these notes is invented: the companies, the people and the documen
 ## Before you start
 
 - Copy the whole `rhino-pdf-demo` folder **to the root of your vault**. A few notes point at the pictures of `rhino-pdf-demo/assets/` by their path from the vault root: put the folder elsewhere and the logo and the cover picture are missing from those PDFs (the rest exports normally).
-- To export a note: right-click it, then **Export note as PDF**, or run the command of the same name. The export dialog shows a live preview before you save anything.
+- To export a note: right-click it, then **Export note as PDF**, or run the command of the same name. The note opens in the theme editor, laid out as the PDF will be, before you save anything.
 - To export a folder: right-click it, then **Export folder as PDF**. The `Merged report` folder is made for that.
 
 ## The notes
@@ -36,7 +36,7 @@ Everything in these notes is invented: the companies, the people and the documen
 
 What a PDF looks like comes from three places, in this order of priority:
 
-1. **The export dialog**, the "This document" section: a change made just before exporting.
+1. **The export**, in the theme editor: a change made just before exporting.
 2. **The note**, the `rhino-pdf` key of its frontmatter: what belongs to this document.
 3. **The theme**: the look shared by every document that uses it.
 

@@ -18,13 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   new theme.
 
 ### Changed
+- **Export note as PDF opens the theme editor on the note**, in place of
+  the export dialog: the note laid out as the PDF, every theme setting next
+  to it, "This document" first. Three ways out: Export (the changes for
+  this export only), Save to note (into its rhino-pdf frontmatter) and Save
+  to theme (only what was changed, never a value the note sets; a built-in
+  theme is copied first). A setting the note sets is marked. "Save as theme
+  default" is now Save to theme. The folder export keeps its dialog.
 - Settings: each custom theme has two buttons, "Edit" for its settings
   page, as before, and "Visual edit" for the theme editor. Deleting a theme
   from the list asks first.
 
 ### Fixed
-- A theme created by "Save as theme default" in the export window, from a
-  built-in theme, showed in the settings only after Obsidian restarted.
 - A bulleted task item printed a bullet before its checkbox. The checkbox
   now stands where the bullet was, and its text lines up with the other
   items of the list; a numbered task item keeps its number, the checkbox

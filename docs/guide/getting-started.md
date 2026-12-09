@@ -14,10 +14,10 @@ Rhino PDF Export needs Obsidian 1.13 or later, on desktop. On an older Obsidian,
 
 1. Open a note.
 2. Run **Export note as PDF** from the command palette, or right-click the note in the file explorer.
-3. Pick a theme. The preview on the right shows the PDF as it will be, with its page count.
+3. The note opens in a tab, laid out as the PDF will be, with the settings of its theme on the left. Pick another theme at the top if you like.
 4. Click **Export** and choose where to save the PDF.
 
-The **This document** section of the dialog changes a few settings for this export only: subtitle, cover, table of contents, watermark, classification, the fields listed on the cover. **Save to note** keeps them in the note for the next time.
+Any setting changed on the left applies to this export only. **Save to note** keeps the changes in the note for the next time; **Save to theme** keeps them in the theme, for every note. See [Exporting](./exporting).
 
 ## The built-in themes
 
@@ -42,5 +42,5 @@ A built-in theme cannot be edited, but it can be copied: Settings → Rhino PDF 
 ## Where to go next
 
 - The [demo folder](./demo) holds a note for each feature, ready to export.
-- [Where settings live](./configuration) explains how a theme, a note and the export dialog share the work.
+- [Where settings live](./configuration) explains how a theme, a note and the export share the work.
 - [All settings](../reference/settings) lists every setting with its frontmatter key.
