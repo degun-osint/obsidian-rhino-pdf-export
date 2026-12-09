@@ -96,7 +96,9 @@ const ELEMENTS: readonly Rule[] = [
   ["table:not(.rh-block-table)", "tableStyle"],
   ["ol", "listNumberStyle"],
   ["ul", "bulletStyle"],
-  ["a", "urlDisplay"],
+  ["a", "linkColor"],
+  // A link to a note that is not in the PDF, printed as text.
+  [".rh-unlinked", "internalLinks"],
   // Anything else: the text of the page, then the page around it. Between
   // two pages, nothing.
   [".pagedjs_page_content", "bodyFont"],

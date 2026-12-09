@@ -1703,6 +1703,15 @@
        "visible": "fn",
        "items": [
         {
+         "name": "Link color",
+         "desc": "Links that lead somewhere: web pages, headings, other notes printed in the PDF. A link that leads nowhere prints as text.",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:linkColor"
+         }
+        },
+        {
          "name": "External links",
          "desc": "How to display the address of external links in the PDF",
          "visible": "fn",
@@ -4157,6 +4166,19 @@
    ]
   },
   {
+   "control": "color Link color",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "linkColor": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "dropdown External links",
    "effects": [
     {
@@ -5157,6 +5179,7 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "linkColor": "#0000ee",
    "internalLinks": "text",
    "appendixTitle": "Appendices",
    "appendixHiddenProperties": [
@@ -5285,6 +5308,7 @@
    "coverBackground": "#f3e9dc",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "linkColor": "#0b3c5d",
    "internalLinks": "text",
    "appendixTitle": "Appendices",
    "appendixHiddenProperties": [
@@ -5413,6 +5437,7 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "linkColor": "#1f4e79",
    "internalLinks": "text",
    "appendixTitle": "Appendices",
    "appendixHiddenProperties": [
@@ -5541,6 +5566,7 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "linkColor": "#7a1f1f",
    "internalLinks": "text",
    "appendixTitle": "Appendices",
    "appendixHiddenProperties": [
@@ -5669,6 +5695,7 @@
    "coverBackground": "#ffffff",
    "coverImagePath": "",
    "urlDisplay": "off",
+   "linkColor": "#c0392b",
    "internalLinks": "text",
    "appendixTitle": "Appendices",
    "appendixHiddenProperties": [
@@ -5797,6 +5824,7 @@
   "coverBackground": "#ffffff",
   "coverImagePath": "",
   "urlDisplay": "off",
+  "linkColor": "#0000ee",
   "internalLinks": "text",
   "appendixTitle": "Appendices",
   "appendixHiddenProperties": [
@@ -5921,6 +5949,7 @@
   "coverBackground",
   "coverImagePath",
   "urlDisplay",
+  "linkColor",
   "internalLinks",
   "appendixTitle",
   "numberHeadings",

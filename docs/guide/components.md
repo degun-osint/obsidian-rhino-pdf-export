@@ -47,6 +47,8 @@ Six callout types are taken by the plugin for [content blocks](./content-blocks)
 - `inline` (**Show inline**): the address is written after the link text, in parentheses;
 - `footnote` (**As footnote**): the address goes to a numbered note at the bottom of the page.
 
+**Link color** (`linkColor`) colors every link that leads somewhere: a web page, a heading, another note printed in the PDF. It is the browser's blue by default, as before 1.7; the built-in themes other than Minimal use a color of their palette. A link to a note that is not in the PDF prints as text, in the text color: see [Links between notes](./exporting#links-between-notes).
+
 ## Diagrams
 
 Mermaid diagrams, and the diagrams Obsidian draws itself since 1.15, are scaled to fit the page, whatever their size: a very tall flowchart comes out small, but whole. Their zoom buttons are not printed. SVG drawings written in the note are fitted the same way.
