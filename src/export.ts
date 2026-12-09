@@ -1,4 +1,4 @@
-import { App, Component, FileSystemAdapter, MarkdownRenderer, Notice, TFile } from "obsidian";
+import { App, Component, FileSystemAdapter, MarkdownRenderer, Notice, TFile, parseLinktext, resolveSubpath } from "obsidian";
 import type { PdfTheme } from "./types";
 import {
   applyPageBreaks,
@@ -123,10 +123,30 @@ export async function renderNoteHtml(
     const callouts = host.querySelectorAll<HTMLElement>(".callout");
     if (callouts.length > 0) pinCalloutColors(host, callouts);
     if (host.querySelector("svg")) fitSvgs(host, measurePrintableBox(host));
+    annotateLinks(app, host, sourcePath);
     return resolveImagePaths(host.innerHTML, getVaultBasePath(app));
   } finally {
     component.unload();
     host.detach();
+  }
+}
+
+/**
+ * Write on each link to a note what it resolves to, while Obsidian is at hand
+ * (links.ts reads it when the document is assembled): the target's vault
+ * path, whether it is the note itself, and the heading a `#subpath` names.
+ * A link Obsidian cannot resolve is left bare: it becomes text.
+ */
+function annotateLinks(app: App, host: HTMLElement, sourcePath: string): void {
+  for (const a of Array.from(host.querySelectorAll("a.internal-link"))) {
+    const { path, subpath } = parseLinktext(a.getAttribute("data-href") ?? a.getAttribute("href") ?? "");
+    const file = path ? app.metadataCache.getFirstLinkpathDest(path, sourcePath) : app.vault.getFileByPath(sourcePath);
+    if (!file) continue;
+    if (file.path === sourcePath) a.setAttribute("data-rh-self", "");
+    else a.setAttribute("data-rh-path", file.path);
+    const cache = subpath ? app.metadataCache.getFileCache(file) : null;
+    const target = cache ? resolveSubpath(cache, subpath) : null;
+    if (target?.type === "heading") a.setAttribute("data-rh-heading", target.current.heading);
   }
 }
 

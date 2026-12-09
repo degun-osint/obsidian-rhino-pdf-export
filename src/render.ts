@@ -4,6 +4,7 @@ import { createBlankTheme } from "./themes";
 import { PAGE_DIMS } from "./schema";
 import PRINT_CSS from "./print.css";
 import { shapeBlocks } from "./blocks";
+import { rewireLinks, type LinkPart } from "./links";
 import { themeStyle } from "./theme-style";
 
 /**
@@ -322,6 +323,17 @@ function parseBody(html: string): HTMLElement {
   return new DOMParser().parseFromString(`<!DOCTYPE html><html><body>${html}</body></html>`, "text/html").body;
 }
 
+
+/**
+ * Links between notes (links.ts): to their target in the document, or text.
+ * A body without a link is returned as it is, not serialized again.
+ */
+function rewire(html: string, parts: (root: HTMLElement) => LinkPart[]): string {
+  if (!/<a[\s>]/i.test(html)) return html;
+  const root = parseBody(html);
+  rewireLinks(root, parts(root));
+  return root.innerHTML;
+}
 
 /**
  * Render external links according to the theme's urlDisplay mode:
@@ -1161,6 +1173,7 @@ export function buildHtml(
     processedBody = extracted.html;
     if (theme.showToc) toc = buildTocHtml(extracted.headings, theme);
   }
+  processedBody = rewire(processedBody, (root) => [{ el: root }]);
   processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedBody)), theme.urlDisplay)));
   if (theme.imageCaptions === "below") processedBody = applyImageCaptions(processedBody);
 
@@ -1227,6 +1240,8 @@ export interface MergedSection {
   title: string;
   bodyHtml: string;
   pageBreaks?: { h1: boolean; h2: boolean; h3: boolean };
+  /** Its vault path: a link to it from another merged note leads here. */
+  path?: string;
   /** The note's language and hyphenation, when they may differ from the batch theme's. */
   language?: string;
   hyphenation?: string;
@@ -1323,7 +1338,15 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
-  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedSections)), theme.urlDisplay)));
+  // A link to another merged note leads to its section.
+  const linked = rewire(processedSections, (root) =>
+    Array.from(root.querySelectorAll(":scope > .merged-section")).map((el, i) => ({
+      el,
+      path: sections[i]?.path,
+      anchor: el.querySelector(":scope > .merged-section-title")?.id,
+    }))
+  );
+  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(linked)), theme.urlDisplay)));
   if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
 
   // Table of contents for merged document

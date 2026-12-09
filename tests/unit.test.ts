@@ -1262,6 +1262,57 @@ async function settleTests() {
   check("note: a patch is written in place", base.coverInfoFields === held && held[0] === "case" && base.accentColor === "#123456");
 }
 
+// Links between notes (1.7): until then every one pointed into the export's
+// temporary folder. Obsidian 1.15's markup, as renderNoteHtml annotates it.
+{
+  const A = (href: string, text: string, attrs = "") =>
+    `<a class="internal-link" href="${href}" data-href="${href}" target="_blank" rel="noopener nofollow"${attrs}>${text}</a>`;
+  const note =
+    `<h2 data-heading="Phase 1 : test">Phase 1 : test</h2>` +
+    `<p>${A("#Phase 1 : test", "same", ` data-rh-self="" data-rh-heading="Phase 1 : test"`)} ` +
+    `${A("#Phase 1 : test", "bare")} ` +
+    `${A("links-probe#^blk1", "block", ` data-rh-self=""`)} ` +
+    `${A("Start here", "other", ` data-rh-path="Start here.md"`)} ` +
+    `<a class="internal-link is-unresolved" href="Nowhere">nowhere</a> ` +
+    `<a href="Start here.md" class="internal-link">md</a> <a href="notes/x.html">raw</a> ` +
+    `<a href="#Personne" class="tag">#Personne</a> <a href="https://example.org" class="external-link">web</a> ` +
+    `<a href="mailto:a@b.c">mail</a> <sup class="footnote-ref"><a href="#fn-1" class="footnote-link">1</a></sup></p>` +
+    `<section class="footnotes"><ol><li id="fn-1">note</li></ol></section>`;
+  const theme = { ...createBlankTheme(), showToc: false, numberHeadings: false };
+  const html = buildHtml(note, "T", theme, NO_ASSETS, vars);
+  const doc = new JSDOM(html).window.document;
+  const hrefs = Array.from(doc.querySelectorAll("body a[href]")).map((a) => a.getAttribute("href") ?? "");
+  const h2 = doc.querySelector("h2");
+  check("links: [[#heading]] leads to the heading, annotated or bare",
+    !!h2?.id && hrefs.filter((h) => h === `#${h2.id}`).length === 2, hrefs.join(" "));
+  const bad = hrefs.filter((h) => !/^(https?:|mailto:)/.test(h) && !(h.startsWith("#") && doc.getElementById(h.slice(1))));
+  check("links: every link left in the body reaches something", bad.length === 0, bad.join(" "));
+  check("links: no link into the temporary folder", !/href="(?!#|https?:|mailto:)/.test(html.slice(html.indexOf("<body"))));
+  const unlinked = Array.from(doc.querySelectorAll(".rh-unlinked")).map((s) => s.textContent).join(",");
+  check("links: a note outside the document, unresolved, a block, a raw path, a tag become text",
+    unlinked === "block,other,nowhere,md,raw,#Personne", unlinked);
+  check("links: a tag keeps its class as text", !!doc.querySelector("span.tag.rh-unlinked"));
+  check("links: the annotations are gone from the document", !/data-rh-(path|self|heading)/.test(html));
+  check("links: footnotes, web and mail links stay", hrefs.includes("#fn-1") && hrefs.includes("https://example.org") && hrefs.includes("mailto:a@b.c"));
+  const noLinks = "<p>a</p><h2>b</h2>";
+  check("links: a body without a link is not serialized again",
+    buildHtml(noLinks, "T", theme, NO_ASSETS, vars).includes(noLinks));
+
+  // Merged: a link to another merged note leads to its section, its heading.
+  const merged = buildMergedHtml([
+    { title: "One", path: "a/One.md", bodyHtml: `<p>${A("Two", "to two", ` data-rh-path="b/Two.md"`)} ${A("Two#Sub", "to sub", ` data-rh-path="b/Two.md" data-rh-heading="Sub"`)} ${A("Gone#Sub", "gone", ` data-rh-path="Gone.md" data-rh-heading="Sub"`)} ${A("Two#Missing", "missing", ` data-rh-path="b/Two.md" data-rh-heading="Missing"`)}</p>` },
+    { title: "Two", path: "b/Two.md", bodyHtml: `<h3 data-heading="Sub">Sub</h3><p>${A("One", "back", ` data-rh-path="a/One.md"`)}</p>` },
+  ], "M", theme, NO_ASSETS, vars);
+  const mdoc = new JSDOM(merged).window.document;
+  const link = (text: string) => Array.from(mdoc.querySelectorAll("body a")).find((a) => a.textContent === text)?.getAttribute("href") ?? "";
+  const titles = Array.from(mdoc.querySelectorAll(".merged-section-title")).map((h) => h.id);
+  const sub = mdoc.querySelector(".merged-section h3")?.id ?? "?";
+  check("links: merged, a note leads to its section", link("to two") === `#${titles[1]}` && link("back") === `#${titles[0]}`, `${link("to two")} ${link("back")}`);
+  check("links: merged, a heading of another note leads to it", link("to sub") === `#${sub}`, link("to sub"));
+  check("links: merged, a heading the note lost leads to the note", link("missing") === `#${titles[1]}`, link("missing"));
+  check("links: merged, a note outside the merge is text", link("gone") === "" && mdoc.querySelector(".rh-unlinked")?.textContent === "gone");
+}
+
 void layoutTests()
   .then(settleTests)
   .catch((e: unknown) => check("lot 5 and L11: async tests ran", false, String(e)))

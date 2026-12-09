@@ -349,6 +349,7 @@ export class BatchExportModal extends Modal {
         sections.push({
           title,
           bodyHtml,
+          path: file.path,
           pageBreaks: {
             h1: noteTheme.pageBreakBeforeH1,
             h2: noteTheme.pageBreakBeforeH2,
