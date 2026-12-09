@@ -12,6 +12,7 @@ import { resolveTheme, validateDocConfig } from "../../src/frontmatter";
 import PAGED_JS from "../../src/vendor/paged.polyfill.txt";
 import { BUILTIN_THEMES, createBlankTheme } from "../../src/themes";
 import type { PdfTheme } from "../../src/types";
+import { offPaint } from "../off-values";
 import * as fs from "fs";
 import { pathToFileURL } from "url";
 
@@ -697,4 +698,32 @@ if (dossierTheme && fs.existsSync(`${process.cwd()}/rhino-pdf-demo/Content block
     .replace('<td class="rh-card" data-tone="2">', '<td class="rh-card" data-tone="2" data-probe="blk-card2">')
     .replace('data-level="moderate"><tbody><tr><td class="rh-sev-label">', 'data-level="moderate"><tbody><tr><td class="rh-sev-label" data-probe="blk-moderate">')
     .replace('<td class="rh-kv-label rh-kv-code"><code>JC</code>', '<td class="rh-kv-label rh-kv-code" data-probe="blk-code-cell"><code data-probe="blk-chip">JC</code>'));
+}
+
+// pa, pd: the live preview's paint path (theme editor). Each is laid out under
+// theme A, then run.mjs sets every paint field of B in place (pa.paint.js,
+// written by paint.ts from pa.paint-theme.json) and prints: the pages must
+// equal pa-b, B built and laid out from scratch, pixel for pixel. Every paint
+// field moves (offPaint), on the specimen plus the content blocks (card and
+// severity colors). pa: classic cover, cards from the palette; pd: Dossier,
+// band cover, the other card mode.
+{
+  // The demo note has no low severity: one more line, so its color shows.
+  const blocks = fs.existsSync(`${process.cwd()}/rhino-pdf-demo/Content blocks.md`)
+    ? markdownToHtml(`${readNote("Content blocks.md").body}\n\n> [!severity|low] 09\n> **Residual.** A low risk, so that its color is on a page.\n`)
+    : "";
+  const live = (name: string, a: PdfTheme | undefined) => {
+    if (!a) return;
+    const b = offPaint(a);
+    const body = specimen(name) + blocks;
+    const rows = [{ label: "Author", value: "Analyste" }, { label: "Date", value: "2026-12-07" }];
+    write(name, buildHtml(body, "Rapport spécimen", a, loudAssets, loudVars, rows));
+    write(`${name}-b`, buildHtml(body, "Rapport spécimen", b, loudAssets, loudVars, rows));
+    fs.writeFileSync(`${dir}/${name}.paint-theme.json`, JSON.stringify(b));
+  };
+  live("pa", { ...loud, cardColors: "palette" });
+  live("pd", dossierTheme && {
+    ...dossierTheme, cardColors: "custom", watermarkText: "BROUILLON", classificationText: "DIFFUSION RESTREINTE",
+    showHeaderLogo: true, headerText: "{title} · {fm.client}",
+  });
 }

@@ -18,6 +18,8 @@ import { fitSvg, fitSvgs } from "../src/fit-svg";
 import { ExportCancelled, isCancelled, progressLabel, raceCancel, waitForLayout, type PagedState } from "../src/layout";
 import { waitForQuiet } from "../src/settle";
 import { shapeBlocks, severityLevel } from "../src/blocks";
+import { offValue } from "./off-values";
+import { applyThemeStyle, applyThemeStyleScript, canPaint, changeEffect, paintStyle, themeStyle } from "../src/theme-style";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
 import * as path from "path";
@@ -884,6 +886,103 @@ async function settleTests() {
 
   check("L11: the toolbar of an embedded base is not printed",
     /\.bases-header\s*,\s*\.bases-search-row\s*\{\s*display:\s*none;/.test(PRINT_CSS));
+}
+
+// Live preview (core of the theme editor): a field declared `paint` must only
+// change the theme's :root block or the attributes of <html>, which the
+// preview sets in place on a laid-out document. Checked field by field on
+// themes with every part of the page turned on, so a value baked into the
+// cover, the watermark script or a margin box would show.
+{
+  const fieldsOf = (t: PdfTheme) => t as unknown as Record<string, unknown>;
+  /** A theme with every boolean on and every text set: every part rendered. */
+  const allOn = (base: PdfTheme): PdfTheme => {
+    const t = fieldsOf(JSON.parse(JSON.stringify(base)) as PdfTheme);
+    for (const key of THEME_KEYS) {
+      const def = fieldDef(key);
+      if (def.kind === "boolean") t[key] = true;
+      if (def.kind === "text") t[key] = `${key} {page} / {pages} {section}`;
+    }
+    t.watermarkText = "DRAFT";
+    return t as unknown as PdfTheme;
+  };
+  const noNonce = (html: string) => html.replace(/[0-9a-f]{32}/g, "N");
+  const rootBlock = (t: PdfTheme) =>
+    `:root {\n${Object.entries(themeStyle(sanitizeTheme(t, createBlankTheme()).theme).vars).map(([n, v]) => `  ${n}: ${v};`).join("\n")}\n}`;
+  /** The document without the parts the preview may set in place. */
+  const rest = (t: PdfTheme): string | null => {
+    const html = noNonce(buildHtml(body, "T", t, NO_ASSETS, vars, [{ label: "Author", value: "A" }]));
+    const block = rootBlock(t);
+    if (!html.includes(block)) return null;
+    return html.replace(block, "ROOT").replace(/<html[^>]*>/, "<html>");
+  };
+
+  const paintKeys = THEME_KEYS.filter((k) => fieldDef(k).effect === "paint");
+  check("paint: the registry declares paint fields", paintKeys.length > 20, String(paintKeys.length));
+  // applyThemeStyle() sets, never removes: an enum value with no entry in its
+  // map would leave the previous value in place on the document.
+  const unmapped = paintKeys.flatMap((k) => {
+    const def = fieldDef(k);
+    return def.kind === "enum" && def.css ? def.values.filter((v) => !(v in def.css!.map)).map((v) => `${k}=${v}`) : [];
+  });
+  check("paint: every value of a mapped paint enum has a CSS value", unmapped.length === 0, unmapped.join(", "));
+  const seen = new Map<string, string>();
+  const shared: string[] = [];
+  for (const key of THEME_KEYS) {
+    for (const name of Object.keys(themeStyle(createBlankTheme(), [key]).vars)) {
+      if (seen.has(name)) shared.push(`${name}: ${seen.get(name)} and ${key}`);
+      seen.set(name, key);
+    }
+  }
+  check("paint: no two fields write the same custom property", shared.length === 0, shared.join(", "));
+
+  for (const base of [allOn(createBlankTheme()), allOn(BUILTIN_THEMES.find((t) => t.id === "dossier")!)]) {
+    const before = rest(base);
+    check(`paint (${base.name}): the :root block is found in the document`, before !== null);
+    const leaks: string[] = [];
+    const unchanged: string[] = [];
+    for (const key of paintKeys) {
+      const next = { ...base, [key]: offValue(key, fieldsOf(base)[key]) } as PdfTheme;
+      if (changeEffect(base, next) !== "paint") { unchanged.push(key); continue; }
+      if (rest(next) !== before) leaks.push(key);
+    }
+    check(`paint (${base.name}): every paint field takes an off-default value`, unchanged.length === 0, unchanged.join(", "));
+    check(`paint (${base.name}): a paint field changes only :root and <html> attributes`, leaks.length === 0, leaks.join(", "));
+  }
+
+  const blank = createBlankTheme();
+  check("changeEffect: the same theme is no change", changeEffect(blank, createBlankTheme()) === null);
+  check("changeEffect: a color is paint", changeEffect(blank, { ...blank, primaryColor: "#123456" }) === "paint");
+  check("changeEffect: a margin is layout", changeEffect(blank, { ...blank, margins: { ...blank.margins, top: "31mm" } }) === "layout");
+  check("changeEffect: the cover is structure", changeEffect(blank, { ...blank, showCover: !blank.showCover }) === "structure");
+  check("changeEffect: the strongest effect wins", changeEffect(blank, { ...blank, primaryColor: "#123456", showCover: !blank.showCover }) === "structure");
+  check("changeEffect: a value the renderer resets is no change",
+    changeEffect(blank, { ...blank, primaryColor: "red;} body{display:none" }) === null);
+  check("canPaint: a color on the same layout", canPaint(blank, { ...blank, accentColor: "#123456" }));
+  check("canPaint: not a margin", !canPaint(blank, { ...blank, margins: { ...blank.margins, top: "31mm" } }));
+  const ownVar = { ...blank, customCss: ":root { --rh-primary: #ff0000; }" };
+  check("canPaint: not when the theme's stylesheet declares a theme property",
+    !canPaint(ownVar, { ...ownVar, primaryColor: "#123456" }));
+  check("canPaint: a stylesheet that only reads theme properties is fine",
+    canPaint({ ...blank, customCss: "h1 { color: var(--rh-accent); }" }, { ...blank, customCss: "h1 { color: var(--rh-accent); }", primaryColor: "#123456" }));
+
+  const style = paintStyle({ ...blank, primaryColor: "#123456", codeStyle: "light" } as PdfTheme);
+  check("paintStyle: paint fields only", style.vars["--rh-primary"] === "#123456" && !Object.keys(style.vars).some((n) => /margin|size$/.test(n) && n !== "--rh-watermark-size" && n !== "--rh-running-size"),
+    Object.keys(style.vars).join(" "));
+  check("paintStyle: paint variants as attributes", style.attrs["data-rh-code"] === "light" && !("data-rh-table" in style.attrs), JSON.stringify(style.attrs));
+
+  const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { runScripts: "outside-only" });
+  applyThemeStyle(dom.window.document.documentElement, style);
+  const root = dom.window.document.documentElement;
+  check("applyThemeStyle: sets properties and attributes",
+    root.style.getPropertyValue("--rh-primary") === "#123456" && root.getAttribute("data-rh-code") === "light");
+  const dom2 = new JSDOM("<!DOCTYPE html><html><body></body></html>", { runScripts: "outside-only" });
+  const hostile = { vars: { "--rh-primary": "\"</script><script>window.__pwn=1</script>" }, attrs: { "data-rh-code": "\"); window.__pwn = 2; (\"" } };
+  const ran = dom2.window.eval(applyThemeStyleScript(hostile)) as unknown;
+  const w2 = dom2.window as unknown as { __pwn?: unknown };
+  check("applyThemeStyleScript: values are data, never code",
+    ran === true && w2.__pwn === undefined && dom2.window.document.documentElement.getAttribute("data-rh-code") === hostile.attrs["data-rh-code"]
+      && !applyThemeStyleScript(hostile).includes("</script"));
 }
 
 void layoutTests()
