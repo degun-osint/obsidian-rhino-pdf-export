@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.6.0] - unreleased
 
+### Added
+- **Content blocks**: six callout types laid out as blocks in the PDF, and
+  left as ordinary callouts in Obsidian: `lead` (an opening paragraph),
+  `memo` (a tinted box), `kv` (label and text rows, or a grid of code chips
+  with `kv|3`), `cols` (columns), `cards` (cards with a large mark and a
+  label) and `severity` (rows with a colored level and number). They take
+  the theme's colors; four new settings, under **Blocks**, color the
+  severity levels. A row, a card row or a severity row stays whole on its
+  page. See the README and `docs/demo-blocks.md`.
+
+### Changed
+- The callout types `lead`, `memo`, `kv`, `cols`, `cards` and `severity` are
+  now laid out as blocks. A note that already used one of them as a callout
+  of its own (with Callout Manager or a snippet) prints it as a block.
+
 ### Fixed
 - Blocks that a plugin fills in after the note is rendered, the way Dataview
   renders its queries, could be exported empty. The export now waits until the note has

@@ -964,3 +964,162 @@ html[data-rh-code="light"] {
   letter-spacing: 2px;
   text-transform: uppercase;
 }
+
+/* --- Blocks (1.6): callouts of the types lead, memo, kv, cols, cards and
+   severity, rebuilt by blocks.ts. kv, cols, cards and severity are tables
+   (.rh-block-table) so that the table handlers keep a row whole on its page,
+   cut one taller than a page, and keep the column widths. Two classes in
+   every selector: they must beat td, tr:nth-child(even) and the table
+   variants. --- */
+.rh-block { margin: 4mm 0; }
+.rh-block .rh-block-title,
+.rh-block-title {
+  font-family: var(--rh-font-heading);
+  font-size: 7.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--rh-accent);
+  hyphens: manual;
+  padding-bottom: 1.5mm;
+  border-bottom: 1px solid var(--rh-rule);
+  page-break-after: avoid;
+}
+.rh-block-title em { font-style: normal; font-weight: 400; color: var(--rh-text-muted); margin-left: 1.5mm; }
+.rh-block > :first-child { margin-top: 0; }
+.rh-block > :last-child { margin-bottom: 0; }
+
+/* lead: an opening paragraph; memo: a tinted box. */
+.rh-block.rh-lead,
+.rh-block.rh-memo {
+  padding: 4mm 5mm;
+  background: color-mix(in srgb, var(--rh-accent) 9%, var(--rh-background));
+}
+.rh-block.rh-lead { border-left: 3px solid var(--rh-accent); font-size: 1.05em; }
+.rh-block.rh-lead .rh-block-title,
+.rh-block.rh-memo .rh-block-title { border-bottom: 0; padding-bottom: 0; margin-bottom: 2mm; }
+
+/* The tables of the blocks: none of the data table's dress. */
+table.rh-block-table {
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: calc(var(--rh-font-size) * var(--rh-table-scale));
+}
+table.rh-block-table tr { background: none; }
+table.rh-block-table td { padding: 0; border: 0; vertical-align: top; }
+table.rh-block-table td > :first-child { margin-top: 0; }
+table.rh-block-table td > :last-child { margin-bottom: 0; }
+
+/* kv: label | text, a rule under each row. */
+.rh-kv table.rh-block-table td { padding: 2.5mm 0; border-bottom: 1px solid var(--rh-rule); }
+.rh-kv table.rh-block-table td.rh-kv-label {
+  width: 24%;
+  padding-right: 4mm;
+  font-family: var(--rh-font-heading);
+  font-size: 7pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  color: var(--rh-accent);
+  hyphens: manual;
+}
+.rh-kv[data-cols="2"] table.rh-block-table td.rh-kv-label { width: 13%; padding-right: 2mm; }
+.rh-kv[data-cols="3"] table.rh-block-table td.rh-kv-label { width: 8%; padding-right: 2mm; }
+.rh-kv[data-cols="4"] table.rh-block-table td.rh-kv-label { width: 6%; padding-right: 2mm; }
+.rh-kv:not([data-cols="1"]) table.rh-block-table td.rh-kv-text { padding-right: 3mm; }
+/* A code label is a chip. */
+.rh-kv table.rh-block-table td.rh-kv-label code {
+  display: inline-block;
+  padding: 0.4mm 1.5mm;
+  font-size: 7pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--rh-text);
+  background: color-mix(in srgb, var(--rh-accent) 14%, var(--rh-background));
+  border-radius: 1px;
+}
+.rh-kv table.rh-block-table td.rh-pad { border-bottom-color: transparent; }
+
+/* cols and cards: equal columns, apart by a transparent border (cell widths
+   stay at 100 % of the table). A card's outline and top rule are inset
+   shadows, inside that border. */
+.rh-cols table.rh-block-table,
+.rh-cards table.rh-block-table { table-layout: fixed; }
+.rh-cols table.rh-block-table td,
+.rh-cards table.rh-block-table td { border-left: 4mm solid transparent; background-clip: padding-box; }
+.rh-cols table.rh-block-table td:first-child,
+.rh-cards table.rh-block-table td:first-child { border-left: 0; }
+.rh-cols table.rh-block-table td { padding-bottom: 3mm; }
+.rh-cols .rh-col-label {
+  font-family: var(--rh-font-heading);
+  font-size: 7pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--rh-accent);
+  hyphens: manual;
+  padding-bottom: 1.2mm;
+  margin-bottom: 1.5mm;
+  border-bottom: 1px solid var(--rh-rule);
+}
+.rh-cards table.rh-block-table td {
+  --rh-card: var(--rh-primary);
+  padding: 4mm;
+  box-shadow: inset 0 3px 0 var(--rh-card), inset 0 0 0 1px var(--rh-rule);
+}
+/* data-tone by column (blocks.ts): paged.js 0.4.3 drops a rule whose
+   :nth-child() has an offset (3n+2). */
+.rh-cards table.rh-block-table td[data-tone="2"] { --rh-card: color-mix(in srgb, var(--rh-primary) 65%, var(--rh-background)); }
+.rh-cards table.rh-block-table td[data-tone="3"] { --rh-card: var(--rh-accent); }
+.rh-cards table.rh-block-table td.rh-pad { box-shadow: none; }
+/* Rows apart by a transparent top border, but the first row of each piece
+   of the table. Not tr + tr: paged.js 0.4.3 drops a rule with "+" (break
+   rules aside, which it reads first). */
+.rh-cols table.rh-block-table td,
+.rh-cards table.rh-block-table td { border-top: 4mm solid transparent; }
+.rh-cols table.rh-block-table tr:first-child td,
+.rh-cards table.rh-block-table tr:first-child td { border-top: 0; }
+.rh-cards .rh-card-mark {
+  font-family: var(--rh-font-heading);
+  font-size: 20pt;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--rh-card);
+}
+.rh-cards .rh-card-label {
+  font-family: var(--rh-font-heading);
+  font-size: 7pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--rh-card);
+  hyphens: manual;
+  margin: 0.5mm 0 2mm;
+}
+
+/* severity: the level and number on a colored block, the text beside it. */
+table.rh-block.rh-severity { margin: 2.5mm 0; }
+table.rh-severity { --rh-sev: var(--rh-accent); }
+table.rh-severity[data-level="critical"] { --rh-sev: var(--rh-sev-critical); }
+table.rh-severity[data-level="high"] { --rh-sev: var(--rh-sev-high); }
+table.rh-severity[data-level="moderate"] { --rh-sev: var(--rh-sev-moderate); }
+table.rh-severity[data-level="low"] { --rh-sev: var(--rh-sev-low); }
+table.rh-severity td.rh-sev-text { padding: 3mm 4mm; box-shadow: inset 0 0 0 1px var(--rh-rule); }
+table.rh-severity td.rh-sev-label {
+  width: 16%;
+  padding: 3mm;
+  background: var(--rh-sev);
+  color: var(--rh-on-primary);
+  font-family: var(--rh-font-heading);
+  hyphens: manual;
+}
+.rh-severity .rh-sev-level {
+  display: block;
+  font-size: 6.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.rh-severity .rh-sev-num { display: block; font-size: 14pt; font-weight: 700; line-height: 1.2; }

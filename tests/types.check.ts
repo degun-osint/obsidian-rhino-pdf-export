@@ -58,7 +58,8 @@ type Added15 =
   | `cover${"Template" | "Eyebrow" | "Header" | "Footer" | "Background" | "ImagePath"}`
   | "listNumberStyle" | "bulletStyle" | "tableStyle" | "tableHeader" | "tableHeaderCase" | "quoteStyle" | "calloutStyle"
   | "codeStyle" | "ruleStyle" | "tocDepth" | "tocStyle" | "imageCaptions" | "language" | "hyphenation" | "customCss" | "pageBackground";
+type Added16 = `severity${"Critical" | "High" | "Moderate" | "Low"}`;
 
-export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15>>, Expand<PdfTheme13>> = true;
+export const sameAs13: Equal<Expand<Omit<PdfTheme, Added15 | Added16>>, Expand<PdfTheme13>> = true;
 // Not `any`: a collapsed type would satisfy the line above.
 export const notAny: Equal<PdfTheme["watermarkOpacity"], string> = false;

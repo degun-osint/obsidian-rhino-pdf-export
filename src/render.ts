@@ -3,6 +3,7 @@ import { isLangTag, sanitizeTheme } from "./frontmatter";
 import { createBlankTheme } from "./themes";
 import { fieldDef, PAGE_DIMS, THEME_KEYS } from "./schema";
 import PRINT_CSS from "./print.css";
+import { shapeBlocks } from "./blocks";
 
 /**
  * Fonts vendored at build time as @font-face rules with the woff2 inlined.
@@ -393,6 +394,13 @@ function keepDatesWhole(html: string): string {
  * `display: flex`, which no stylesheet rule beats without `!important`: they
  * are removed here. A body without a diagram is returned as is.
  */
+/** Block callouts (lead, kv, cards…) laid out as blocks: blocks.ts. */
+function applyBlocks(html: string): string {
+  if (!html.includes("data-callout=")) return html;
+  const root = parseBody(html);
+  return shapeBlocks(root) ? root.innerHTML : html;
+}
+
 function dropDiagramControls(html: string): string {
   if (!html.includes("mermaid") && !html.includes("pele-zoom")) return html;
   const root = parseBody(html);
@@ -1123,7 +1131,7 @@ export function buildHtml(
     processedBody = extracted.html;
     if (theme.showToc) toc = buildTocHtml(extracted.headings, theme);
   }
-  processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(processedBody), theme.urlDisplay)));
+  processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedBody)), theme.urlDisplay)));
   if (theme.imageCaptions === "below") processedBody = applyImageCaptions(processedBody);
 
   const body = [
@@ -1285,7 +1293,7 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
-  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(processedSections), theme.urlDisplay)));
+  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedSections)), theme.urlDisplay)));
   if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
 
   // Table of contents for merged document

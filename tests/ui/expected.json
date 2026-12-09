@@ -1243,6 +1243,73 @@
       },
       {
        "type": "group",
+       "heading": "Blocks",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:",
+         "searchable": false,
+         "visible": "fn",
+         "render": [
+          {
+           "setting": [
+            [
+             "name",
+             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:"
+            ],
+            [
+             "name",
+             ""
+            ],
+            [
+             "desc",
+             "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:"
+            ]
+           ]
+          }
+         ]
+        },
+        {
+         "name": "Critical",
+         "desc": "Severity blocks (> [!severity|critical]): critique, critical",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityCritical"
+         }
+        },
+        {
+         "name": "High",
+         "desc": "élevée, haute, high, major",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityHigh"
+         }
+        },
+        {
+         "name": "Moderate",
+         "desc": "modérée, moyenne, moderate, medium",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityModerate"
+         }
+        },
+        {
+         "name": "Low",
+         "desc": "faible, basse, low, minor. Any other level takes the accent color",
+         "visible": "fn",
+         "control": {
+          "type": "color",
+          "key": "loud:severityLow"
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
        "heading": "Cover and contents",
        "cls": "rhino-editor",
        "visible": "fn",
@@ -3306,6 +3373,58 @@
    ]
   },
   {
+   "control": "color Critical",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "severityCritical": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "color High",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "severityHigh": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "color Moderate",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "severityModerate": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
+   "control": "color Low",
+   "effects": [
+    {
+     "value": "#123456",
+     "wrote": {
+      "severityLow": "#123456"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "toggle Cover page",
    "effects": [
     {
@@ -4894,6 +5013,10 @@
    "surfaceColor": "#f0f4fa",
    "ruleColor": "#e0e0e0",
    "pageBackground": "#ffffff",
+   "severityCritical": "#7a1f1f",
+   "severityHigh": "#b5541c",
+   "severityModerate": "#4f6d8a",
+   "severityLow": "#4d7a4f",
    "logoPath": "",
    "showCover": false,
    "titleHeadingInBody": false,
@@ -5007,6 +5130,10 @@
    "surfaceColor": "#f3e9dc",
    "ruleColor": "#d9d3c5",
    "pageBackground": "#ffffff",
+   "severityCritical": "#7a1f1f",
+   "severityHigh": "#b5541c",
+   "severityModerate": "#4f6d8a",
+   "severityLow": "#4d7a4f",
    "logoPath": "",
    "showCover": true,
    "titleHeadingInBody": false,
@@ -5120,6 +5247,10 @@
    "surfaceColor": "#eef4fa",
    "ruleColor": "#d6e0ea",
    "pageBackground": "#ffffff",
+   "severityCritical": "#7a1f1f",
+   "severityHigh": "#b5541c",
+   "severityModerate": "#4f6d8a",
+   "severityLow": "#4d7a4f",
    "logoPath": "",
    "showCover": true,
    "titleHeadingInBody": false,
@@ -5233,6 +5364,10 @@
    "surfaceColor": "#f5f3ef",
    "ruleColor": "#cfcac0",
    "pageBackground": "#ffffff",
+   "severityCritical": "#7a1f1f",
+   "severityHigh": "#b5541c",
+   "severityModerate": "#4f6d8a",
+   "severityLow": "#4d7a4f",
    "logoPath": "",
    "showCover": true,
    "titleHeadingInBody": false,
@@ -5346,6 +5481,10 @@
    "surfaceColor": "#f4f4f4",
    "ruleColor": "#e0e0e0",
    "pageBackground": "#ffffff",
+   "severityCritical": "#7a1f1f",
+   "severityHigh": "#b5541c",
+   "severityModerate": "#4f6d8a",
+   "severityLow": "#4d7a4f",
    "logoPath": "",
    "showCover": false,
    "titleHeadingInBody": false,
@@ -5459,6 +5598,10 @@
   "surfaceColor": "#f0f4fa",
   "ruleColor": "#e0e0e0",
   "pageBackground": "#ffffff",
+  "severityCritical": "#7a1f1f",
+  "severityHigh": "#b5541c",
+  "severityModerate": "#4f6d8a",
+  "severityLow": "#4d7a4f",
   "logoPath": "",
   "showCover": true,
   "titleHeadingInBody": false,
@@ -5569,6 +5712,10 @@
   "surfaceColor",
   "ruleColor",
   "pageBackground",
+  "severityCritical",
+  "severityHigh",
+  "severityModerate",
+  "severityLow",
   "logoPath",
   "showCover",
   "titleHeadingInBody",

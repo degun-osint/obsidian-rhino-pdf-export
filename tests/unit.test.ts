@@ -17,6 +17,7 @@ import { pagedJsUrl, removeSessionDir, sessionFile } from "../src/session";
 import { fitSvg, fitSvgs } from "../src/fit-svg";
 import { ExportCancelled, isCancelled, progressLabel, raceCancel, waitForLayout, type PagedState } from "../src/layout";
 import { waitForQuiet } from "../src/settle";
+import { shapeBlocks, severityLevel } from "../src/blocks";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
 import * as path from "path";
@@ -186,6 +187,7 @@ const everyField: PdfTheme = {
   listNumberStyle: "circled", bulletStyle: "dash", tableStyle: "boxed", tableHeader: "rule", tableHeaderCase: "uppercase",
   quoteStyle: "plain", calloutStyle: "bordered", codeStyle: "light", ruleStyle: "dots", tocDepth: "h2", tocStyle: "leaders", imageCaptions: "below",
   customCss: "h2 { color: red }", pageBackground: "#f4eadd",
+  severityCritical: "#600000", severityHigh: "#a04000", severityModerate: "#304060", severityLow: "#306030",
   textColor: "#101010", mutedColor: "#808080", surfaceColor: "#fafafa", ruleColor: "#cccccc", headingFont: "Archivo, sans-serif",
   ...Object.fromEntries(([1, 2, 3, 4] as const).flatMap((n) => [
     [`h${n}Size`, `${10 + n}pt`], [`h${n}Weight`, 300 + n * 100], [`h${n}Color`, n === 1 ? "accent" : "muted"],
@@ -373,7 +375,8 @@ check("CSP: scripts by nonce only, no eval", /script-src 'nonce-[0-9a-f]{32}'(;|
 const withPaged = buildHtml(body, "T", { ...base, bodyFont: "Georgia, serif", codeFont: "Menlo, monospace" }, { ...NO_ASSETS, pagedJsUrl: "file:///tmp/x%20y/paged.polyfill.js" }, vars);
 const nonce = /'nonce-([0-9a-f]{32})'/.exec(withPaged)?.[1];
 check("paged.js loaded by src, with the nonce", withPaged.includes(`<script nonce="${nonce}" src="file:///tmp/x%20y/paged.polyfill.js"></script>`));
-check("paged.js not inlined", withPaged.length < 60000 && !withPaged.includes("atob("), `${withPaged.length} bytes`);
+// paged.js alone is 1.26 MB: the document itself stays far under.
+check("paged.js not inlined", withPaged.length < 200000 && !withPaged.includes("atob("), `${withPaged.length} bytes`);
 check("no paged.js URL: the document reports an error", buildHtml(body, "T", base, NO_ASSETS, vars).includes('fail("paged.js not provided")'));
 check("CSP: web images allowed", csp.includes("img-src file: data: https: http:"));
 const nonces = new Set([0, 1, 2].map(() => buildHtml(body, "T", base, NO_ASSETS, vars).match(/nonce="([0-9a-f]+)"/)?.[1]));
@@ -491,6 +494,16 @@ check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
 // every `break-*` property (caniuse "multicolumn", partial in every Chrome).
 // paged.js reads page-break-before/after as break-*, Chromium page-break-inside.
 check("print.css: no !important", !PRINT_CSS.includes("!important"));
+// paged.js 0.4.3 drops a whole rule whose :nth-child() or :nth-of-type() has
+// an offset (3n+2), in silence (the middle card of a cards block lost its tone).
+// The same for a rule whose selector has the "+" combinator, unless it holds
+// only page-break-* declarations, which paged.js takes out of the sheet first.
+const plusRules = [...PRINT_CSS.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .filter(([, sel]) => /\+\s*[.#\w*:[]/.test(sel.replace(/\([^)]*\)/g, "")))
+  .filter(([, , body]) => body.split(";").map((d) => d.trim()).filter(Boolean).some((d) => !d.startsWith("page-break-")))
+  .map(([, sel]) => sel.trim());
+check("print.css: no + combinator outside break rules (paged.js drops the rule)", plusRules.length === 0, plusRules.join(" | "));
+check("print.css: no An+B with an offset (paged.js drops the rule)", !/:nth-(?:last-)?(?:child|of-type)\(\s*-?\d*n\s*[+-]/.test(PRINT_CSS));
 check("print.css: page-break-* only", !/(^|[^-])break-(before|after|inside)\s*:/m.test(PRINT_CSS),
   (/.*(^|[^-])break-(before|after|inside)\s*:.*/m.exec(PRINT_CSS) ?? [""])[0]);
 const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
@@ -745,6 +758,73 @@ async function layoutTests() {
     progressLabel({ phase: "layout", pages: 0 }) === "Laying out…" &&
       progressLabel({ phase: "layout", pages: 1 }) === "Laying out… 1 page" &&
       progressLabel({ phase: "layout", pages: 12 }) === "Laying out… 12 pages");
+}
+
+// 13. Blocks (1.6): block callouts rebuilt as blocks, from the HTML Obsidian
+// 1.15 gives for each syntax (tests/blocks/obsidian-1.15.html).
+{
+  const sample = fs.readFileSync(path.join(process.cwd(), "tests/blocks/obsidian-1.15.html"), "utf8");
+  const root = new DOMParser().parseFromString(`<!DOCTYPE html><html><body>${sample}</body></html>`, "text/html").body;
+  check("blocks: found in the sample", shapeBlocks(root));
+  const norm = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+  const cells = (t: Element | null | undefined, sel: string) => Array.from(t?.querySelectorAll(sel) ?? []).map((c) => norm(c.textContent));
+  check("blocks: no block callout left, the others untouched",
+    root.querySelectorAll(".callout").length === 0 && !root.innerHTML.includes("data-callout"), root.innerHTML.slice(0, 200));
+  const blocks = Array.from(root.querySelectorAll(":scope > .rh-block"));
+  check("blocks: one block per callout, in order",
+    blocks.map((b) => b.className).join(",") === "rh-block rh-lead,rh-block rh-memo,rh-block rh-kv,rh-block rh-kv,rh-block rh-kv,rh-block rh-cards,rh-block rh-cols,rh-block rh-severity rh-block-table,rh-block rh-severity rh-block-table,rh-block rh-severity rh-block-table,rh-block rh-kv",
+    blocks.map((b) => b.className).join(","));
+  const [lead, memo, kv1, kv2, kv3, cards, cols, sev1, sev2, sev3, kv4] = blocks;
+  check("blocks: lead and memo keep their paragraph, no default title",
+    !lead.querySelector(".rh-block-title") && lead.querySelector("p strong")?.textContent === "Marinatech Industries n'a pas subi une série d'incidents."
+      && norm(memo.textContent) === "Aucune action intrusive n'a été menée.");
+  check("blocks: a typed title becomes the group title, with its emphasis",
+    kv1.querySelector(".rh-block-title")?.innerHTML === "Priorité 1 : immédiat <em>0–72 h</em>", kv1.querySelector(".rh-block-title")?.innerHTML);
+  check("blocks: kv label from the first bold, separator dropped",
+    JSON.stringify(cells(kv1, "td.rh-kv-label")) === JSON.stringify(["Protéger les personnes", "Témoin protégé", ""])
+      && cells(kv1, "td.rh-kv-text")[0] === "Placer Enzo Riesmeyer et sa famille sous protocole.", JSON.stringify(cells(kv1, "td")));
+  check("blocks: a second bold right after the label stays in the text",
+    kv1.querySelectorAll("td.rh-kv-text")[1]?.innerHTML === "<strong>Traiter Wuan Xijiang</strong> comme témoin protégé.", kv1.querySelectorAll("td.rh-kv-text")[1]?.innerHTML);
+  check("blocks: an item without a label keeps all its text", cells(kv1, "td.rh-kv-text")[2] === "Ligne sans libellé.");
+  check("blocks: a loose list loses the paragraph its label emptied",
+    cells(kv2, "td.rh-kv-label").join("|") === "Pièces DGA|Sources ouvertes" && kv2.querySelectorAll("td.rh-kv-text > p").length === 2
+      && norm(kv2.querySelector("td.rh-kv-text > p")?.textContent) === "texte", kv2.innerHTML);
+  const rows3 = Array.from(kv3.querySelectorAll("tr"));
+  check("blocks: kv|3, three pairs per row, the last row padded",
+    kv3.getAttribute("data-cols") === "3" && rows3.length === 2 && rows3.every((r) => r.cells.length === 6)
+      && kv3.querySelector("td.rh-kv-label > code")?.textContent === "JC" && cells(kv3, "td.rh-kv-text")[3] === "conv. Zhou–Chen–Cheryl"
+      && kv3.querySelectorAll("td.rh-pad").length === 4 && kv1.querySelectorAll("td.rh-pad").length === 0,
+    rows3.map((r) => r.cells.length).join(","));
+  check("blocks: cards, mark from the bold, label from the italic",
+    cells(cards, ".rh-card-mark").join("") === "EPH" && cells(cards, ".rh-card-label").join("|") === "Établi|Probable|Hypothèse"
+      && cells(cards, ".rh-card-text")[0] === "Fait attesté par une source primaire." && cards.getAttribute("data-cols") === "3");
+  check("blocks: cols, one column per item, label above",
+    cols.querySelectorAll("tr").length === 1 && cells(cols, ".rh-col-label").join("|") === "Élevé|Moyen"
+      && cells(cols, ".rh-col-text")[1] === "Attribution nominative de l'envoi." && norm(cols.querySelector(".rh-block-title")?.textContent) === "Niveau de confiance");
+  check("blocks: severity, level and number beside the text",
+    sev1.getAttribute("data-level") === "critical" && cells(sev1, ".rh-sev-level")[0] === "critique" && cells(sev1, ".rh-sev-num")[0] === "01"
+      && norm(sev1.querySelector(".rh-sev-text")?.textContent) === "Capitalistique. Ouverture de 20 % du capital.");
+  check("blocks: severity, accented level word", sev2.getAttribute("data-level") === "high" && cells(sev2, ".rh-sev-num")[0] === "04");
+  check("blocks: severity without level nor number",
+    !sev3.hasAttribute("data-level") && !sev3.querySelector(".rh-sev-level, .rh-sev-num") && cells(sev3, ".rh-sev-text")[0] === "Sans niveau ni numéro.");
+  check("blocks: a title equal to the type is Obsidian's default, dropped", !kv4.querySelector(".rh-block-title"));
+  check("blocks: severity words", severityLevel("Élevée") === "high" && severityLevel("CRITICAL") === "critical" && severityLevel("modérée") === "moderate"
+    && severityLevel("faible") === "low" && severityLevel("urgent") === null && severityLevel("") === null);
+
+  const rhNested = new DOMParser().parseFromString(`<!DOCTYPE html><html><body><div class="callout" data-callout="cards" data-callout-metadata=""><div class="callout-title"><div class="callout-title-inner">Cards</div></div><div class="callout-content"><p>Intro</p><ul><li><strong>A</strong> <em>Un</em> x</li><li><strong>B</strong> y</li></ul><div class="callout" data-callout="memo" data-callout-metadata=""><div class="callout-title"><div class="callout-title-inner">Memo</div></div><div class="callout-content"><p>Dedans</p></div></div></div></div></body></html>`, "text/html").body;
+  shapeBlocks(rhNested);
+  const nc = rhNested.querySelector(".rh-cards");
+  check("blocks: cards without a count take one column per item, text before the list kept, a block inside a block",
+    nc?.getAttribute("data-cols") === "2" && nc.firstElementChild?.nodeName === "P" && nc.querySelector(":scope > .rh-memo")?.textContent === "Dedans"
+      && cells(nc, ".rh-card-label").join("|") === "Un" && cells(nc, ".rh-card-text")[1] === "y", rhNested.innerHTML);
+
+  const plain = "<p>Rien</p>";
+  const merged = buildMergedHtml([{ title: "A", bodyHtml: sample }], "M", base, NO_ASSETS, vars);
+  check("blocks: built in a single note and in a merge",
+    buildHtml(sample, "T", base, NO_ASSETS, vars).includes('class="rh-block rh-kv"') && merged.includes('class="rh-block rh-kv"') && !merged.includes('data-callout="kv"'));
+  check("blocks: a body without callouts is left as it is", buildHtml(plain, "T", base, NO_ASSETS, vars).includes("<p>Rien</p>"));
+  check("blocks: severity colors reach the stylesheet",
+    ["critical", "high", "moderate", "low"].every((l) => PRINT_CSS.includes(`table.rh-severity[data-level="${l}"] { --rh-sev: var(--rh-sev-${l}); }`)));
 }
 
 // 12. L11: late renders. MarkdownRenderer.render() resolves before a code block

@@ -146,7 +146,7 @@ const INSPECT = `(() => {
     const before = getComputedStyle(e, "::before");
     return [e.dataset.probe, { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, color: cs.color, transform: cs.textTransform,
       spacing: cs.letterSpacing, border: cs.borderBottomWidth, after: after.content, afterWidth: after.width,
-      bg: cs.backgroundColor, bgImage: cs.backgroundImage, borderLeft: cs.borderLeftWidth, borderTop: cs.borderTopWidth,
+      bg: cs.backgroundColor, bgImage: cs.backgroundImage, borderLeft: cs.borderLeftWidth, borderTop: cs.borderTopWidth, shadow: cs.boxShadow,
       fontStyle: cs.fontStyle, list: cs.listStyleType, marker: getComputedStyle(e, "::marker").color,
       hyphens: cs.hyphens, lang: e.closest("[lang]")?.lang ?? null, width: Math.round(e.getBoundingClientRect().width),
       before: before.content, beforeBg: before.backgroundColor, beforeSize: before.fontSize }];
@@ -160,14 +160,15 @@ const INSPECT = `(() => {
   }
   // A heading, a callout title or a table header with nothing after it on its page: left
   // alone at the bottom.
-  const stranded = all("h1,h2,h3,h4,h5,h6,.callout-title,thead").filter((h) => !h.closest(".cover")).filter((h) => {
+  const stranded = all("h1,h2,h3,h4,h5,h6,.callout-title,thead,.rh-block-title").filter((h) => !h.closest(".cover")).filter((h) => {
     for (let e = h; e && !e.classList.contains("pagedjs_page_content"); e = e.parentElement) if (e.nextElementSibling) return false;
     return true;
   }).map((h) => norm(h.innerText));
   // A table continued from the previous page without a header (its own, when
   // paged.js cut right before it, or the copy), unless its first row fits the
   // page only without one (data-rhino-headless).
-  const headless = all("table[data-split-from]:not([data-rhino-headless])").filter((t) => !t.querySelector(":scope > thead"))
+  // Block tables (kv, cols, cards, severity) have no header to repeat.
+  const headless = all("table[data-split-from]:not([data-rhino-headless]):not(.rh-block-table)").filter((t) => !t.querySelector(":scope > thead"))
     .map((t) => norm(t.innerText).slice(0, 60));
   // A table row outside the text box: the repeated header's height was not
   // counted, and the row is clipped from the PDF. What overflows the box goes
@@ -510,6 +511,66 @@ const SPECS = {
     check("tc: every line of the cut code blocks, once", lost.length === 0, `${lost.length} missing or repeated: ${lost.slice(0, 12).join(" ")}`);
     check("tc: END-MARKER", t.includes("END-MARKER"));
   },
+  bk: (r) => {
+    const p = r.probes;
+    const clear = "rgba(0, 0, 0, 0)";
+    check("bk: no table dress on a block (boxed borders, header rule)", p["bk-kv"]?.borderLeft === "0px" && p["bk-kv"]?.bg === clear
+      && p["bk-card"]?.borderTop === "0px", JSON.stringify([p["bk-kv"], p["bk-card"]?.borderTop]));
+    check("bk: a severity level takes its color", p["bk-sev"]?.bg === "rgb(122, 31, 31)", p["bk-sev"]?.bg);
+    // The fixture reaches the cases, at the top of a page: a kv table and a
+    // chip grid continued (rows whole, no title); a severity row, a cards row
+    // and a cols row moved whole, the last with its title; a lead and a memo
+    // cut in their text; a card taller than a page cut in its text.
+    const starts = r.pages.map((pg) => pg.text);
+    const reached = {
+      kv: /^LIBELLÉ [2-8] b\d+r/, codes: /^C\d+ b\d+x/, severity: /^(CRITIQUE|ÉLEVÉE|MODERATE) \d/, cols: /^COLONNES ÉLEVÉ/,
+      cards: /^E LABEL/, lead: /^b\d+lw/, memo: /^b\d+mw/, giantCard: /^g1c1w/,
+    };
+    const missed = Object.entries(reached).filter(([, re]) => !starts.some((t) => re.test(t))).map(([k]) => k);
+    check("bk: every kind of block continued at the top of a page", missed.length === 0, missed.join(","));
+    if (!hasPdftotext) return skip("bk: every word of the blocks in the PDF", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/bk.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const seen = new Map();
+    for (const m of t.matchAll(/\b([bg]\d+[a-z]?\d*[a-z]?\d*w\d{3,4})\b/g)) seen.set(m[1], (seen.get(m[1]) ?? 0) + 1);
+    const tag = (pre, n) => Array.from({ length: n }, (_, w) => `${pre}w${String(w + 1).padStart(3, "0")}`);
+    const expected = Array.from({ length: 35 }, (_, k) => {
+      const i = k + 1, b = `b${i}`;
+      return [
+        () => [1, 2, 3, 4, 5, 6, 7, 8].flatMap((row) => tag(`${b}r${row}`, 12)),
+        () => Array.from({ length: 16 }, (_, c) => tag(`${b}x${c + 1}`, 4)).flat(),
+        () => [...tag(`${b}c1`, 40), ...tag(`${b}c2`, 20), ...tag(`${b}c3`, 20)],
+        () => [1, 2, 3].flatMap((row) => tag(`${b}s${row}`, 40)),
+        () => [...tag(`${b}k1`, 60), ...tag(`${b}k2`, 60)],
+        () => tag(`${b}l`, 150),
+        () => tag(`${b}m`, 150),
+      ][k % 7]();
+    }).flat().concat(tag("g1c1", 1400), tag("g1c2", 20), tag("g1c3", 20), tag("g2", 1400), tag("g3", 10), tag("g4", 1400));
+    const missing = expected.filter((w) => seen.get(w) !== 1);
+    check("bk: every word of every block, once", missing.length === 0, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
+    check("bk: what follows the giant rows", ["GEANTS", "APRES-CARTE", "APRES-KV", "APRES-SEV", "END-MARKER"].every((w) => t.includes(w)));
+  },
+  bk2: (r) => {
+    check("bk2: a kv row is never striped", r.probes["bk2-tr"]?.bg === "rgba(0, 0, 0, 0)", r.probes["bk2-tr"]?.bg);
+    const p = r.probes;
+    check("bk2: a kv row without a label keeps its rule under the label", p["bk2-nolabel"]?.border === "1px", JSON.stringify(p["bk2-nolabel"]?.border));
+    check("bk2: a cards grid on two rows, the padding cell bare, the third card apart from the first row",
+      p["bk2-pad"]?.shadow === "none" && /^rgb\(51, 51, 51\) 0px 3px 0px 0px inset/.test(p["bk2-card3"]?.shadow ?? "") && p["bk2-card3"]?.borderTop !== "0px",
+      JSON.stringify([p["bk2-pad"]?.shadow, p["bk2-card3"]?.shadow, p["bk2-card3"]?.borderTop]));
+  },
+  blk: (r) => {
+    const p = r.probes;
+    check("blk: kv label in the accent color, small caps", p["blk-label"]?.color === "rgb(181, 84, 28)" && p["blk-label"]?.transform === "uppercase",
+      JSON.stringify(p["blk-label"]));
+    // A color-mix() is reported in color(srgb r g b), fractions of 1.
+    const rule = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\) 0px 3px 0px 0px inset/.exec(p["blk-card2"]?.shadow ?? "");
+    check("blk: the middle card's rule in the primary color lightened (#608096)",
+      !!rule && [96, 128, 150].every((v, k) => Math.abs(Number(rule[k + 1]) * 255 - v) < 1), p["blk-card2"]?.shadow);
+    check("blk: moderate severity color", p["blk-moderate"]?.bg === "rgb(79, 109, 138)", p["blk-moderate"]?.bg);
+    check("blk: a source code as a chip", p["blk-chip"]?.bg !== "rgba(0, 0, 0, 0)" && p["blk-chip"]?.weight === "700", JSON.stringify(p["blk-chip"]));
+    const t = all(r.pages);
+    check("blk: every block of the note", ["Brightwater Yards did not suffer", "CONFIDENCE LEVEL", "CLIENT FILES", "No intrusive action",
+      "ESTABLISHED", "IPO", "CRITICAL 01", "MODERATE 06", "PRIORITY 1: IMMEDIATE", "REDUCE THE OPEN-SOURCE EXPOSURE"].every((w) => t.includes(w)), t.slice(0, 300));
+  },
   s1: (r) => specimenComplete("s1", r),
   s2: (r) => specimenComplete("s2", r),
   s3: (r) => specimenComplete("s3", r),
@@ -709,7 +770,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "nopaged"];
 const unknown = names.filter((n) => !existsSync(`${dir}/${n}.html`));
 if (unknown.length) {
   console.error(`Unknown fixture(s): ${unknown.join(", ")}`);
@@ -751,7 +812,7 @@ await withChrome(async (browser) => {
     check(`${name}: no blank page`, blank.length === 0, `pages ${blank.join(",")}`);
     const titleOnly = pages.flatMap((p, i) => (!p.cover && p.heads.length && p.text === p.heads.join(" ") ? [i + 1] : []));
     check(`${name}: no page holding a heading alone`, titleOnly.length === 0, `pages ${titleOnly.join(",")}`);
-    check(`${name}: no heading, callout title or table header left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
+    check(`${name}: no heading, callout or block title, or table header left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
     check(`${name}: a table continued on a page repeats its header`, (res.headless ?? []).length === 0, JSON.stringify(res.headless));
     check(`${name}: no table row crosses the bottom of its page`, (res.clipped ?? []).length === 0, JSON.stringify(res.clipped));
     check(`${name}: no text off the page`, (res.offPage ?? []).length === 0, JSON.stringify(res.offPage));

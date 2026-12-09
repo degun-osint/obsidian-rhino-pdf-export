@@ -450,6 +450,8 @@ The export loads nothing from outside, and a theme can be shared, so a styleshee
 
 Page break rules (`break-before`, `break-after`) apply in the order of the stylesheet, not by specificity: being last, yours win over the theme's breaks before headings and over the break between merged notes. Custom CSS cannot be set from a note's frontmatter.
 
+paged.js, which lays out the pages, ignores two kinds of rules without saying so: a selector with the `+` combinator (`h2 + p`; `~` and `>` work), and an `:nth-child()` with an offset (`3n+2`; `3n` and `even` work). Break rules are the exception for `+`.
+
 ## Callouts
 
 All standard Obsidian callout types are supported with their colors and icons:
@@ -460,6 +462,45 @@ Nested callouts are supported. Custom callouts from the [Callout Manager](https:
 
 A callout type colored by a CSS snippet, your Obsidian theme or Callout Manager keeps that color in the PDF. The color is read from the Obsidian of whoever exports the note: on a machine set up differently, the same note can come out in other colors. The standard types keep the plugin's own palette. A callout title is never left alone at the bottom of a page. The **Callouts** setting offers three looks (see [Component styles](#component-styles)).
 
+## Content blocks
+
+Six callout types are laid out as blocks in the PDF: an opening paragraph, a tinted box, label and text rows, columns, cards, and severity rows. In Obsidian they stay ordinary callouts, so the note reads as it is. [`docs/demo-blocks.md`](docs/demo-blocks.md) shows them all; export it with the Dossier theme, or any other: the blocks take the theme's colors.
+
+````markdown
+> [!lead]
+> **The opening sentence of the report.** The rest of the paragraph.
+
+> [!memo]
+> A remark set apart in a tinted box.
+
+> [!kv] Priority 1: immediate *0–72 h*
+> - **Protect the people** : Place the engineer under a security protocol.
+> - **Go to court** : Refer to the prosecutor.
+
+> [!kv|3] Source codes
+> - `JC` chat Jansen–Carel
+> - `CK` chat Carel–Kemp
+> - `REG` registries and deeds
+
+> [!cols|2] Confidence level
+> - **High** : Coordinated conduct and state attribution.
+> - **Moderate** : Named attribution of the email.
+
+> [!cards|3]
+> - **E** *Established* Fact backed by a primary source.
+> - **P** *Probable* Several converging clues.
+> - **H** *Hypothesis* Inference from a single clue.
+
+> [!severity|critical] 01
+> **Capital.** A stake opened to an investor that was not vetted.
+````
+
+- **kv**: one row per list item. The item's first bold is its label, or its first inline code, shown as a chip; the colon after it is dropped. `kv|2` to `kv|4` put two to four pairs on a row. An item without a label keeps all its text.
+- **cols**: one column per item, its bold above it. **cards**: one card per item, the bold as a large mark, the italic as its label; the cards take the primary color, the primary lightened and the accent, in turn. The number after `|` (1 to 4) sets how many per row; without it, one per item.
+- **severity**: one callout per row. The word after `|` is the level, printed as typed; `critical`, `high`, `moderate` and `low` (and `critique`, `élevée`, `haute`, `modérée`, `moyenne`, `faible`…) take the colors of the **Blocks** settings, any other word the accent color. The callout's title is the row's number.
+- **Titles**: a title typed after the type becomes the group's title, in small capitals above a rule (*italics* in it are muted). Without one, nothing is printed.
+- **Page breaks**: a row, a card row or a severity row is never cut by a page unless it is taller than a page; a lead or a memo breaks like a paragraph; a group title is never left alone at the bottom of a page.
+
 ## Theme Configuration
 
 Settings → Rhino PDF Export:
@@ -469,7 +510,7 @@ Settings → Rhino PDF Export:
 - Create custom themes with **+**; each opens on a page of its own, to edit, export, duplicate or delete it
 - Import / export themes as JSON
 - Search: Obsidian's settings search finds every theme setting, listed under the theme's name
-- Per theme: colors, logo (vault path), cover page, subtitle, cover info block, table of contents (+ custom title), heading numbering, header logo, header text, pagination format, footer text, external link display, classification banner (text + color), watermark (text, color, opacity, size, rotation), legal notice, PDF metadata, fonts, embedded font files, font size, page size, orientation, margins, page break before headings (H1/H2/H3); since 1.5, palette, heading font and per-level heading settings, language and hyphenation, component styles, image captions, cover template, table of contents depth and style, header and footer zones, custom CSS
+- Per theme: colors, logo (vault path), cover page, subtitle, cover info block, table of contents (+ custom title), heading numbering, header logo, header text, pagination format, footer text, external link display, classification banner (text + color), watermark (text, color, opacity, size, rotation), legal notice, PDF metadata, fonts, embedded font files, font size, page size, orientation, margins, page break before headings (H1/H2/H3); since 1.5, palette, heading font and per-level heading settings, language and hyphenation, component styles, image captions, cover template, table of contents depth and style, header and footer zones, custom CSS; since 1.6, the colors of the severity levels of [content blocks](#content-blocks)
 - Header/footer/classification text support variables (see [Help & reference](#help--reference))
 
 ## Development
@@ -508,10 +549,12 @@ src/
 ├── frontmatter.ts    # rhino-pdf validation + theme resolution
 ├── css-guard.ts      # Checks a theme's custom CSS: nothing that loads a resource
 ├── export.ts         # Shared note → PDF pipeline + asset cache
+├── settle.ts         # Waits for renders that finish after the note is rendered
 ├── font-meta.ts      # sfnt/woff/woff2 parser: family, weight, style
 ├── font-picker.ts    # Vault font autocomplete + folder import
 ├── fit-svg.ts        # Scales diagrams and SVG drawings to the printable page
 ├── render.ts         # HTML generation + generated part of the stylesheet
+├── blocks.ts         # Content blocks: lead, memo, kv, cols, cards, severity callouts
 ├── print.css         # Static print stylesheet, driven by CSS variables
 ├── session.ts        # Private per-session temporary folder (paged.js, documents)
 ├── layout.ts         # Waiting for paged.js, progress, cancellation
@@ -529,7 +572,8 @@ scripts/
 └── vendor-fonts.mjs  # Regenerates the vendored font stylesheets
 
 docs/
-└── demo-dossier.md   # Demonstration note for the Dossier theme
+├── demo-dossier.md   # Demonstration note for the Dossier theme
+└── demo-blocks.md    # Demonstration note for the content blocks
 ```
 
 Fonts are vendored, not fetched. `node scripts/vendor-fonts.mjs` re-downloads Inter, JetBrains Mono, Archivo and Spectral from Google Fonts (or only the stylesheets named as arguments), keeps the latin and latin-ext subsets, and inlines each woff2 as a data URI. Inter, JetBrains Mono and Archivo are variable fonts: one `@font-face` per subset carries a `font-weight` range. Spectral is static: one rule per subset, style and weight.

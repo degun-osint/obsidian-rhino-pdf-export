@@ -110,24 +110,22 @@ write("cc", buildMergedHtml(
   write("pb2", buildHtml(`<h1>Doc</h1><h2>Alpha</h2>${filler}`, "Doc", { ...base, ...bg, showCover: true, coverTemplate: "band", coverBackground: "#dde8f4" }, A, vars));
 }
 
-// dos: the demonstration note of the Dossier theme (docs/demo-dossier.md),
-// read from the file itself, with the built-in theme as shipped and its
-// rhino-pdf block resolved as an export does. Phase 2 acceptance: band cover,
-// contents with dot leaders, big numbers, a filled table header repeated when
-// the table changes page, three-zone header and footer with the section.
-// The markdown is turned into Obsidian-like HTML by a converter that knows
-// only what the note uses; Obsidian itself renders it in the app check.
-// Built against a src/ without the theme (--against an older commit): skipped.
-const dossierTheme = BUILTIN_THEMES.find((t) => t.id === "dossier");
-if (dossierTheme) {
-  // From the repository root (npm runs there): the reference build lives elsewhere.
-  const md = fs.readFileSync(`${process.cwd()}/docs/demo-dossier.md`, "utf8");
+// Demonstration notes (docs/*.md), read from the files themselves, with the
+// built-in theme as shipped and their rhino-pdf block resolved as an export
+// does. The markdown is turned into Obsidian-like HTML by a converter that
+// knows only what the notes use (extend it if they change); Obsidian itself
+// renders them in the app check.
+
+/** Front matter and body of a note of docs/, from the repository root (npm runs there). */
+function readNote(file: string): { fm: Record<string, unknown>; body: string } {
+  const md = fs.readFileSync(`${process.cwd()}/docs/${file}`, "utf8");
   const [, yaml, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(md) ?? [];
-  // YAML: scalars, quoted strings, [a, b] lists, one nested map, |- blocks.
+  // YAML: scalars, quoted strings, booleans, [a, b] lists, one nested map, |- blocks.
   const scalar = (v: string): unknown => {
     v = v.trim();
     if (/^".*"$/.test(v)) return JSON.parse(v);
     if (/^\[.*\]$/.test(v)) return v.slice(1, -1).split(",").map((x) => x.trim());
+    if (v === "true" || v === "false") return v === "true";
     return v;
   };
   const fm: Record<string, unknown> = {};
@@ -147,6 +145,10 @@ if (dossierTheme) {
     }
     fm[top[1]] = map;
   }
+  return { fm, body };
+}
+
+function markdownToHtml(body: string): string {
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const notes: string[] = [];
   const inline = (t: string) => esc(t)
@@ -160,19 +162,21 @@ if (dossierTheme) {
       const n = notes.indexOf(id) + 1 || notes.push(id);
       return `<sup class="footnote-ref" data-footnote-id="fnref-${n}" id="fnref-${n}"><a class="footnote-link" href="#fn-${n}">[${n}]</a></sup>`;
     });
-  // Blocks: fenced code first (it may hold blank lines), then blank-line separated.
-  const blocks: string[] = [];
-  let cur: string[] = [];
-  const flush = () => { if (cur.length) blocks.push(cur.join("\n")); cur = []; };
-  const src = body.trim().split("\n");
-  for (let k = 0; k < src.length; k++) {
-    if (!src[k].startsWith("```")) { if (src[k].trim()) cur.push(src[k]); else flush(); continue; }
+  /** Blocks: fenced code first (it may hold blank lines), then blank-line separated. */
+  const split = (src: string[]): string[] => {
+    const blocks: string[] = [];
+    let cur: string[] = [];
+    const flush = () => { if (cur.length) blocks.push(cur.join("\n")); cur = []; };
+    for (let k = 0; k < src.length; k++) {
+      if (!src[k].startsWith("```")) { if (src[k].trim()) cur.push(src[k]); else flush(); continue; }
+      flush();
+      const fence = [src[k]];
+      while (++k < src.length && !src[k].startsWith("```")) fence.push(src[k]);
+      blocks.push(fence.join("\n"));
+    }
     flush();
-    const fence = [src[k]];
-    while (++k < src.length && !src[k].startsWith("```")) fence.push(src[k]);
-    blocks.push(fence.join("\n"));
-  }
-  flush();
+    return blocks;
+  };
   const list = (ls: string[]): string => {
     const items: string[] = [];
     for (let k = 0; k < ls.length; k++) {
@@ -186,7 +190,7 @@ if (dossierTheme) {
     return `<ul${ls.some((l) => l.startsWith("- [")) ? ' class="contains-task-list"' : ""}>${items.join("")}</ul>`;
   };
   const defs: Record<string, string> = {};
-  const html = blocks.map((block) => {
+  const convert = (block: string): string => {
     const ls = block.split("\n");
     if (ls[0].startsWith("```")) {
       const lang = ls[0].slice(3).trim();
@@ -206,8 +210,13 @@ if (dossierTheme) {
     if (ls[0] === "---") return "<hr>";
     const h = /^(#{1,4}) (.*)$/.exec(ls[0]);
     if (h) return `<h${h[1].length} data-heading="${esc(h[2])}" dir="auto">${inline(h[2])}</h${h[1].length}>`;
-    const co = /^> \[!(\w+)\] (.*)$/.exec(ls[0]);
-    if (co) return `<div data-callout-metadata="" data-callout-fold="" data-callout="${co[1]}" class="callout"><div class="callout-title" dir="auto"><div class="callout-icon"></div><div class="callout-title-inner">${inline(co[2])}</div></div><div class="callout-content"><p dir="auto">${inline(ls.slice(1).map((l) => l.slice(2)).join(" "))}</p></div></div>`;
+    // A callout: type, metadata after "|", a title or Obsidian's default (the
+    // type, capitalized), and its content converted like a note of its own.
+    const co = /^> \[!([\w-]+)(?:\|([^\]]*))?\](?: (.*))?$/.exec(ls[0]);
+    if (co) {
+      const inner = split(ls.slice(1).map((l) => l.replace(/^> ?/, ""))).map(convert).join("\n");
+      return `<div data-callout-metadata="${esc(co[2] ?? "")}" data-callout-fold="" data-callout="${co[1]}" class="callout"><div class="callout-title" dir="auto"><div class="callout-icon"></div><div class="callout-title-inner">${co[3] ? inline(co[3]) : co[1][0].toUpperCase() + co[1].slice(1)}</div></div><div class="callout-content">${inner}</div></div>`;
+    }
     if (ls[0].startsWith("> ")) return `<blockquote><p>${inline(ls.map((l) => l.slice(2)).join(" "))}</p></blockquote>`;
     if (/^\d+\. /.test(ls[0])) return `<ol>${ls.map((l) => `<li>${inline(l.replace(/^\d+\. /, ""))}</li>`).join("")}</ol>`;
     if (ls[0].startsWith("- ")) return list(ls);
@@ -216,9 +225,22 @@ if (dossierTheme) {
       return `<table><thead><tr>${cells(ls[0]).map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${
         ls.slice(2).map((l) => `<tr>${cells(l).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     }
-    return `<p>${inline(ls.join(" "))}</p>`;
-  }).filter(Boolean).join("\n")
+    return `<p dir="auto">${inline(ls.join(" "))}</p>`;
+  };
+  const html = split(body.trim().split("\n")).map(convert).filter(Boolean).join("\n");
+  return notes.length === 0 ? html : html
     + `\n<section class="footnotes"><hr><ol>${notes.map((id, n) => `<li data-footnote-id="fn-${n + 1}" id="fn-${n + 1}" dir="auto"><p>${inline(defs[id] ?? "")}<a class="footnote-backref footnote-link" href="#fnref-${n + 1}">↩︎</a></p></li>`).join("")}</ol></section>`;
+}
+
+// dos: the demonstration note of the Dossier theme (docs/demo-dossier.md).
+// Phase 2 acceptance: band cover, contents with dot leaders, big numbers, a
+// filled table header repeated when the table changes page, three-zone header
+// and footer with the section. Built against a src/ without the theme
+// (--against an older commit): skipped.
+const dossierTheme = BUILTIN_THEMES.find((t) => t.id === "dossier");
+if (dossierTheme) {
+  const { fm, body } = readNote("demo-dossier.md");
+  const html = markdownToHtml(body);
   // Test markers only, on the first numbered list and the timeline's header.
   const marked = html.replace("<ol>", '<ol data-probe="ol">').replace("<thead><tr><th>Date</th>", '<thead data-probe="th"><tr><th>Date</th>');
   const config = validateDocConfig(fm["rhino-pdf"]);
@@ -601,4 +623,69 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
 for (const t of BUILTIN_THEMES) {
   write(`b-${t.id}`, buildHtml(specimen(`b-${t.id}`), "Rapport spécimen", t, loudAssets, loudVars,
     [{ label: "Author", value: "Analyste" }, { label: "Date", value: "2026-12-07" }]));
+}
+
+
+// bk: content blocks (1.6), each cut by a page. Callouts shaped like
+// Obsidian's (tests/blocks/obsidian-1.15.html), rebuilt by blocks.ts. One
+// merged note per try, a spacer growing by 7 mm per round, so that each block
+// meets the page bottom at several heights. Every word is tagged, read back
+// from the PDF: a cell clipped off the page stays in the DOM. Then a card, a
+// kv row and a severity row taller than a page. The table variants are on
+// (boxed, rule header): none of the data table's dress reaches a block.
+{
+  const co = (type: string, meta: string, title: string, inner: string) =>
+    `<div class="callout" data-callout="${type}" data-callout-fold="" data-callout-metadata="${meta}"><div class="callout-title" dir="auto"><div class="callout-icon"></div><div class="callout-title-inner">${title}</div></div><div class="callout-content">${inner}</div></div>`;
+  const words = (n: number, tag: string) => Array.from({ length: n }, (_, w) => `${tag}w${String(w + 1).padStart(3, "0")}`).join(" ");
+  const ul = (items: string[]) => `<ul>${items.map((t) => `<li dir="auto">${t}</li>`).join("")}</ul>`;
+  const shapes: ((i: number) => string)[] = [
+    (i) => co("kv", "", `GROUPE-${i} <em>0–72 h</em>`, ul(Array.from({ length: 8 }, (_, r) => `<strong>Libellé ${r + 1}</strong> : ${words(12, `b${i}r${r + 1}`)}`))),
+    (i) => co("kv", "3", "Codes", ul(Array.from({ length: 16 }, (_, c) => `<code>C${c + 1}</code> ${words(4, `b${i}x${c + 1}`)}`))),
+    (i) => co("cards", "3", "Cards", ul(["E", "P", "H"].map((m, c) => `<strong>${m}</strong> <em>Label</em> ${words(c === 0 ? 40 : 20, `b${i}c${c + 1}`)}`))),
+    (i) => Array.from({ length: 3 }, (_, r) => co("severity", ["critique", "élevée", "moderate"][r], `0${r + 1}`, `<p dir="auto"><strong>Titre.</strong> ${words(40, `b${i}s${r + 1}`)}</p>`)).join(""),
+    (i) => co("cols", "2", "Colonnes", ul([`<strong>Élevé</strong> : ${words(60, `b${i}k1`)}`, `<strong>Moyen</strong> : ${words(60, `b${i}k2`)}`])),
+    (i) => co("lead", "", "Lead", `<p dir="auto"><strong>Accroche.</strong> ${words(150, `b${i}l`)}</p>`),
+    (i) => co("memo", "", "Memo", `<p dir="auto">${words(150, `b${i}m`)}</p>`),
+  ];
+  const tries = Array.from({ length: 35 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<p>ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((176 + Math.floor(i / 7) * 7) * 3.7795)}"></svg></div>${shapes[i % 7](i + 1)}` }));
+  tries.push({ title: "Géants", bodyHtml: `<p>GEANTS</p>${co("cards", "3", "Cards", ul([`<strong>G</strong> <em>Géante</em> ${words(1400, "g1c1")}`, `<strong>B</strong> ${words(20, "g1c2")}`, `<strong>C</strong> ${words(20, "g1c3")}`]))}`
+    + `<p>APRES-CARTE</p>${co("kv", "", "Kv", ul([`<strong>Haute</strong> : ${words(1400, "g2")}`, `<strong>Suite</strong> : ${words(10, "g3")}`]))}`
+    + `<p>APRES-KV</p>${co("severity", "critical", "99", `<p dir="auto">${words(1400, "g4")}</p>`)}<p>APRES-SEV</p>` });
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  const html = buildMergedHtml(tries, "Blocs", { ...base, tableStyle: "boxed", tableHeader: "rule" }, A, makeDocVars("Blocs", "Blocs", {}))
+    .replace('<td class="rh-kv-text">', '<td class="rh-kv-text" data-probe="bk-kv">')
+    .replace('<tr><td class="rh-kv-label">', '<tr data-probe="bk-tr"><td class="rh-kv-label">')
+    .replace('<td class="rh-card" data-tone="1">', '<td class="rh-card" data-tone="1" data-probe="bk-card">')
+    .replace('<td class="rh-sev-label">', '<td class="rh-sev-label" data-probe="bk-sev">');
+  write("bk", html);
+  // bk2: the default table variant (zebra), for the rows of a kv block.
+  // The probe on the second row of the kv table: an even row, striped in a data table.
+  // Then a kv row without a label (its label cell keeps the rule), and a
+  // cards grid of two rows, the second padded.
+  const bk2 = buildHtml(shapes[0](1) + shapes[2](2)
+    + co("kv", "", "Kv", ul(["<strong>Avec</strong> : texte", "SANS-LIBELLE texte"]))
+    + co("cards", "2", "Cards", ul(["<strong>A</strong> <em>Un</em> CARTE-1", "<strong>B</strong> <em>Deux</em> CARTE-2", "<strong>C</strong> <em>Trois</em> CARTE-3"])),
+  "Blocs", base, A, vars)
+    .replace('<td class="rh-kv-label"></td>', '<td class="rh-kv-label" data-probe="bk2-nolabel"></td>')
+    .replace('<td class="rh-pad"></td></tr></tbody></table></div>', '<td class="rh-pad" data-probe="bk2-pad"></td></tr></tbody></table></div>')
+    .replace('<td class="rh-card" data-tone="1"><div class="rh-card-mark">C</div>', '<td class="rh-card" data-tone="1" data-probe="bk2-card3"><div class="rh-card-mark">C</div>');
+  const row2 = bk2.indexOf('<tr><td class="rh-kv-label">', bk2.indexOf('<tr><td class="rh-kv-label">') + 1);
+  write("bk2", `${bk2.slice(0, row2)}<tr data-probe="bk2-tr">${bk2.slice(row2 + 4)}`);
+}
+
+// blk: the demonstration note of the blocks (docs/demo-blocks.md), with
+// Dossier. Phase 3 acceptance: pages 6, 7, 28 and 30 of the reference PDF
+// (sources in kv rows and a memo, the grading cards and the source codes,
+// vulnerabilities by severity, recommendations in titled kv groups).
+if (dossierTheme && fs.existsSync(`${process.cwd()}/docs/demo-blocks.md`)) {
+  const { fm, body } = readNote("demo-blocks.md");
+  const config = validateDocConfig(fm["rhino-pdf"]);
+  const title = String(fm.title);
+  // Probes only: a kv label, the middle card, a moderate severity label, a chip.
+  write("blk", buildHtml(markdownToHtml(body), title, resolveTheme(dossierTheme, config), A, makeDocVars(title, "demo-blocks", fm))
+    .replace('<td class="rh-kv-label">', '<td class="rh-kv-label" data-probe="blk-label">')
+    .replace('<td class="rh-card" data-tone="2">', '<td class="rh-card" data-tone="2" data-probe="blk-card2">')
+    .replace('data-level="moderate"><tbody><tr><td class="rh-sev-label">', 'data-level="moderate"><tbody><tr><td class="rh-sev-label" data-probe="blk-moderate">')
+    .replace("<code>JC</code>", '<code data-probe="blk-chip">JC</code>'));
 }

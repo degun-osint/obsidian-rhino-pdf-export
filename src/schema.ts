@@ -187,6 +187,22 @@ export const FIELDS = {
     kind: "color", effect: "paint", css: { var: "--rh-background" }, default: "#ffffff", doc: true,
     ui: { label: "Page background", desc: "Color of the whole sheet, margins included. Band and minimal covers keep their own (Cover background)" },
   },
+  severityCritical: {
+    kind: "color", effect: "paint", css: { var: "--rh-sev-critical" }, default: "#7a1f1f", doc: true,
+    ui: { label: "Critical", desc: "Severity blocks (> [!severity|critical]): critique, critical" },
+  },
+  severityHigh: {
+    kind: "color", effect: "paint", css: { var: "--rh-sev-high" }, default: "#b5541c", doc: true,
+    ui: { label: "High", desc: "élevée, haute, high, major" },
+  },
+  severityModerate: {
+    kind: "color", effect: "paint", css: { var: "--rh-sev-moderate" }, default: "#4f6d8a", doc: true,
+    ui: { label: "Moderate", desc: "modérée, moyenne, moderate, medium" },
+  },
+  severityLow: {
+    kind: "color", effect: "paint", css: { var: "--rh-sev-low" }, default: "#4d7a4f", doc: true,
+    ui: { label: "Low", desc: "faible, basse, low, minor. Any other level takes the accent color" },
+  },
   logoPath: {
     kind: "text", effect: "structure", default: "", doc: true,
     ui: { label: "Logo", desc: "Relative path in vault (e.g. assets/logo.png)", placeholder: "assets/logo.png", trim: true },
@@ -566,6 +582,11 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   {
     heading: "Components",
     fields: ["listNumberStyle", "bulletStyle", "tableStyle", "tableHeader", "tableHeaderCase", "quoteStyle", "calloutStyle", "codeStyle", "ruleStyle", "imageCaptions"],
+  },
+  {
+    heading: "Blocks",
+    desc: "Callouts of the types lead, memo, kv, cols, cards and severity are laid out as blocks in the PDF. Colors of the severity levels:",
+    fields: ["severityCritical", "severityHigh", "severityModerate", "severityLow"],
   },
   {
     heading: "Cover and contents",
