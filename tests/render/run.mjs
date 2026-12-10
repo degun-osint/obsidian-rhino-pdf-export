@@ -626,6 +626,17 @@ const SPECS = {
       (t.match(/FN-TH/g) ?? []).length === 1 && r.repeated.some((h) => h.startsWith("COLH")) && r.repeatedNotes === 0,
       `${(t.match(/FN-TH/g) ?? []).length} ${r.repeatedNotes} ${JSON.stringify(r.repeated)}`);
   },
+  fe: (r) => {
+    check("fe: contents without the call", JSON.stringify(r.toc) === JSON.stringify(["Contexte", "Suite"]), JSON.stringify(r.toc));
+    const titles = (r.structure?.outline ?? []).map((o) => o.title);
+    check("fe: bookmarks without the call", titles.includes("Contexte") && !titles.some((t) => t.includes("[")), JSON.stringify(titles));
+    if (!hasPdftotext) return skip("fe: labels and running header in the PDF", "pdftotext not found, install poppler");
+    const zones = r.pages.map((_, i) => band("fe", i + 1, "top"));
+    check("fe: {section} without the call", zones.includes("Contexte") && !zones.some((z) => z.includes("[")), JSON.stringify(zones));
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/fe.pdf`, "-"], { encoding: "utf8" }).stdout;
+    check("fe: calls labelled by their note's number, no return arrow",
+      t.includes("Contexte[1]") && (t.match(/appel\[2\]/g) ?? []).length === 2 && !t.includes("[2-1]") && !t.includes("\u21a9"), t.slice(0, 300));
+  },
   fn2: (r) => {
     const away = r.notes.filter((n) => n.call !== n.note);
     check("fn2: six notes, the URL one among them, each on its call's page",
@@ -1008,7 +1019,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "fn", "fn2", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "fn", "fn2", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
 // A live-preview fixture is compared with its "-b" twin: render that first.
 for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);

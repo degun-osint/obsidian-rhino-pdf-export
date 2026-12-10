@@ -1392,6 +1392,10 @@ async function settleTests() {
   check("footnotes: by default the list at the end, as Obsidian writes it",
     end.querySelectorAll("section.footnotes > ol > li").length === 5 && end.querySelectorAll("sup.footnote-ref").length === 7 &&
     !end.querySelector(".rh-fn") && !buildHtml(sample, "T", theme, NO_ASSETS, vars).includes(".pagedjs_footnote_content::before"));
+  const labels = Array.from(end.querySelectorAll("sup.footnote-ref > a")).map((a) => `${a.getAttribute("data-rh-fn")}:${a.textContent}`);
+  check("footnotes: at the end, a call labelled by its note's number, drawn by the sheet; no return arrow",
+    labels.join(",") === "1:,2:,1:,3:,4:,5:,1:" && !end.querySelector(".footnote-backref") && !end.body.textContent?.includes("\u21a9") &&
+      PRINT_CSS.includes('.footnote-ref > a[data-rh-fn]::after { content: "[" attr(data-rh-fn) "]"; }'), labels.join(","));
   const html = buildHtml(sample, "T", { ...theme, footnotes: "page" }, NO_ASSETS, vars);
   // Written out and parsed again, as the export's window does.
   const doc = parse(html);

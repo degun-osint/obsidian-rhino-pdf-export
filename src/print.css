@@ -191,6 +191,10 @@ a { color: var(--rh-link); }
   text-decoration: none;
 }
 
+/* --- Footnotes listed at the end of the note (footnotes: end): the call's
+   label, out of the heading's text (render.ts, tidyEndNotes). --- */
+.footnote-ref > a[data-rh-fn]::after { content: "[" attr(data-rh-fn) "]"; }
+
 /* --- Footnotes at the bottom of the page (footnotes: page) ---
    The note stands where it is called (render.ts, applyFootnotes) and paged.js
    moves it to the foot of the page, numbered with the URL footnotes. Its

@@ -35,10 +35,10 @@ With **Image captions** set to `below`, the text of an image link is printed und
 
 **Footnotes** (`footnotes`) chooses where the notes of `[^1]` and `^[…]` are printed:
 
-- `end` (**List at the end of the note**): the list Obsidian writes, after the text, numbered in order of appearance. The default, and the only choice before 2.1;
+- `end` (**List at the end of the note**): the list Obsidian writes, after the text, numbered in order of appearance, without its return arrows. A note called twice shows its number at each call (Obsidian labels the second one `[1-1]`). The default, and the only choice before 2.1;
 - `page` (**At the bottom of the page**): each note at the foot of the page where it is called, under a short rule. A note longer than the room left continues at the foot of the next page.
 
-At the bottom of the page, the notes and the web addresses sent to notes by **External links** share one numbering. A note called twice prints twice, with two numbers. A web address inside a note is written after its link, in parentheses. A note called from a heading stays out of the table of contents, the bookmarks and the running header.
+At the bottom of the page, the notes and the web addresses sent to notes by **External links** share one numbering. A note called twice prints twice, with two numbers. A web address inside a note is written after its link, in parentheses. In both modes, a note called from a heading stays out of the table of contents, the bookmarks and the running header.
 
 ## Callouts
 

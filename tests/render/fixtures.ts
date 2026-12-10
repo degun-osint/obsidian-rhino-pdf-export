@@ -640,6 +640,9 @@ const fnWords = (p: string, n: number) => Array.from({ length: n }, (_, w) => `$
       "NOTE-LIGNE avec <strong>gras</strong> et un <a href=\"https://example.org/dans-la-note\" class=\"external-link\" rel=\"noopener nofollow\" target=\"_blank\">lien</a>.", "<p>NOTE-FIN.</p>"]);
   write("fn2", buildHtml(body, "Notes 2", { ...base, footnotes: "page", urlDisplay: "footnote", showToc: true, headerLeft: "{section}", sectionLevel: "h2" },
     A, makeDocVars("Notes 2", "Notes 2", {})));
+  // fe: the same, the notes listed at the end (2.1: labels drawn by the
+  // sheet, out of the heading's text; no return arrow).
+  write("fe", buildHtml(body, "Notes 2", { ...base, showToc: true, headerLeft: "{section}", sectionLevel: "h2" }, A, makeDocVars("Notes 2", "Notes 2", {})));
 }
 
 // fu: a document ending on a web address sent to a footnote. The truncation

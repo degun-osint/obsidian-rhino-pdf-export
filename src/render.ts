@@ -396,6 +396,25 @@ function noteContent(li: Element): DocumentFragment {
 }
 
 /**
+ * The list at the end of the note (footnotes: end), made for paper. The
+ * return arrows go. A call's label is drawn by the sheet from data-rh-fn,
+ * the note's number: Obsidian labels a second call of note 1 "[1-1]", and
+ * as text the label went into whatever reads a heading's text ({section}).
+ */
+function tidyEndNotes(html: string): string {
+  if (!html.includes("footnote-ref") && !html.includes("footnote-backref")) return html;
+  const root = parseBody(html);
+  for (const el of Array.from(root.querySelectorAll(".footnote-backref"))) el.remove();
+  for (const a of Array.from(root.querySelectorAll("sup.footnote-ref > a"))) {
+    const label = /^\[(\d+)(?:-\d+)?\]$/.exec((a.textContent ?? "").trim());
+    if (!label) continue;
+    a.textContent = "";
+    a.setAttribute("data-rh-fn", label[1]);
+  }
+  return root.innerHTML;
+}
+
+/**
  * Footnotes at the bottom of the page (footnotes: page). Obsidian writes each
  * call as a sup linking to an item of the list at the end of the note; the
  * call becomes the note itself, a span that paged.js floats to the foot of
@@ -407,7 +426,8 @@ function noteContent(li: Element): DocumentFragment {
  * the lists of several notes, Obsidian names their items apart.
  */
 function applyFootnotes(html: string, mode: PdfTheme["footnotes"]): string {
-  if (mode !== "page" || !html.includes("footnote-ref")) return html;
+  if (mode === "end") return tidyEndNotes(html);
+  if (!html.includes("footnote-ref")) return html;
   const root = parseBody(html);
   const used = new Set<Element>();
   for (const sup of Array.from(root.querySelectorAll("sup.footnote-ref"))) {
