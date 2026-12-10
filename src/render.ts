@@ -372,8 +372,7 @@ const CLOSES_P = new Set(["address", "article", "aside", "blockquote", "center",
  * sheet displays as what it was. The first paragraph is unwrapped: the
  * note's number goes on its first line.
  */
-function noteContent(li: Element): DocumentFragment {
-  const doc = li.ownerDocument;
+function noteContent(li: Element): ChildNode[] {
   const copy = li.cloneNode(true) as Element;
   for (const el of Array.from(copy.querySelectorAll(".footnote-backref, hr"))) el.remove();
   for (const el of Array.from(copy.querySelectorAll("[id]"))) el.removeAttribute("id");
@@ -390,9 +389,9 @@ function noteContent(li: Element): DocumentFragment {
     span.append(...Array.from(el.childNodes));
     el.replaceWith(span);
   }
-  const out = doc.createDocumentFragment();
-  out.append(...Array.from(copy.childNodes));
-  return out;
+  // The nodes themselves, not a fragment: the review of Obsidian's plugins
+  // flags document.createDocumentFragment (prefer-create-el).
+  return Array.from(copy.childNodes);
 }
 
 /**
@@ -446,7 +445,7 @@ function applyFootnotes(html: string, mode: PdfTheme["footnotes"]): string {
     const hyphens = sup.closest(".merged-section[data-rh-hyphens]")?.getAttribute("data-rh-hyphens");
     if (lang) note.setAttribute("lang", lang);
     if (hyphens) note.setAttribute("data-rh-hyphens", hyphens);
-    note.append(noteContent(li));
+    note.append(...noteContent(li));
     sup.replaceWith(note);
   }
   for (const li of used) li.remove();
