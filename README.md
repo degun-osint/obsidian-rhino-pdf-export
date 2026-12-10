@@ -11,6 +11,12 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 <img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/blocks-severity.webp" width="23%" alt="Severity rows">
 </p>
 
+## New in 2.1
+
+- **Generate colors**: pick a main color, or let the plugin read the main colors of your logo, and get the theme's whole palette in two harmonies (monochrome or complementary), shown on a sample before you apply it. Text stays readable in print: a light color such as a yellow is darkened where text is printed on it. In the theme editor and on a theme's settings page.
+- **Footnotes at the bottom of the page** (`footnotes: page`): each note prints at the foot of the page that calls it, under a short rule, and continues on the next page if it is long. The default stays the list at the end of the note, now without its return arrows.
+- **Long tables keep all their text**: a row taller than a page fills every column on each page it crosses, a row too tall to fit under the repeated header is split under it, and spaces and code indentation survive where a paragraph, cell or code block continues on the next page.
+
 ## New in 2.0
 
 <p>
@@ -35,10 +41,11 @@ The full list is in the [changelog](CHANGELOG.md).
 - **Covers**: classic, or a full page (band or minimal) with logo, eyebrow, info grid and background picture
 - **Table of contents** with page numbers, dot leaders and numbered headings; **PDF bookmarks**
 - **Header and footer**: six zones with the title, author, current section, page numbers, logo, any frontmatter field
-- **Palette and headings**: seven colors, page background edge to edge, size, weight, color, case, spacing and decoration of each heading level
+- **Palette and headings**: colors generated from one color or the logo, seven colors, page background edge to edge, size, weight, color, case, spacing and decoration of each heading level
 - **Components**: several styles for lists, bullets, tables, table headers, quotes, callouts, code blocks and rules; image captions
 - **Content blocks**: callouts laid out as key-value rows, columns, cards or severity rows in the PDF
-- **Tables across pages**: header row repeated, column widths kept, wide tables fitted to the page
+- **Tables across pages**: header row repeated, column widths kept, wide tables fitted to the page, rows taller than a page split column by column
+- **Footnotes** listed at the end of the note, or at the bottom of the page that calls them
 - **Folders**: one PDF per note, or merged into one document with one cover and one table of contents, in the order you choose
 - **Language and hyphenation**, per theme or per note
 - **Fonts**: Inter, JetBrains Mono, Archivo and Spectral bundled; your own font files embedded in the PDF

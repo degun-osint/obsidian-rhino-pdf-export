@@ -4,7 +4,16 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.0] - 2026-12-10
+
+A theme's colors can be generated from one color or from the logo, in two
+harmonies, readable in print. Footnotes can print at the bottom of the page
+where they are called, and long tables keep all their text: a row taller
+than a page fills every column on each page it crosses, and a row too tall
+to sit under the header is split there instead of leaving the header alone.
+Spaces and code indentation are kept where a cut paragraph, cell or code
+block continues. Themes and rhino-pdf blocks of earlier versions load
+unchanged, and exports that use none of this look the same.
 
 ### Added
 - **Generate colors**, in the theme editor and on a theme's settings page:
@@ -579,6 +588,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[2.1.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.1.0
 [2.0.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.0.1
 [2.0.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.0.0
 [1.6.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.6.0
