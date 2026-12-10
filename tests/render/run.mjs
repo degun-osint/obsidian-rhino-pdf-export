@@ -315,12 +315,18 @@ const INSPECT = `(() => {
   const notes = all("[data-footnote-call]").map((c) => ({ ref: c.dataset.ref, call: pageOf(c), note: pageOf(document.getElementById("note-" + c.dataset.ref)),
     gap: Math.round(c.closest(".pagedjs_page_content").getBoundingClientRect().bottom - c.getBoundingClientRect().bottom), url: c.classList.contains("rhino-footnote") }));
   const noteSplits = document.querySelectorAll(".pagedjs_footnote_area [data-split-from]").length;
+  // Text straight in a footnote area, out of any note (the blanks put back
+  // after an inline element must stay in the text, never follow a note there).
+  const noteBlanks = [...document.querySelectorAll(".pagedjs_footnote_inner_content")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3)).length;
+  // Calls of notes moved to the foot right against the next element: the
+  // blank between them was lost (ws2 has one after each call).
+  const gluedCalls = all("a[data-footnote-call]").filter((c) => c.nextSibling && c.nextSibling.nodeType === 1).length;
   // Table rows moved to the next page by the reflow after the overflow is removed.
   const reflowed = all("tr[data-rhino-reflowed]").map((tr) => norm(tr.innerText).slice(0, 12));
   const repeatedNotes = all("thead[data-rhino-repeated] :is([data-footnote-call], .rh-fn)").length;
   // paged.js marks each forced break; none inside an appendix.
   const appendixBreaks = [...document.querySelectorAll(".rh-appendix-body :is([data-break-before='page'], [data-break-before='always'])")].map((e) => norm(e.textContent).slice(0, 40));
-  return { notes, noteSplits, reflowed, repeatedNotes, deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  return { notes, noteSplits, noteBlanks, gluedCalls, reflowed, repeatedNotes, deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -606,6 +612,15 @@ const SPECS = {
     check("ws: every word apart from the next, on every page", wrong.length === 0 && t.includes("END-MARKER"), `${wrong.length}: ${wrong.slice(0, 10).join(" ")}`);
     const joined = t.split("\n").filter((l) => /const\s*c\d{3}.*const/.test(l));
     check("ws: every code line on its own", joined.length === 0, joined.slice(0, 3).join(" | "));
+  },
+  ws2: (r) => {
+    check("ws2: a blank after each call of a note, where it was in the text", r.gluedCalls === 0 && r.notes.length === 240, `${r.gluedCalls} glued of ${r.notes.length}`);
+    if (!hasPdftotext) return skip("ws2: every word apart from the next", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/ws2.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const num = (n) => String(n).padStart(3, "0");
+    const want = [...Array.from({ length: 240 }, (_, i) => `n${num(i + 1)}`), ...Array.from({ length: 80 }, (_, i) => `NWS${num(i + 1)}`)];
+    const wrong = want.filter((w) => (t.match(new RegExp(`\\b${w}\\b`, "g")) ?? []).length !== 3);
+    check("ws2: every word apart from the next, and every note, with notes at the foot of the page", wrong.length === 0 && t.includes("END-MARKER"), `${wrong.length}: ${wrong.slice(0, 10).join(" ")}`);
   },
   tl: () => {
     if (!hasPdftotext) return skip("tl: every word of the tall rows in the PDF, once", "pdftotext not found, install poppler");
@@ -1083,7 +1098,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tl", "tc", "ws", "fn", "fn2", "rf", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tl", "tc", "ws", "ws2", "fn", "fn2", "rf", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
 // A live-preview fixture is compared with its "-b" twin: render that first.
 for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);
@@ -1141,6 +1156,7 @@ await withChrome(async (browser) => {
     check(`${name}: no heading, callout or block title, or table header left at the bottom of a page`, (res.stranded ?? []).length === 0, JSON.stringify(res.stranded));
     check(`${name}: a table continued on a page repeats its header`, (res.headless ?? []).length === 0, JSON.stringify(res.headless));
     check(`${name}: no table row crosses the bottom of its page`, (res.clipped ?? []).length === 0, JSON.stringify(res.clipped));
+    check(`${name}: no bare text in a footnote area`, !res.noteBlanks, String(res.noteBlanks));
     check(`${name}: no text off the page`, (res.offPage ?? []).length === 0, JSON.stringify(res.offPage));
     check(`${name}: every link reaches something`, (res.deadLinks ?? []).length === 0, JSON.stringify(res.deadLinks));
     check(`${name}: no table wider than its page`, (res.wide ?? []).length === 0, JSON.stringify(res.wide));

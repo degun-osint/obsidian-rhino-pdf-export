@@ -986,13 +986,16 @@ function buildHandlersScript(): string {
           }
           return null;
         }
-        // The lowest point of what a cell draws: its text, and the boxes of
-        // the elements in it.
+        // The lowest point of what a cell lays out: its text, and the boxes
+        // of the elements in it, each with the half-leading of its line (a
+        // line box reaches below its letters by half of what the line height
+        // adds to them: 2.6 px at 19.2 px).
         function inkBottom(cell) {
-          var all = document.createRange();
+          var all = document.createRange(), style = getComputedStyle(cell);
+          var line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
           all.selectNodeContents(cell);
           return Array.prototype.reduce.call(all.getClientRects(), function(m, b) {
-            return b.width + b.height > 0 ? Math.max(m, b.bottom) : m;
+            return b.width + b.height > 0 ? Math.max(m, b.bottom + Math.max(0, (line - b.height) / 2)) : m;
           }, -Infinity);
         }
         // The page's copy ends on its last line, not on breaks or blanks.
@@ -1203,10 +1206,18 @@ function buildHandlersScript(): string {
             token.node = src;
             token.offset = offset;
           }
-          renderNode(clone, node) {
+          renderNode(clone, node, layout) {
             if (!this.root) this.root = node.getRootNode();
             if (clone.nodeType !== 1 || !INLINE.test(node.nodeName) || (node.style && node.style.display === "none")) return;
-            for (var n = node, at = clone; n && at; n = n.parentNode, at = at.parentElement) {
+            var at = clone, box = layout && layout.element;
+            // A note paged.js has just moved to the foot of the page, or
+            // dropped as already there (its handler runs first): its call
+            // took its place in the text, the blanks go after the call.
+            if (clone.dataset.note === "footnote" && box && !box.contains(clone)) {
+              var calls = box.querySelectorAll('[data-footnote-call="' + clone.dataset.ref + '"]');
+              at = calls[calls.length - 1];
+            }
+            for (var n = node; n && at; n = n.parentNode, at = at.parentElement) {
               var sib = n.nextSibling, blanks = "";
               while (sib && (sib.nodeType === 8 || (sib.nodeType === 3 && !/[^\\t\\n\\r ]/.test(sib.data)))) {
                 if (sib.nodeType === 3) blanks += sib.data;

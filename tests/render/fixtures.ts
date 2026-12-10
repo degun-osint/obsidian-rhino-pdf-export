@@ -673,6 +673,21 @@ const fnWords = (p: string, n: number) => Array.from({ length: n }, (_, w) => `$
   tries.push({ title: "Fin", bodyHtml: `<p>END-MARKER${fnCall("fin", 1)}</p>${fnList("fin", ["<p>FN-FIN dernière note.</p>"])}` });
   write("fn", buildMergedHtml(tries, "Notes", { ...base, footnotes: "page" }, A, makeDocVars("Notes", "Notes", {})));
 }
+// ws2: as ws, with notes at the foot of the page. paged.js moves a note to
+// the foot as it is laid out (its call stays in the text): the blanks after
+// it go after the call. A word before each call (pdftotext glues its number
+// to the word); each try moves the paragraph by 30 mm.
+{
+  const num = (n: number) => String(n).padStart(3, "0");
+  const tries = Array.from({ length: 3 }, (_, i) => {
+    const id = `w${i + 1}`;
+    const para = Array.from({ length: 80 }, (_, k) => `<strong>n${num(3 * k + 1)}</strong> appel${fnCall(id, k + 1)} <em>n${num(3 * k + 2)}</em> <code>n${num(3 * k + 3)}</code>`).join(" ");
+    return { title: `Essai ${i + 1}`, bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((60 + 30 * i) * 3.7795)}"></svg></div><p>${para}</p>`
+      + fnList(id, Array.from({ length: 80 }, (_, k) => `<p>NWS${num(k + 1)}</p>`)) };
+  });
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  write("ws2", buildMergedHtml(tries, "Blancs et notes", { ...base, footnotes: "page" }, A, makeDocVars("Blancs et notes", "Blancs et notes", {})));
+}
 // rf: the reflow after the overflow is taken away (RhinoTableHeader). A
 // row left on the page may grow once the rows after it are gone: here the
 // theme's sheet adds a block to the last row of a table body, which the
