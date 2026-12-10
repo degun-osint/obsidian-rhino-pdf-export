@@ -528,17 +528,24 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
 // header's height must count when the page is filled: rows of a fixed height,
 // growing by 1 mm per merged note, so that on some page the room left under
 // the last row is less than a header (a header added after the layout pushes
-// that row off the page). Last try: a row nearly as tall as the text box, in
-// the middle of a table, which fits a page alone but not under a header. (As
-// the first row, it would not fit under the table's own header either: 1.4
-// leaves that header alone on a page, the rows off the sheet, then lays the
-// rows out again one per page. Nothing is lost, the header is out of reach.)
+// that row off the page). Then rows that fit a page alone, not under a header:
+// - Haute, Tête: a drawing nearly as tall as the text box, which cannot break.
+//   In the middle of a table, that page goes without the repeated header; as
+//   the first row, the table's header waits for the next page (until 2.1 it
+//   was left alone at a page bottom, the row off the sheet).
+// - Mixte, Mixte tête: a shorter drawing, then lines of text. The row breaks
+//   under the header, between its lines (until 2.1 it took a page without the
+//   header, and the first one left the header alone as above).
 {
   const svg = (mm: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round(mm * 3.7795)}"></svg>`;
-  const table = (n: number, heights: number[]) => `<table><thead><tr><th>HEAD-${n}</th><th>Valeur</th></tr></thead><tbody>${
-    heights.map((mm, i) => `<tr><td>R-${n}-${i + 1}</td><td>${svg(mm)}</td></tr>`).join("")}</tbody></table>`;
+  const table = (n: number, cells: (number | string)[]) => `<table><thead><tr><th>HEAD-${n}</th><th>Valeur</th></tr></thead><tbody>${
+    cells.map((c, i) => `<tr><td>R-${n}-${i + 1}</td><td>${typeof c === "number" ? svg(c) : c}</td></tr>`).join("")}</tbody></table>`;
   const tries = Array.from({ length: 12 }, (_, i) => ({ title: `Essai ${i + 1}`, bodyHtml: table(i + 1, Array<number>(Math.ceil(600 / (20 + i))).fill(20 + i)) }));
   tries.push({ title: "Haute", bodyHtml: `<p>HAUTE</p>${table(13, [20, 236, 20])}` });
+  tries.push({ title: "Tête", bodyHtml: `<p>TETE</p>${table(14, [236, 20])}` });
+  const mixed = (n: number) => `${svg(200)}<br>${Array.from({ length: 8 }, (_, i) => `LIGNE-${n}-${i + 1}`).join("<br>")}`;
+  tries.push({ title: "Mixte", bodyHtml: `<p>MIXTE</p>${table(15, [20, mixed(15), 20])}` });
+  tries.push({ title: "Mixte tête", bodyHtml: `<p>MIXTE-TETE</p>${table(16, [mixed(16), 20])}` });
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("rh", buildMergedHtml(tries, "En-têtes", base, A, makeDocVars("En-têtes", "En-têtes", {})));
 }
@@ -560,17 +567,37 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   const colonnes = `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody>${
     Array.from({ length: 60 }, (_, i) => i < 30 ? `<tr><td>COL-${i + 1} ${phrase}</td><td>court</td></tr>` : `<tr><td>COL-${i + 1}</td><td>${phrase} ${phrase}</td></tr>`).join("")}</tbody></table>`;
   const haute = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>H</td><td>${nums("B", 700)}</td><td>${nums("C", 700)}</td><td>DFIN</td></tr><tr><td>2</td><td>APRES-HAUTE</td><td>x</td><td>x</td></tr></tbody></table>`;
+  // Haute 2: a row before the tall one (the reflow after the overflow is
+  // removed stops at a table's first row only), and later cells of inline
+  // runs and lines, cut by hand then by paged.js. Inline elements side by
+  // side, a lone space between them: paged.js 0.4.3 dropped it on the page it
+  // resumes a block on (RhinoSpace, fixture ws).
+  const runs = (p: string, n: number) => Array.from({ length: n / 10 }, (_, k) => {
+    const w = Array.from({ length: 10 }, (_, i) => `${p}${String(k * 10 + i + 1).padStart(3, "0")}`);
+    return `${w[0]} <strong>${w[1]} ${w[2]}</strong> <em>${w[3]}</em> <a href="https://exemple.org/${k}">${w[4]} ${w[5]}</a> <em>${w[6]}</em> <code>${w[7]} ${w[8]}</code> <strong>${w[9]}</strong>${k % 3 === 2 ? "<br>" : " "}`;
+  }).join("");
+  const haute2 = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>1</td><td>AVANT-HAUTE</td><td>x</td><td>x</td></tr><tr><td>H2</td><td>${nums("E", 700)}</td><td>${runs("F", 700)}</td><td>${runs("G", 400)}</td></tr><tr><td>3</td><td>APRES-HAUTE-2</td><td>x</td><td>x</td></tr></tbody></table>`;
   // An image in a cell, without a width attribute: the copy is measured
   // before paged.js waits for images, its size must still count. A table in a
   // closed <details> has no box to measure.
   const pic = "data:image/svg+xml;base64," + Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60"><rect width="240" height="60" fill="#9ab"/></svg>`).toString("base64");
   const image = `<table><thead><tr><th>Image</th><th>Texte</th></tr></thead><tbody><tr><td><img data-probe="tf-img" alt="IMG-TF" src="${pic}"></td><td>${phrase} ${phrase} ${phrase}</td></tr></tbody></table>`
     + `<details><summary>Plié</summary><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>PLIE</td></tr></tbody></table></details><p>APRES-PLIE</p>`;
+  // tl: the same row under lined tables, each cell with a bottom border
+  // that paged.js keeps on a split cell. A hand cut ending within a pixel of
+  // the page bottom let the border push the row past it: Chromium broke the
+  // row again and sent its last lines off the sheet (seen in Obsidian). A
+  // spacer growing by 1 mm per merged note moves the lines over the bottom.
+  write("tl", buildMergedHtml([...Array.from({ length: 10 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((20 + i) * 3.7795)}"></svg></div>`
+      + `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th></tr></thead><tbody><tr><td>T${i + 1}</td><td>${nums(`E${i + 1}x`, 400)}</td><td>${runs(`F${i + 1}x`, 400)}</td></tr></tbody></table>` })),
+    { title: "Fin", bodyHtml: "<p>END-MARKER</p>" }], "Filets", { ...base, tableStyle: "lined" }, A, makeDocVars("Filets", "Filets", {})));
   write("tf", buildMergedHtml([
     { title: "Image", bodyHtml: image },
     { title: "Large", bodyHtml: large },
     { title: "Colonnes", bodyHtml: colonnes },
     { title: "Haute", bodyHtml: haute },
+    { title: "Haute 2", bodyHtml: haute2 },
     { title: "Fin", bodyHtml: "<p>END-MARKER</p>" },
   ], "Largeurs", base, A, makeDocVars("Largeurs", "Largeurs", {})));
 }
@@ -592,6 +619,25 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
     bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((140 + i) * 3.7795)}"></svg></div>${code(i + 1)}` });
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("tc", buildMergedHtml(tries, "Cellules", base, A, makeDocVars("Cellules", "Cellules", {})));
+}
+
+// ws: blanks between inline elements (2.1). paged.js 0.4.3 clones an inline
+// element whole, then goes on at the next node that is not blank (nodeAfter):
+// a lone space between two inline elements was lost wherever paged.js walks
+// the children of a block, on the page a paragraph or a cell resumes on, and
+// in a div holding inline elements. In a highlighted code block cut by a page,
+// the spaces, line breaks and indents between its tokens. A paragraph over
+// pages, a code block of tokens as Obsidian marks them up, a div; each try
+// moves them by 30 mm.
+{
+  const num = (n: number) => String(n).padStart(3, "0");
+  const para = Array.from({ length: 150 }, (_, k) => [`<strong>s${num(4 * k + 1)}</strong>`, `<em>s${num(4 * k + 2)}</em>`, `<code>s${num(4 * k + 3)}</code>`, `<a href="https://exemple.org/">s${num(4 * k + 4)}</a>`].join(" ")).join(" ");
+  const code = `<pre class="language-js"><code class="language-js is-loaded">${Array.from({ length: 120 }, (_, l) =>
+    `${l % 2 ? "  " : ""}<span class="token keyword">const</span> <span class="token constant">c${num(l + 1)}</span> <span class="token operator">=</span> <span class="token number">${l + 1}</span><span class="token punctuation">;</span>`).join("\n")}</code></pre>`;
+  const div = `<div>${Array.from({ length: 50 }, (_, k) => `<strong>d${num(2 * k + 1)}</strong> <em>d${num(2 * k + 2)}</em>`).join(" ")}</div>`;
+  write("ws", buildMergedHtml([...Array.from({ length: 3 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((60 + 30 * i) * 3.7795)}"></svg></div><p>${para}</p>${code}${div}` })),
+    { title: "Fin", bodyHtml: "<p>END-MARKER</p>" }], "Blancs", base, A, makeDocVars("Blancs", "Blancs", {})));
 }
 
 // fn, fn2: footnotes at the bottom of the page (2.1), in the markup of
@@ -626,6 +672,53 @@ const fnWords = (p: string, n: number) => Array.from({ length: n }, (_, w) => `$
     Array.from({ length: 70 }, (_, r) => `<tr><td>H${r}</td><td>${sentence}</td></tr>`).join("")}</tbody></table>${fnList("th", ["<p>FN-TH note d'en-tête.</p>"])}` });
   tries.push({ title: "Fin", bodyHtml: `<p>END-MARKER${fnCall("fin", 1)}</p>${fnList("fin", ["<p>FN-FIN dernière note.</p>"])}` });
   write("fn", buildMergedHtml(tries, "Notes", { ...base, footnotes: "page" }, A, makeDocVars("Notes", "Notes", {})));
+}
+// ws2: as ws, with notes at the foot of the page. paged.js moves a note to
+// the foot as it is laid out (its call stays in the text): the blanks after
+// it go after the call. A word before each call (pdftotext glues its number
+// to the word); each try moves the paragraph by 30 mm.
+{
+  const num = (n: number) => String(n).padStart(3, "0");
+  const tries = Array.from({ length: 3 }, (_, i) => {
+    const id = `w${i + 1}`;
+    const para = Array.from({ length: 80 }, (_, k) => `<strong>n${num(3 * k + 1)}</strong> appel${fnCall(id, k + 1)} <em>n${num(3 * k + 2)}</em> <code>n${num(3 * k + 3)}</code>`).join(" ");
+    return { title: `Essai ${i + 1}`, bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((60 + 30 * i) * 3.7795)}"></svg></div><p>${para}</p>`
+      + fnList(id, Array.from({ length: 80 }, (_, k) => `<p>NWS${num(k + 1)}</p>`)) };
+  });
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  write("ws2", buildMergedHtml(tries, "Blancs et notes", { ...base, footnotes: "page" }, A, makeDocVars("Blancs et notes", "Blancs et notes", {})));
+}
+// rf: the reflow after the overflow is taken away (RhinoTableHeader). A
+// row left on the page may grow once the rows after it are gone: here the
+// theme's sheet adds a block to the last row of a table body, which the
+// page's last row becomes. It goes to the next page (try 1 only: paged.js
+// most often checks the page before the next row is laid out). A cell over
+// two columns: no fixed widths, the case the reflow is kept for. A spacer
+// growing by 1 mm per merged note moves the page bottom over a row.
+// Not reached: dropNotes. The moved row's note was never placed, since
+// paged.js places a note only if its call shows, and that row did not show
+// when laid out either. Sweeps of note lengths, row heights and spacers
+// (2.1) never put one there.
+// Haute: a row taller than a page whose third cell calls two notes. Cells
+// after the cut are cut by hand (RhinoTallRow), except one with a call: on a
+// copy laid out by hand, paged.js would not place its note. It goes whole to
+// the next page, its notes with it.
+const rfWords = (p: string, n: number, calls: Record<number, string> = {}) =>
+  Array.from({ length: n }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}${calls[i + 1] ? ` appel${calls[i + 1]}` : ""}`).join(" ");
+{
+  const tries = Array.from({ length: 20 }, (_, i) => {
+    const id = `r${i + 1}`;
+    const rows = Array.from({ length: 8 }, (_, r) => `<tr><td>RF-${i + 1}-${r + 1} ligne${fnCall(id, r + 1)}</td><td>${sentence.repeat(2)}</td></tr>`).join("");
+    return { title: `Essai ${i + 1}`, bodyHtml: `<p>RF-ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((110 + i) * 3.7795)}"></svg></div>`
+      + `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td colspan="2">FUSION-${i + 1}</td></tr>${rows}</tbody></table>`
+      + fnList(id, Array.from({ length: 8 }, (_, r) => `<p>NRF-${i + 1}-${r + 1} note.</p>`)) };
+  });
+  tries.push({ title: "Haute", bodyHtml: `<table><thead><tr><th>N</th><th>Premier</th><th>Notes</th><th>Fin</th></tr></thead><tbody><tr><td>H</td><td>${rfWords("P", 500)}</td><td>${
+    rfWords("Q", 300, { 20: fnCall("haute", 1), 250: fnCall("haute", 2) })}</td><td>${rfWords("S", 400)}</td></tr><tr><td>2</td><td>APRES-HAUTE</td><td>x</td><td>x</td></tr></tbody></table>`
+    + fnList("haute", ["<p>NOTE-HAUTE-1 première.</p>", "<p>NOTE-HAUTE-2 seconde.</p>"]) });
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  const customCss = "tbody > tr:last-child > td::after { content: \"\"; display: block; height: 8mm; }";
+  write("rf", buildMergedHtml(tries, "Reflux", { ...base, footnotes: "page", customCss }, A, makeDocVars("Reflux", "Reflux", {})));
 }
 // fn2: a heading with a call (contents, bookmarks and {section} without the
 // note), a note called twice, a note in line, URL footnotes on the same
