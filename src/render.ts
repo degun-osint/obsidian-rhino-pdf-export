@@ -109,6 +109,25 @@ function variantAttributes(theme: PdfTheme): string {
 }
 
 /**
+ * The foot of the page under notes at the bottom (footnotes: page): a short
+ * rule above them. paged.js counts the area's own height, padding and
+ * border, and hides it on a page without notes.
+ */
+const FOOTNOTE_AREA_CSS = `
+/* --- Footnotes at the bottom of the page --- */
+.pagedjs_footnote_content { padding-top: 2mm; }
+.pagedjs_footnote_content::before {
+  content: "";
+  display: block;
+  width: 25%;
+  margin-bottom: 1.5mm;
+  border-top: 0.5pt solid var(--rh-rule);
+}
+/* A web address in a note, as large as the other notes. */
+.rhino-footnote { font-size: calc(var(--rh-font-size) * 0.8); }
+`;
+
+/**
  * Build the CSS for PDF rendering from a theme: the static stylesheet
  * (print.css) fed with the theme's custom properties, plus what cannot be a
  * custom property: @page, which paged.js reads itself, and the rules a theme
@@ -156,7 +175,7 @@ ${bareFirst && !coverPage ? `
 ${themeVariables(theme)}
 
 ${PRINT_CSS}
-${usesSection(theme) ? `
+${theme.footnotes === "page" ? FOOTNOTE_AREA_CSS : ""}${usesSection(theme) ? `
 /* --- {section} in the header or footer: body headings only, not the cover
    title nor the TOC's (paged.js runs this selector through querySelectorAll) --- */
 ${theme.sectionLevel}:not(.cover ${theme.sectionLevel}):not(.toc ${theme.sectionLevel}):not(.rh-appendix-body ${theme.sectionLevel}) { string-set: section content(text); }
@@ -336,6 +355,108 @@ function rewire(html: string, parts: (root: HTMLElement) => LinkPart[]): string 
 }
 
 /**
+ * The elements a paragraph cannot hold once written out and parsed again:
+ * their start tag closes the paragraph a footnote is called from, or, for
+ * the parts of a table, is dropped outside one. Everything else (inline
+ * markup, MathJax's mjx-* elements, a code block's copy button) stays.
+ */
+const CLOSES_P = new Set(["address", "article", "aside", "blockquote", "center", "details", "dialog", "dir", "div", "dl",
+  "dd", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup",
+  "hr", "li", "listing", "main", "menu", "nav", "ol", "p", "plaintext", "pre", "search", "section", "summary", "ul", "xmp",
+  "table", "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "td", "th"]);
+
+/**
+ * A note's content made fit to stand where it is called (in a paragraph, a
+ * heading, a cell): each element of CLOSES_P becomes a span that keeps its
+ * attributes, its tag in a first class (`rh-fn-p`, `rh-fn-pre`...) that the
+ * sheet displays as what it was. The first paragraph is unwrapped: the
+ * note's number goes on its first line.
+ */
+function noteContent(li: Element): DocumentFragment {
+  const doc = li.ownerDocument;
+  const copy = li.cloneNode(true) as Element;
+  for (const el of Array.from(copy.querySelectorAll(".footnote-backref, hr"))) el.remove();
+  for (const el of Array.from(copy.querySelectorAll("[id]"))) el.removeAttribute("id");
+  const first = copy.firstElementChild;
+  const before = first ? Array.from(copy.childNodes).slice(0, Array.from(copy.childNodes).indexOf(first)) : [];
+  if (first?.tagName === "P" && before.every((n) => !n.textContent?.trim())) first.replaceWith(...Array.from(first.childNodes));
+  // Deepest first: a span made of an outer element keeps converted children.
+  for (const el of Array.from(copy.querySelectorAll("*")).reverse()) {
+    const tag = el.tagName.toLowerCase();
+    if (!CLOSES_P.has(tag) || el.closest("svg, math")) continue;
+    const span = copy.createSpan();
+    for (const attr of Array.from(el.attributes)) span.setAttribute(attr.name, attr.value);
+    span.className = `rh-fn-${tag}${el.getAttribute("class") ? ` ${el.getAttribute("class")}` : ""}`;
+    span.append(...Array.from(el.childNodes));
+    el.replaceWith(span);
+  }
+  const out = doc.createDocumentFragment();
+  out.append(...Array.from(copy.childNodes));
+  return out;
+}
+
+/**
+ * The list at the end of the note (footnotes: end), made for paper. The
+ * return arrows go. A call's label is drawn by the sheet from data-rh-fn,
+ * the note's number: Obsidian labels a second call of note 1 "[1-1]", and
+ * as text the label went into whatever reads a heading's text ({section}).
+ */
+function tidyEndNotes(html: string): string {
+  if (!html.includes("footnote-ref") && !html.includes("footnote-backref")) return html;
+  const root = parseBody(html);
+  for (const el of Array.from(root.querySelectorAll(".footnote-backref"))) el.remove();
+  for (const a of Array.from(root.querySelectorAll("sup.footnote-ref > a"))) {
+    const label = /^\[(\d+)(?:-\d+)?\]$/.exec((a.textContent ?? "").trim());
+    if (!label) continue;
+    a.textContent = "";
+    a.setAttribute("data-rh-fn", label[1]);
+  }
+  return root.innerHTML;
+}
+
+/**
+ * Footnotes at the bottom of the page (footnotes: page). Obsidian writes each
+ * call as a sup linking to an item of the list at the end of the note; the
+ * call becomes the note itself, a span that paged.js floats to the foot of
+ * the page it lands on and numbers there, with the URL footnotes (one
+ * counter). A note called twice is written twice. The list goes once every
+ * item of it has moved.
+ *
+ * Each note's items are looked for after its call: a merged document holds
+ * the lists of several notes, Obsidian names their items apart.
+ */
+function applyFootnotes(html: string, mode: PdfTheme["footnotes"]): string {
+  if (mode === "end") return tidyEndNotes(html);
+  if (!html.includes("footnote-ref")) return html;
+  const root = parseBody(html);
+  const used = new Set<Element>();
+  for (const sup of Array.from(root.querySelectorAll("sup.footnote-ref"))) {
+    const href = sup.querySelector("a")?.getAttribute("href") ?? "";
+    if (!href.startsWith("#")) continue;
+    const id = href.slice(1);
+    const li = Array.from(root.querySelectorAll("section.footnotes li")).find(
+      (el) => el.id === id && (sup.compareDocumentPosition(el) & 4) !== 0
+    );
+    if (!li) continue;
+    used.add(li);
+    const note = root.createSpan({ cls: "rh-fn" });
+    // Moved out of its merged note to the foot of the page: it keeps that
+    // note's language and hyphenation.
+    const lang = sup.closest(".merged-section[lang]")?.getAttribute("lang");
+    const hyphens = sup.closest(".merged-section[data-rh-hyphens]")?.getAttribute("data-rh-hyphens");
+    if (lang) note.setAttribute("lang", lang);
+    if (hyphens) note.setAttribute("data-rh-hyphens", hyphens);
+    note.append(noteContent(li));
+    sup.replaceWith(note);
+  }
+  for (const li of used) li.remove();
+  for (const section of Array.from(root.querySelectorAll("section.footnotes"))) {
+    if (!section.querySelector("li")) section.remove();
+  }
+  return root.innerHTML;
+}
+
+/**
  * Render external links according to the theme's urlDisplay mode:
  * - "inline": append the URL in parentheses after the link
  * - "footnote": move the URL into a paged.js footnote at the bottom of the page
@@ -348,8 +469,9 @@ function applyUrlDisplay(html: string, mode: PdfTheme["urlDisplay"]): string {
     // The attribute value, decoded: a "&" in the URL shows as "&".
     const href = a.getAttribute("href") ?? "";
     if (!/^https?:\/\/./i.test(href)) continue;
-    // Created at the end of the body, then moved after the link.
-    if (mode === "inline") a.after(" ", root.createSpan({ cls: "rhino-url", text: `(${href})` }));
+    // Created at the end of the body, then moved after the link. In a
+    // footnote at the bottom of the page, inline: no note in a note.
+    if (mode === "inline" || a.closest(".rh-fn")) a.after(" ", root.createSpan({ cls: "rhino-url", text: `(${href})` }));
     else a.after(root.createSpan({ cls: "rhino-footnote", text: href }));
   }
   return root.innerHTML;
@@ -724,6 +846,12 @@ function buildHandlersScript(): string {
           var notes = area.querySelector(".pagedjs_footnote_inner_content");
           if (notes && notes.childNodes.length === 0) notes.parentElement.classList.add("pagedjs_footnote_empty");
         }
+        // A copy laid out by hand, outside paged.js: its footnotes would stay
+        // in the text (float: footnote means nothing to the browser).
+        function withoutNotes(copy) {
+          Array.prototype.forEach.call(copy.querySelectorAll("[data-note='footnote']"), function(n) { n.remove(); });
+          return copy;
+        }
         class RhinoTableFit extends Paged.Handler {
           renderNode(clone, node) {
             if (clone.nodeName === "TABLE" && !node.hasAttribute("data-rhino-fit")) this.fit(clone, node);
@@ -758,7 +886,7 @@ function buildHandlersScript(): string {
             node.setAttribute("data-rhino-fit", "");
             clone.setAttribute("data-rhino-fit", "");
             if (!clone.parentNode || (node.parentElement && node.parentElement.closest("table"))) return;
-            var m = node.cloneNode(true);
+            var m = withoutNotes(node.cloneNode(true));
             clone.parentNode.insertBefore(m, clone.nextSibling);
             // The first box of each: a long table runs on into the CSS columns
             // of the page box, and its bounding box spans them all.
@@ -809,7 +937,8 @@ function buildHandlersScript(): string {
             var src = (node.nodeType === 1 ? node : node.parentElement).closest("table");
             var head = src && src.querySelector(":scope > thead");
             if (!head || src.getAttribute("data-ref") !== table.getAttribute("data-split-from")) return;
-            var copy = head.cloneNode(true);
+            // Its notes were printed with the header's first place.
+            var copy = withoutNotes(head.cloneNode(true));
             copy.setAttribute("data-rhino-repeated", "");
             var group = table.querySelector(":scope > colgroup");
             table.insertBefore(copy, group ? group.nextSibling : table.firstChild);
@@ -818,7 +947,7 @@ function buildHandlersScript(): string {
             var first = clone.nodeName === "TR" ? node : clone.nodeName === "TBODY" ? node.querySelector(":scope > tr") : null;
             var box = table.closest(".pagedjs_page_content");
             if (!first || !box || first.hasAttribute("data-rhino-tall")) return;
-            var row = first.cloneNode(true);
+            var row = withoutNotes(first.cloneNode(true));
             if (clone.nodeName === "TR") clone.parentNode.insertBefore(row, clone); else clone.appendChild(row);
             // By height: a row that does not fit moves to the next CSS column of
             // the page box, to the right, and its own position says nothing.
@@ -976,7 +1105,9 @@ function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): s
     function lastShown(el) {
       for (var c = el.lastElementChild; c; c = c.previousElementSibling) {
         // A box of its own, or there is nothing to find on a page afterwards.
-        if (c.tagName !== "SCRIPT" && c.tagName !== "STYLE" && c.getClientRects().length > 0) return c;
+        // Not a footnote: paged.js moves it to the foot of the page, where it
+        // would say nothing of the text it was called from.
+        if (c.tagName !== "SCRIPT" && c.tagName !== "STYLE" && !c.matches(".rh-fn, .rhino-footnote") && c.getClientRects().length > 0) return c;
       }
       return null;
     }
@@ -1288,7 +1419,7 @@ export function buildHtml(
     headings = headings.concat(added.headings);
   }
   if (theme.showToc) toc = buildTocHtml(headings, theme);
-  processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedBody)), theme.urlDisplay)));
+  processedBody = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(applyFootnotes(dropDiagramControls(applyBlocks(processedBody)), theme.footnotes), theme.urlDisplay)));
   if (theme.imageCaptions === "below") processedBody = applyImageCaptions(processedBody);
   // Last: the blocks and captions above move elements, never links.
   processedBody = rewire(processedBody, (root) => {
@@ -1462,7 +1593,7 @@ export function buildMergedHtml(
       ${sectionBody}
     </div>`;
   }).join("\n");
-  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(dropDiagramControls(applyBlocks(processedSections)), theme.urlDisplay)));
+  let sectionsHtml = keepDatesWhole(normalizeCalloutColors(applyUrlDisplay(applyFootnotes(dropDiagramControls(applyBlocks(processedSections)), theme.footnotes), theme.urlDisplay)));
   if (theme.imageCaptions === "below") sectionsHtml = applyImageCaptions(sectionsHtml);
   // A link to another merged note leads to its section.
   sectionsHtml = rewire(sectionsHtml, (root) =>
@@ -1527,7 +1658,10 @@ function extractHeadings(
   const root = parseBody(bodyHtml);
   for (const h of Array.from(root.querySelectorAll("h2, h3"))) {
     const level = h.tagName === "H2" ? 2 : 3;
-    const text = (h.textContent ?? "").replace(/\u00a0/g, " ").trim();
+    // Without its footnote calls: "Context[1]" in the contents otherwise.
+    const bare = h.cloneNode(true) as Element;
+    for (const call of Array.from(bare.querySelectorAll("sup.footnote-ref"))) call.remove();
+    const text = (bare.textContent ?? "").replace(/\u00a0/g, " ").trim();
     // Reuse an existing id if the heading already has one (avoids a duplicate id
     // attribute, which would break the TOC anchor and target-counter).
     const id = h.getAttribute("id") || `toc-${counter++}`;
@@ -1631,6 +1765,12 @@ function resolveImageSrc(src: string, vaultBasePath: string): string | null {
 function buildOutlineScript(): string {
   return `
         window.__rhinoOutline = [];
+        // Without the footnote calls of the list at the end ("Context[1]").
+        var headingText = function(h) {
+          var bare = h.cloneNode(true);
+          Array.prototype.forEach.call(bare.querySelectorAll(".footnote-ref"), function(e) { e.remove(); });
+          return bare.textContent || "";
+        };
         var headings = document.querySelectorAll("h1, h2, h3, .cover-title");
         for (var i = 0; i < headings.length; i++) {
           var h = headings[i];
@@ -1641,7 +1781,7 @@ function buildOutlineScript(): string {
           if (page) {
             var pageNum = parseInt(page.getAttribute("data-page-number") || "0");
             window.__rhinoOutline.push({
-              title: h.textContent || "",
+              title: headingText(h),
               level: h.classList.contains("cover-title") ? 1 : parseInt(h.tagName[1]),
               page: pageNum
             });

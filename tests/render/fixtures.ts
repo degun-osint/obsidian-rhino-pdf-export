@@ -594,6 +594,63 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   write("tc", buildMergedHtml(tries, "Cellules", base, A, makeDocVars("Cellules", "Cellules", {})));
 }
 
+// fn, fn2: footnotes at the bottom of the page (2.1), in the markup of
+// Obsidian 1.15 (tests/footnotes/obsidian-1.15.html). fn: a call in a
+// paragraph after a spacer growing by 1 mm per merged note, so that the call
+// sweeps the bottom lines of a page; long notes of two paragraphs and a list,
+// which the foot of a page cuts; a call in a table cell to a long note (the
+// table's widths are measured on a copy, where the note stays in the text).
+// The last paragraph ends on a call. Every word of every note is read in the PDF.
+const fnCall = (id: string, n: number, k = "") =>
+  `<sup class="footnote-ref" data-footnote-id="fnref-${n}${k}-${id}" id="fnref-${n}${k}-${id}"><a class="footnote-link" href="#fn-${n}-${id}" data-footref="${n}" target="_blank" rel="noopener nofollow">[${n}${k}]</a></sup>`;
+const fnList = (id: string, notes: string[]) => `<section class="footnotes"><hr><ol>${notes.map((t, i) =>
+  `<li data-footnote-id="fn-${i + 1}-${id}" id="fn-${i + 1}-${id}" dir="auto">${t.replace(/<\/p>$/, `<a class="footnote-backref footnote-link" href="#fnref-${i + 1}-${id}" target="_blank" rel="noopener nofollow">↩︎</a></p>`)}</li>`).join("")}</ol></section>`;
+const fnWords = (p: string, n: number) => Array.from({ length: n }, (_, w) => `${p}w${String(w + 1).padStart(2, "0")}`).join(" ");
+{
+  const tries = Array.from({ length: 24 }, (_, i) => {
+    const id = `t${i + 1}`;
+    return { title: `Essai ${i + 1}`, bodyHtml: `<p>ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((150 + i) * 3.7795)}"></svg></div>`
+      + `<p>${sentence.repeat(4)}APPEL-${i + 1}${fnCall(id, 1)} ${sentence.repeat(2)}</p>${fnList(id, [`<p>FN-${i + 1} ${fnWords(`f${i + 1}`, 12)}</p>`])}` };
+  });
+  // Two paragraphs and a list; then a note taller than a page.
+  tries.push({ title: "Longue", bodyHtml: `<p>${sentence.repeat(30)}APPEL-L${fnCall("lg", 1)} ${sentence.repeat(2)}</p>`
+    + fnList("lg", [`<p>FN-L ${fnWords("fl", 40)}</p><p>${fnWords("gl", 30)}</p><ul><li>${fnWords("hl", 8)}</li><li>${fnWords("kl", 8)}</li></ul>`]) });
+  const giant = Array.from({ length: 12 }, (_, p) => `<p>${Array.from({ length: 100 }, (_, w) => `fg${String(p * 100 + w + 1).padStart(4, "0")}`).join(" ")}</p>`).join("");
+  tries.push({ title: "Géante", bodyHtml: `<p>${sentence.repeat(8)}APPEL-G${fnCall("gt", 1)} ${sentence.repeat(8)}</p><p>APRES-GEANTE</p>${fnList("gt", [giant])}` });
+  const long = `<p>FN-T ${fnWords("ft", 50)}</p><p>${fnWords("gt", 40)}</p>`;
+  tries.push({ title: "Tableau", bodyHtml: `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td data-probe="fn-td">A${fnCall("tab", 1)}</td><td>${sentence.repeat(3)}</td></tr>${
+    Array.from({ length: 6 }, (_, r) => `<tr><td>R${r}</td><td>${sentence.repeat(2)}</td></tr>`).join("")}</tbody></table>${fnList("tab", [long])}` });
+  // A call in the header of a table that runs over pages: the note once,
+  // the header repeated without it.
+  tries.push({ title: "En-tête", bodyHtml: `<table><thead><tr><th>COLH${fnCall("th", 1)}</th><th>B</th></tr></thead><tbody>${
+    Array.from({ length: 70 }, (_, r) => `<tr><td>H${r}</td><td>${sentence}</td></tr>`).join("")}</tbody></table>${fnList("th", ["<p>FN-TH note d'en-tête.</p>"])}` });
+  tries.push({ title: "Fin", bodyHtml: `<p>END-MARKER${fnCall("fin", 1)}</p>${fnList("fin", ["<p>FN-FIN dernière note.</p>"])}` });
+  write("fn", buildMergedHtml(tries, "Notes", { ...base, footnotes: "page" }, A, makeDocVars("Notes", "Notes", {})));
+}
+// fn2: a heading with a call (contents, bookmarks and {section} without the
+// note), a note called twice, a note in line, URL footnotes on the same
+// counter, the document ending on a call.
+{
+  const id = "d2";
+  const body = `<h2 data-heading="Contexte" data-probe="fn-h2">Contexte${fnCall(id, 1)}</h2>`
+    + `<p>Un appel${fnCall(id, 2)} puis un <a rel="noopener nofollow" class="external-link" href="https://example.org/source" target="_blank">lien</a> et le même appel${fnCall(id, 2, "-1")}.</p>`
+    + `<p>Une note en ligne${fnCall(id, 3)}.</p><h2 data-heading="Suite">Suite</h2><p>${sentence.repeat(6)}</p>`
+    + `<p>Fin du document END-MARKER${fnCall(id, 4)}</p>`
+    + fnList(id, ["<p>NOTE-TITRE sur le titre.</p>", "<p>NOTE-DEUX appelée deux fois.</p>",
+      "NOTE-LIGNE avec <strong>gras</strong> et un <a href=\"https://example.org/dans-la-note\" class=\"external-link\" rel=\"noopener nofollow\" target=\"_blank\">lien</a>.", "<p>NOTE-FIN.</p>"]);
+  write("fn2", buildHtml(body, "Notes 2", { ...base, footnotes: "page", urlDisplay: "footnote", showToc: true, headerLeft: "{section}", sectionLevel: "h2" },
+    A, makeDocVars("Notes 2", "Notes 2", {})));
+  // fe: the same, the notes listed at the end (2.1: labels drawn by the
+  // sheet, out of the heading's text; no return arrow).
+  write("fe", buildHtml(body, "Notes 2", { ...base, showToc: true, headerLeft: "{section}", sectionLevel: "h2" }, A, makeDocVars("Notes 2", "Notes 2", {})));
+}
+
+// fu: a document ending on a web address sent to a footnote. The truncation
+// guard checks the last element of the text; the note, moved by paged.js to
+// the foot of the page, is not that element (2.1).
+write("fu", buildHtml(`<p>${sentence.repeat(3)}</p><p>END-MARKER <a rel="noopener nofollow" class="external-link" href="https://example.org/fin" target="_blank">lien</a></p>`,
+  "Fin", { ...base, urlDisplay: "footnote" }, A, makeDocVars("Fin", "Fin", {})));
+
 // hy: language and hyphenation (1.5). French running text, hyphenated by the
 // French rules; one merged note in English, one with hyphenation off. Built
 // like cap, a spacer growing by 1 mm per note, so that some page ends in the

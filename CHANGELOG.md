@@ -6,7 +6,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Footnotes at the bottom of the page**: the new **Footnotes** setting
+  (`footnotes`, Components group, per note too) prints each note of `[^1]`
+  or `^[…]` at the foot of the page where it is called, under a short rule,
+  numbered with the web addresses of **External links** set to footnotes. A
+  note longer than the room left continues on the next page. The default
+  stays the list at the end of the note: existing exports do not change.
+
+### Changed
+- Footnotes listed at the end of the note: the return arrows (↩︎), links
+  that lead back on screen, are no longer printed, and a note called twice
+  shows its own number at the second call instead of Obsidian's `[1-1]`.
+
 ### Fixed
+- A heading with a footnote no longer shows the note's label in the table of
+  contents, the PDF bookmarks and the running header's `{section}`
+  (`Context[1]`).
 - Notices of the review of Obsidian's community plugins: the bundle no longer
   carries the ES5 helpers of pdf-lib's npm build (pdf-lib is now compiled from
   its sources, with an identical result), nor any `atob`/`btoa` call. No
