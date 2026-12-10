@@ -649,8 +649,12 @@ table[data-rhino-wrap="all"] :is(td, th) { overflow-wrap: anywhere; }
 /* Tables and code blocks may split: kept whole, a long one is pushed to the
    next page and leaves its heading alone on a near-empty one. Rows stay whole. */
 tr { page-break-inside: avoid; }
-/* Taller than a page (marked by the table handler): cut where the page ends. */
+/* Taller than a page under the header (marked by the table handler): cut
+   where the page ends. */
 tr[data-rhino-tall] { page-break-inside: auto; }
+/* A first row that fits a page only without the header, and cannot break (an
+   image): the header waits for the next page, repeated there. */
+thead[data-rhino-later] { display: none; }
 thead {
   background: var(--rh-primary);
   color: var(--rh-on-primary);

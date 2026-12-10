@@ -242,7 +242,7 @@ const INSPECT = `(() => {
   }).map((h) => norm(h.innerText));
   // A table continued from the previous page without a header (its own, when
   // paged.js cut right before it, or the copy), unless its first row fits the
-  // page only without one (data-rhino-headless).
+  // page only without one and cannot break (data-rhino-headless: an image).
   // Block tables (kv, cols, cards, severity) have no header to repeat.
   const headless = all("table[data-split-from]:not([data-rhino-headless]):not(.rh-block-table)").filter((t) => !t.querySelector(":scope > thead"))
     .map((t) => norm(t.innerText).slice(0, 60));
@@ -282,10 +282,14 @@ const INSPECT = `(() => {
   // The column widths of each piece of a table cut by pages: all pieces of a
   // table should share them. Widths that follow the rows each page holds make
   // the rows left on a page grow when paged.js takes the overflow away.
+  // Not a table with a cell over several columns: its widths are not fixed.
   const pieces = {};
+  const spans = new Set(all("table").filter((t) => t.querySelector("[colspan]:not([colspan='1']), [rowspan]:not([rowspan='1'])")).map((t) => t.dataset.splitFrom || t.dataset.ref));
   for (const t of all("table")) {
     const ref = t.dataset.splitFrom || t.dataset.ref;
-    const row = t.querySelector(":scope > thead > tr, :scope > tbody > tr");
+    if (spans.has(ref)) continue;
+    // The first row shown: a header that waits for the next page has no box.
+    const row = [...t.querySelectorAll(":scope > thead > tr, :scope > tbody > tr")].find((r) => r.getClientRects().length);
     if (!ref || !row) continue;
     (pieces[ref] = pieces[ref] || []).push([...row.cells].map((cell) => Math.round(cell.getBoundingClientRect().width)).join(","));
   }
@@ -311,10 +315,12 @@ const INSPECT = `(() => {
   const notes = all("[data-footnote-call]").map((c) => ({ ref: c.dataset.ref, call: pageOf(c), note: pageOf(document.getElementById("note-" + c.dataset.ref)),
     gap: Math.round(c.closest(".pagedjs_page_content").getBoundingClientRect().bottom - c.getBoundingClientRect().bottom), url: c.classList.contains("rhino-footnote") }));
   const noteSplits = document.querySelectorAll(".pagedjs_footnote_area [data-split-from]").length;
+  // Table rows moved to the next page by the reflow after the overflow is removed.
+  const reflowed = all("tr[data-rhino-reflowed]").map((tr) => norm(tr.innerText).slice(0, 12));
   const repeatedNotes = all("thead[data-rhino-repeated] :is([data-footnote-call], .rh-fn)").length;
   // paged.js marks each forced break; none inside an appendix.
   const appendixBreaks = [...document.querySelectorAll(".rh-appendix-body :is([data-break-before='page'], [data-break-before='always'])")].map((e) => norm(e.textContent).slice(0, 40));
-  return { notes, noteSplits, repeatedNotes, deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  return { notes, noteSplits, reflowed, repeatedNotes, deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -572,6 +578,24 @@ const SPECS = {
     check("hy: the page cuts a word where the line did", words.length > 0 && words.every(([, b]) => /^[^aeiouyàâéèêëîïôûù]/i.test(b)), JSON.stringify(words));
     check("hy: cut between two accented letters too", cuts.some(([a, b]) => a.endsWith("é\u2011") && b.startsWith("é")), JSON.stringify(cuts));
   },
+  rh: () => {
+    if (!hasPdftotext) return skip("rh: every row in the PDF, under its header", "pdftotext not found, install poppler");
+    const pages = spawnSync("pdftotext", ["-raw", `${dir}/rh.pdf`, "-"], { encoding: "utf8" }).stdout.split("\f");
+    const on = (w) => pages.filter((pg) => new RegExp(`\\b${w}\\b`).test(pg));
+    const lines = [15, 16].flatMap((n) => Array.from({ length: 8 }, (_, i) => `LIGNE-${n}-${i + 1}`));
+    const rows = [[13, 3], [14, 2], [15, 3], [16, 2]].flatMap(([n, k]) => Array.from({ length: k }, (_, i) => `R-${n}-${i + 1}`));
+    const missing = [...lines, ...rows].filter((w) => on(w).length !== 1);
+    check("rh: every row and line of the tall rows in the PDF, once", missing.length === 0, missing.join(" "));
+    // Rows that break: every page of their table has its header. Rows that
+    // cannot (a drawing): the page of the tall row goes without, and a first
+    // one has the table's header on the next page, not alone before it.
+    const bare = [...lines, ...rows].filter((w) => {
+      const n = w.split("-")[1];
+      return !["R-13-2", "R-14-1"].includes(w) && on(w).some((pg) => !pg.includes(`HEAD-${n}`));
+    });
+    check("rh: a row that breaks under the header keeps it on each page", bare.length === 0, bare.join(" "));
+    check("rh: a first row that cannot break goes without the header, alone on its page", on("R-14-1").every((pg) => !pg.includes("HEAD-14")) && on("HEAD-14").length === 1, JSON.stringify(on("HEAD-14").map((pg) => pg.slice(0, 60))));
+  },
   tf: (r) => {
     // 240 px wide, it shrinks with its column (max-width: 100 %): 121 px, as
     // in an auto table. Measured before it loaded, its column would collapse
@@ -583,6 +607,10 @@ const SPECS = {
     const count = (re) => (t.match(re) ?? []).length;
     const missing = ["B", "C"].flatMap((p) => Array.from({ length: 700 }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}`))
       .filter((w) => count(new RegExp(`\\b${w}\\b`, "g")) !== 1);
+    // Each long cell starts on the first page of the row: paged.js alone
+    // sent every cell after the cut one whole to the next page.
+    const first = t.split("\f").find((pg) => pg.includes("B001")) ?? "";
+    check("tf: a row taller than a page fills each of its columns on each page", first.includes("C001"), first.slice(0, 80));
     check("tf: every word of a row taller than a page, once", missing.length === 0, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
     check("tf: the last column of a table wider than the page", distinct(t, /WIDE-(\d)/g) === 6, t.match(/WIDE-\d/g)?.join(" "));
     check("tf: all rows of a long table, and what follows the tables", distinct(t, /COL-(\d+)/g) === 60 && ["DFIN", "APRES-HAUTE", "APRES-PLIE", "END-MARKER"].every((w) => t.includes(w)));
@@ -601,6 +629,23 @@ const SPECS = {
       .filter((w) => lines.get(w) !== 1);
     check("tc: every line of the cut code blocks, once", lost.length === 0, `${lost.length} missing or repeated: ${lost.slice(0, 12).join(" ")}`);
     check("tc: END-MARKER", t.includes("END-MARKER"));
+  },
+  rf: (r) => {
+    // The fixture reaches the case: until 2.1 this branch never ran in a test.
+    check("rf: a row moved to the next page after the overflow was removed", r.reflowed.length > 0, JSON.stringify(r.reflowed));
+    const away = r.notes.filter((n) => n.call !== n.note);
+    check("rf: each note at the foot of its call's page", r.notes.length === 162 && away.length === 0, `${r.notes.length} calls, away: ${JSON.stringify(away)}`);
+    if (!hasPdftotext) return skip("rf: every row and note in the PDF, once", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/rf.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const want = [...Array.from({ length: 20 }, (_, i) => Array.from({ length: 8 }, (_, k) => [`RF-${i + 1}-${k + 1}`, `NRF-${i + 1}-${k + 1}`])).flat(2),
+      ...[["P", 500], ["Q", 300], ["S", 400]].flatMap(([p, n]) => Array.from({ length: n }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}`)),
+      "NOTE-HAUTE-1", "NOTE-HAUTE-2", "APRES-HAUTE"];
+    const wrong = want.filter((w) => (t.match(new RegExp(`(?<![\\w-])${w}(?![\\w-])`, "g")) ?? []).length !== 1);
+    check("rf: every row and note in the PDF, once", wrong.length === 0 && t.includes("END-MARKER"), `${wrong.length}: ${wrong.slice(0, 12).join(" ")}`);
+    // Haute: the long cell without a call starts with the row; the one with
+    // calls, whole on the next page.
+    const pages = t.split("\f"), first = pages.find((pg) => /\bP001\b/.test(pg)) ?? "";
+    check("rf: a tall row's cell without a call is cut with the row, one with a call goes whole", /\bS001\b/.test(first) && !/\bQ001\b/.test(first), first.slice(0, 60));
   },
   fn: (r) => {
     const away = r.notes.filter((n) => n.call !== n.note);
@@ -1019,7 +1064,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "fn", "fn2", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "fn", "fn2", "rf", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
 // A live-preview fixture is compared with its "-b" twin: render that first.
 for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);

@@ -20,6 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shows its own number at the second call instead of Obsidian's `[1-1]`.
 
 ### Fixed
+- A table row taller than a page fills each of its columns on every page it
+  crosses. The cells after the one the page cut started on the next page,
+  leaving their columns empty: a row of giant cards printed its second card
+  twelve pages after the first.
+- A table row that fits a page alone but not under the header is split under
+  the header instead of taking a page without it. As the first row of its
+  table, it left the header alone at the bottom of a page, and its text could
+  be missing from the PDF. A row that cannot split (an image nearly a page
+  tall) still takes a page without the header; as the first row, the header
+  now starts on the next page.
 - A heading with a footnote no longer shows the note's label in the table of
   contents, the PDF bookmarks and the running header's `{section}`
   (`Context[1]`).

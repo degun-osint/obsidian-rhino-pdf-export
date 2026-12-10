@@ -528,17 +528,24 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
 // header's height must count when the page is filled: rows of a fixed height,
 // growing by 1 mm per merged note, so that on some page the room left under
 // the last row is less than a header (a header added after the layout pushes
-// that row off the page). Last try: a row nearly as tall as the text box, in
-// the middle of a table, which fits a page alone but not under a header. (As
-// the first row, it would not fit under the table's own header either: 1.4
-// leaves that header alone on a page, the rows off the sheet, then lays the
-// rows out again one per page. Nothing is lost, the header is out of reach.)
+// that row off the page). Then rows that fit a page alone, not under a header:
+// - Haute, Tête: a drawing nearly as tall as the text box, which cannot break.
+//   In the middle of a table, that page goes without the repeated header; as
+//   the first row, the table's header waits for the next page (until 2.1 it
+//   was left alone at a page bottom, the row off the sheet).
+// - Mixte, Mixte tête: a shorter drawing, then lines of text. The row breaks
+//   under the header, between its lines (until 2.1 it took a page without the
+//   header, and the first one left the header alone as above).
 {
   const svg = (mm: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round(mm * 3.7795)}"></svg>`;
-  const table = (n: number, heights: number[]) => `<table><thead><tr><th>HEAD-${n}</th><th>Valeur</th></tr></thead><tbody>${
-    heights.map((mm, i) => `<tr><td>R-${n}-${i + 1}</td><td>${svg(mm)}</td></tr>`).join("")}</tbody></table>`;
+  const table = (n: number, cells: (number | string)[]) => `<table><thead><tr><th>HEAD-${n}</th><th>Valeur</th></tr></thead><tbody>${
+    cells.map((c, i) => `<tr><td>R-${n}-${i + 1}</td><td>${typeof c === "number" ? svg(c) : c}</td></tr>`).join("")}</tbody></table>`;
   const tries = Array.from({ length: 12 }, (_, i) => ({ title: `Essai ${i + 1}`, bodyHtml: table(i + 1, Array<number>(Math.ceil(600 / (20 + i))).fill(20 + i)) }));
   tries.push({ title: "Haute", bodyHtml: `<p>HAUTE</p>${table(13, [20, 236, 20])}` });
+  tries.push({ title: "Tête", bodyHtml: `<p>TETE</p>${table(14, [236, 20])}` });
+  const mixed = (n: number) => `${svg(200)}<br>${Array.from({ length: 8 }, (_, i) => `LIGNE-${n}-${i + 1}`).join("<br>")}`;
+  tries.push({ title: "Mixte", bodyHtml: `<p>MIXTE</p>${table(15, [20, mixed(15), 20])}` });
+  tries.push({ title: "Mixte tête", bodyHtml: `<p>MIXTE-TETE</p>${table(16, [mixed(16), 20])}` });
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("rh", buildMergedHtml(tries, "En-têtes", base, A, makeDocVars("En-têtes", "En-têtes", {})));
 }
@@ -626,6 +633,38 @@ const fnWords = (p: string, n: number) => Array.from({ length: n }, (_, w) => `$
     Array.from({ length: 70 }, (_, r) => `<tr><td>H${r}</td><td>${sentence}</td></tr>`).join("")}</tbody></table>${fnList("th", ["<p>FN-TH note d'en-tête.</p>"])}` });
   tries.push({ title: "Fin", bodyHtml: `<p>END-MARKER${fnCall("fin", 1)}</p>${fnList("fin", ["<p>FN-FIN dernière note.</p>"])}` });
   write("fn", buildMergedHtml(tries, "Notes", { ...base, footnotes: "page" }, A, makeDocVars("Notes", "Notes", {})));
+}
+// rf: the reflow after the overflow is taken away (RhinoTableHeader). A
+// row left on the page may grow once the rows after it are gone: here the
+// theme's sheet adds a block to the last row of a table body, which the
+// page's last row becomes. It goes to the next page (try 1 only: paged.js
+// most often checks the page before the next row is laid out). A cell over
+// two columns: no fixed widths, the case the reflow is kept for. A spacer
+// growing by 1 mm per merged note moves the page bottom over a row.
+// Not reached: dropNotes. The moved row's note was never placed, since
+// paged.js places a note only if its call shows, and that row did not show
+// when laid out either. Sweeps of note lengths, row heights and spacers
+// (2.1) never put one there.
+// Haute: a row taller than a page whose third cell calls two notes. Cells
+// after the cut are cut by hand (RhinoTallRow), except one with a call: on a
+// copy laid out by hand, paged.js would not place its note. It goes whole to
+// the next page, its notes with it.
+const rfWords = (p: string, n: number, calls: Record<number, string> = {}) =>
+  Array.from({ length: n }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}${calls[i + 1] ? ` appel${calls[i + 1]}` : ""}`).join(" ");
+{
+  const tries = Array.from({ length: 20 }, (_, i) => {
+    const id = `r${i + 1}`;
+    const rows = Array.from({ length: 8 }, (_, r) => `<tr><td>RF-${i + 1}-${r + 1} ligne${fnCall(id, r + 1)}</td><td>${sentence.repeat(2)}</td></tr>`).join("");
+    return { title: `Essai ${i + 1}`, bodyHtml: `<p>RF-ESSAI-${i + 1}</p><div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((110 + i) * 3.7795)}"></svg></div>`
+      + `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td colspan="2">FUSION-${i + 1}</td></tr>${rows}</tbody></table>`
+      + fnList(id, Array.from({ length: 8 }, (_, r) => `<p>NRF-${i + 1}-${r + 1} note.</p>`)) };
+  });
+  tries.push({ title: "Haute", bodyHtml: `<table><thead><tr><th>N</th><th>Premier</th><th>Notes</th><th>Fin</th></tr></thead><tbody><tr><td>H</td><td>${rfWords("P", 500)}</td><td>${
+    rfWords("Q", 300, { 20: fnCall("haute", 1), 250: fnCall("haute", 2) })}</td><td>${rfWords("S", 400)}</td></tr><tr><td>2</td><td>APRES-HAUTE</td><td>x</td><td>x</td></tr></tbody></table>`
+    + fnList("haute", ["<p>NOTE-HAUTE-1 première.</p>", "<p>NOTE-HAUTE-2 seconde.</p>"]) });
+  tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
+  const customCss = "tbody > tr:last-child > td::after { content: \"\"; display: block; height: 8mm; }";
+  write("rf", buildMergedHtml(tries, "Reflux", { ...base, footnotes: "page", customCss }, A, makeDocVars("Reflux", "Reflux", {})));
 }
 // fn2: a heading with a call (contents, bookmarks and {section} without the
 // note), a note called twice, a note in line, URL footnotes on the same

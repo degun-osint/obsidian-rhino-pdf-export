@@ -910,14 +910,34 @@ function buildHandlersScript(): string {
                 return (first(c) / total * 100).toFixed(3);
               }).join(","));
             }
-            // A row taller than a page may break: kept whole, Chromium pushes
-            // it to the next column of the page box, paged.js then moves it to
-            // the next page, where the same happens again under the header.
+            // A row taller than a page under the header may break: kept whole,
+            // Chromium pushes it to the next column of the page box, paged.js
+            // then moves it to the next page, where the same happens again
+            // under the header. Under the header: every page of the table has
+            // one, and a row that fits a page only without it left the
+            // table's own header alone at a page bottom, the row off the sheet.
+            // Unless a piece of it that cannot break (an image, a drawing) is
+            // too tall to go under the header: such a row prints without the
+            // header repeated (RhinoTableHeader), and as the first row, the
+            // table's header waits for the next page.
             var box = clone.closest(".pagedjs_page_content");
-            var limit = box ? box.getBoundingClientRect().height : Infinity;
+            var height = function(e) { return Array.prototype.reduce.call(e.getClientRects(), function(sum, b) { return sum + b.height; }, 0); };
+            var page = box ? box.getBoundingClientRect().height : Infinity, head = m.tHead ? height(m.tHead) : 0;
+            var solid = function(r) {
+              return Array.prototype.reduce.call(r.cells, function(top, c) {
+                var s = getComputedStyle(c), pad = parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
+                return Array.prototype.reduce.call(c.querySelectorAll("img, svg, video, canvas, iframe, object, embed"), function(t, e) {
+                  return e.parentElement.closest("svg") ? t : Math.max(t, height(e) + pad);
+                }, top);
+              }, 0);
+            };
+            var firstRow = true;
             Array.prototype.forEach.call(rows, function(r, i) {
-              var h = Array.prototype.reduce.call(r.getClientRects(), function(sum, b) { return sum + b.height; }, 0);
-              if (h > limit && node.rows[i]) node.rows[i].setAttribute("data-rhino-tall", "");
+              if (r.parentElement === m.tHead || !node.rows[i]) return;
+              var h = height(r);
+              if (h > page || (h > page - head && solid(r) <= page - head)) node.rows[i].setAttribute("data-rhino-tall", "");
+              else if (h > page - head && firstRow && node.tHead) node.tHead.setAttribute("data-rhino-later", "");
+              firstRow = false;
             });
             ["data-rhino-wrap", "data-rhino-cols", "style"].forEach(function(a) {
               if (!m.hasAttribute(a)) return;
@@ -925,6 +945,129 @@ function buildHandlersScript(): string {
               clone.setAttribute(a, m.getAttribute(a));
             });
             m.remove();
+          }
+        }
+        // The first place in a cell that lies below the page, laid out
+        // without the page's columns: a range from there to the cell's end.
+        function cutIn(cell, bounds) {
+          var beyond = function(e) {
+            return Array.prototype.some.call(e.getClientRects(), function(r) {
+              return r.width + r.height > 0 && r.bottom > bounds.bottom + 1;
+            });
+          };
+          var cut = document.createRange();
+          cut.setEnd(cell, cell.childNodes.length);
+          var walk = document.createTreeWalker(cell, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          for (var n = walk.nextNode(); n; n = walk.nextNode()) {
+            if (n.nodeType === 3) {
+              var all = document.createRange();
+              all.selectNodeContents(n);
+              if (!n.data.trim() || !beyond(all)) continue;
+              // The characters past the page are the end of the text: the
+              // first of them starts a line.
+              var lo = 0, hi = n.data.length - 1, one = document.createRange();
+              while (lo < hi) {
+                var mid = (lo + hi) >> 1;
+                one.setStart(n, mid);
+                one.setEnd(n, mid + 1);
+                if (beyond(one)) hi = mid; else lo = mid + 1;
+              }
+              cut.setStart(n, lo);
+              return cut;
+            }
+            // Atomic: an image, a drawing, an empty element.
+            if (n.nodeName === "IMG" || n.nodeName.toLowerCase() === "svg" || !n.firstChild) {
+              if (beyond(n)) {
+                cut.setStartBefore(n);
+                return cut;
+              }
+              if (n.nodeName.toLowerCase() === "svg") walk.currentNode = n.lastChild || n;
+            }
+          }
+          return null;
+        }
+        // The page's copy ends on its last line, not on breaks or blanks.
+        function trimEnd(from, stop) {
+          for (var e = from; e && e !== stop.parentElement; e = e.parentElement) {
+            while (e.lastChild && (e.lastChild.nodeName === "BR" || (e.lastChild.nodeType === 3 && !e.lastChild.data.trim()))) {
+              e.removeChild(e.lastChild);
+            }
+          }
+        }
+        // A row taller than a page (data-rhino-tall), cut in one of its cells:
+        // paged.js resumes at the cut, and sends every cell after it whole to
+        // the next page, which left those columns empty on this one. Those
+        // cells are cut too: the page holds what fits of each, the source
+        // keeps only the rest. paged.js still resumes at its own cut (a break
+        // token equal to the previous one is skipped as a loop), the cells
+        // before it come back empty (RhinoTableFit), the later ones with
+        // their rest.
+        class RhinoTallRow extends Paged.Handler {
+          // A cell continued on the next page, as paged.js marks what it
+          // splits: no top padding there, and the copy on this page loses its
+          // bottom padding (paged.js's Splits).
+          renderNode(clone, node) {
+            if (clone.nodeType !== 1 || !/^T[DH]$/.test(clone.nodeName) || !node.hasAttribute("data-rhino-resume")) return;
+            clone.setAttribute("data-split-from", node.getAttribute("data-ref"));
+            clone.removeAttribute("data-rhino-resume");
+            node.removeAttribute("data-rhino-resume");
+          }
+          onBreakToken(token, overflow) {
+            this.token = overflow ? token : null;
+            this.done = null;
+          }
+          afterOverflowRemoved(removed, rendered) {
+            var token = this.token;
+            this.token = null;
+            var at = token && token.node && (token.node.nodeType === 1 ? token.node : token.node.parentElement);
+            var cell = at && at.closest("td, th");
+            var source = cell && cell.parentElement;
+            if (!source || !source.hasAttribute("data-rhino-tall") || source.closest("table") !== at.closest("table")) return;
+            var row = rendered.querySelector('tr[data-ref="' + source.getAttribute("data-ref") + '"]');
+            var box = row && row.closest(".pagedjs_page_content");
+            if (!row || !box) return;
+            // Cut without the page's columns: what does not fit goes below the
+            // page, not into a column to its right. The row then stays where
+            // it prints; with them, it moves away whole for its bottom
+            // padding, which paged.js removes from a split row only later.
+            // The page's bounds first: without columns, the page box moves.
+            var bounds = box.getBoundingClientRect(), cells = Array.prototype.slice.call(source.cells), resume = [];
+            var columns = box.style.columnWidth;
+            box.style.columnWidth = "auto";
+            cells.slice(cells.indexOf(cell) + 1).forEach(function(c) {
+              // A footnote call in it: whole on the next page, as paged.js
+              // does (a copy laid out here would not place the note).
+              if (c.querySelector("[data-note='footnote']")) {
+                row.appendChild(c.cloneNode(false));
+                return;
+              }
+              var copy = c.cloneNode(true);
+              row.appendChild(copy);
+              copy.setAttribute("data-split-to", copy.getAttribute("data-ref"));
+              var cut = cutIn(copy, bounds);
+              var rest = cut ? cut.extractContents() : null;
+              if (cut) trimEnd(cut.startContainer.nodeType === 1 ? cut.startContainer : cut.startContainer.parentElement, copy);
+              while (c.firstChild) c.removeChild(c.firstChild);
+              if (rest) c.appendChild(rest);
+              resume.push(c);
+            });
+            box.style.columnWidth = columns;
+            this.done = { row: row, resume: resume };
+          }
+          // paged.js then completes the row with empty copies of the cells
+          // after the cut (rebuildTableFromBreakToken): the cut ones are
+          // there already. Marked only now: those copies would take the mark.
+          beforeRenderResult() {
+            var done = this.done;
+            this.done = null;
+            if (!done) return;
+            var seen = {};
+            Array.prototype.slice.call(done.row.cells).forEach(function(e) {
+              var ref = e.getAttribute("data-ref");
+              if (seen[ref]) e.remove();
+              seen[ref] = true;
+            });
+            done.resume.forEach(function(c) { c.setAttribute("data-rhino-resume", ""); });
           }
         }
         class RhinoTableHeader extends Paged.Handler {
@@ -940,6 +1083,7 @@ function buildHandlersScript(): string {
             // Its notes were printed with the header's first place.
             var copy = withoutNotes(head.cloneNode(true));
             copy.setAttribute("data-rhino-repeated", "");
+            copy.removeAttribute("data-rhino-later");
             var group = table.querySelector(":scope > colgroup");
             table.insertBefore(copy, group ? group.nextSibling : table.firstChild);
             // The page opens on a whole row, or on the body of the table when
@@ -954,6 +1098,8 @@ function buildHandlersScript(): string {
             var top = copy.getBoundingClientRect();
             var over = top.bottom + row.getBoundingClientRect().height - box.getBoundingClientRect().bottom;
             row.remove();
+            // Fits only without the header (and cannot break, RhinoTableFit):
+            // this page goes without it.
             if (over > 0 && over <= top.height) {
               copy.remove();
               table.setAttribute("data-rhino-headless", "");
@@ -988,6 +1134,8 @@ function buildHandlersScript(): string {
               var gone = rest.extractContents();
               dropNotes(rendered, gone);
               moved = src;
+              // For the test bench: the reflow ran.
+              src.setAttribute("data-rhino-reflowed", "");
             }
             if (!moved) return;
             token.node = moved;
@@ -1055,7 +1203,7 @@ function buildHandlersScript(): string {
             }
           }
         }
-        Paged.registerHandlers(RhinoShown, RhinoTableFit, RhinoCut, RhinoTableHeader);`;
+        Paged.registerHandlers(RhinoShown, RhinoTableFit, RhinoCut, RhinoTallRow, RhinoTableHeader);`;
 }
 
 /**
