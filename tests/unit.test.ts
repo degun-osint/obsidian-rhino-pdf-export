@@ -177,7 +177,7 @@ const everyField: PdfTheme = {
   id: "custom-1", name: "Everything", primaryColor: "#123456", accentColor: "teal", logoPath: "a/logo.png",
   showCover: !blankT.showCover, showToc: !blankT.showToc, tocTitle: "Sommaire", subtitle: "Sous-titre",
   coverInfoFields: ["author"], showHeaderLogo: !blankT.showHeaderLogo, headerLogoHeight: "9mm", headerText: "{title}",
-  showPagination: !blankT.showPagination, paginationFormat: "Page {page}", footerText: "pied", urlDisplay: "footnote",
+  showPagination: !blankT.showPagination, paginationFormat: "Page {page}", footerText: "pied", urlDisplay: "footnote", footnotes: "page",
   numberHeadings: !blankT.numberHeadings, showLegal: !blankT.showLegal, legalTitle: "Légal", legalText: "texte",
   bodyFont: "Georgia, serif", codeFont: "Menlo, monospace", bodyFontSize: "12pt", language: "fr-CH", hyphenation: "auto",
   customFonts: [{ family: "Marianne", path: "f/M.woff2", weight: "700", style: "italic" }],
@@ -1085,8 +1085,12 @@ async function settleTests() {
         <div class="rh-block rh-kv" ${W("group:Blocks")}><div class="rh-block-title" ${W("group:Blocks")}>K</div><table class="rh-block-table"><tbody><tr><td class="rh-kv-code" ${W("group:Blocks")}><code ${W("codeFont")}>ID</code></td><td class="rh-kv-text" ${W("group:Blocks")}>v <a href="#c" ${W("linkColor")}>l</a></td></tr></tbody></table></div>
         <div class="rh-block rh-lead"><p ${W("group:Blocks")}>Lead</p></div>
         <div class="legal-footer" ${W("legalText")}><div class="legal-title" ${W("legalTitle")}>L</div>text</div>
-        <section class="footnotes" ${W("bodyFontSize")}><hr ${W("bodyFontSize")}><ol><li ${W("bodyFontSize")}><p>n <a href="#r" ${W("bodyFontSize")}>↩</a></p></li></ol></section>
+        <p>Call<sup class="footnote-ref" ${W("footnotes")}><a href="#fn-1" ${W("footnotes")}>[1]</a></sup>, at the foot<a class="rh-fn" data-footnote-call="r1" ${W("footnotes")}></a>, a URL<a class="rhino-footnote" data-footnote-call="r2" ${W("urlDisplay")}></a></p>
+        <section class="footnotes" ${W("footnotes")}><hr ${W("footnotes")}><ol><li ${W("footnotes")}><p>n <a href="#r" ${W("footnotes")}>↩</a></p></li></ol></section>
       </div>
+      <div class="pagedjs_footnote_area" ${W("footnotes")}><div class="pagedjs_footnote_content" ${W("footnotes")}><div class="pagedjs_footnote_inner_content">
+        <span class="rh-fn" data-note="footnote" ${W("footnotes")}>Note <a href="#x" ${W("footnotes")}>l</a></span><span class="rhino-footnote" data-note="footnote" ${W("urlDisplay")}>https://x</span>
+      </div></div></div>
     </div>
   </div>
 </div>
@@ -1375,6 +1379,73 @@ async function settleTests() {
   check("appendix: every link reaches something", bad.length === 0, bad.join(" "));
   const none = buildHtml(main, "R", theme, NO_ASSETS, vars, [], { path: "Rapport/R.md", appendices: [] });
   check("appendix: none, no rules", !none.includes("rh-appendices"));
+}
+
+// 15. Footnotes at the bottom of the page (2.1), from the HTML Obsidian 1.15
+// gives for each syntax (tests/footnotes/obsidian-1.15.html).
+{
+  const sample = fs.readFileSync(path.join(process.cwd(), "tests/footnotes/obsidian-1.15.html"), "utf8");
+  const theme = { ...createBlankTheme(), showToc: false, showCover: false };
+  const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
+  const norm = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+  const end = parse(buildHtml(sample, "T", theme, NO_ASSETS, vars));
+  check("footnotes: by default the list at the end, as Obsidian writes it",
+    end.querySelectorAll("section.footnotes > ol > li").length === 5 && end.querySelectorAll("sup.footnote-ref").length === 7 &&
+    !end.querySelector(".rh-fn") && !buildHtml(sample, "T", theme, NO_ASSETS, vars).includes(".pagedjs_footnote_content::before"));
+  const html = buildHtml(sample, "T", { ...theme, footnotes: "page" }, NO_ASSETS, vars);
+  // Written out and parsed again, as the export's window does.
+  const doc = parse(html);
+  const notes = Array.from(doc.querySelectorAll(".rh-fn"));
+  check("footnotes: each call becomes its note, the list and the calls go",
+    notes.length === 7 && !doc.querySelector("section.footnotes, sup.footnote-ref, .footnote-backref") && !doc.body.textContent?.includes("\u21a9"),
+    `${notes.length} ${doc.querySelector("section.footnotes, sup.footnote-ref, .footnote-backref")?.outerHTML ?? ""}`);
+  check("footnotes: in the order of the calls, a note called three times thrice",
+    notes.map((n) => norm(n.textContent).slice(0, 12)).join("|") ===
+      ["Première not", "Note nommée ", "Première not", "Texte de la ", "Note appelée", "Note en plus", "Première not"].join("|"),
+    notes.map((n) => norm(n.textContent).slice(0, 12)).join("|"));
+  check("footnotes: each note stays where it is called once parsed again",
+    notes.map((n) => n.parentElement?.tagName).join(",") === "P,P,P,P,TD,P,LI" &&
+      norm(doc.querySelector("blockquote")?.textContent).includes("Deuxième paragraphe indenté de la note. une liste dans la note"),
+    notes.map((n) => n.parentElement?.tagName).join(","));
+  const phrasing = /^(A|ABBR|B|BR|CODE|DEL|EM|I|IMG|INPUT|MARK|S|SPAN|STRONG|SUB|SUP|U|SVG)$/;
+  const blocky = notes.flatMap((n) => Array.from(n.querySelectorAll("*"))).filter((e) => !phrasing.test(e.tagName));
+  check("footnotes: nothing but phrasing in a note", blocky.length === 0, blocky.map((e) => e.tagName).join(","));
+  const cit = notes[5];
+  check("footnotes: first paragraph unwrapped, the others and the list as spans",
+    cit.firstChild?.nodeType === 3 && cit.querySelectorAll(":scope > .rh-fn-p").length === 1 &&
+      cit.querySelectorAll(":scope > .rh-fn-ul > .rh-fn-li").length === 2, cit.innerHTML);
+  check("footnotes: inline note keeps its markup", notes[3].querySelector("strong")?.textContent === "gras");
+  const ids = Array.from(doc.querySelectorAll("[id]")).map((e) => e.id);
+  check("footnotes: no id written twice", new Set(ids).size === ids.length, ids.join(","));
+  const bad = Array.from(doc.querySelectorAll("body a[href]")).map((a) => a.getAttribute("href") ?? "")
+    .filter((h) => h.startsWith("#") && !doc.getElementById(h.slice(1)));
+  check("footnotes: no link to the list left", bad.length === 0, bad.join(" "));
+  check("footnotes: the area's rule only with notes at the bottom", html.includes(".pagedjs_footnote_content::before") &&
+    PRINT_CSS.includes(".rh-fn {\n  float: footnote;"));
+  const url = parse(buildHtml(sample, "T", { ...theme, footnotes: "page", urlDisplay: "footnote" }, NO_ASSETS, vars));
+  check("footnotes: a web address in a note is written inline, never a note in a note",
+    !url.querySelector(".rh-fn .rhino-footnote") && url.querySelector(".rh-fn .rhino-url")?.textContent === "(https://example.org)" &&
+      url.querySelectorAll(".rhino-footnote").length === 0);
+  // Two notes merged, their lists named alike: each call finds the list after it.
+  const one = (t: string) => `<p>Call<sup class="footnote-ref"><a class="footnote-link" href="#fn-1-x">[1]</a></sup></p>` +
+    `<section class="footnotes"><hr><ol><li id="fn-1-x"><p>${t}<a class="footnote-backref footnote-link" href="#fnref-1-x">↩︎</a></p></li></ol></section>`;
+  const merged = parse(buildMergedHtml([{ title: "A", bodyHtml: one("Note of A") }, { title: "B", bodyHtml: one("Note of B") }],
+    "M", { ...theme, footnotes: "page" }, NO_ASSETS, vars));
+  check("footnotes: merged notes keep their own notes",
+    Array.from(merged.querySelectorAll(".rh-fn")).map((n) => n.textContent).join("|") === "Note of A|Note of B");
+  const withAppendix = parse(buildHtml(one("Note of the report"), "R", { ...theme, footnotes: "page", internalLinks: "appendix" }, NO_ASSETS, vars, [],
+    { path: "R.md", appendices: [{ path: "E.md", title: "E", group: "", properties: [], bodyHtml: one("Note of the appendix") }] }));
+  check("footnotes: an appendix keeps its own notes",
+    Array.from(withAppendix.querySelectorAll(".rh-fn")).map((n) => n.textContent).join("|") === "Note of the report|Note of the appendix" &&
+      !withAppendix.querySelector("section.footnotes"));
+  // The contents and the bookmarks read a heading without its calls.
+  const titled = `<h2 data-heading="Context">Context<sup class="footnote-ref"><a class="footnote-link" href="#fn-1-y">[1]</a></sup></h2>` +
+    `<section class="footnotes"><ol><li id="fn-1-y"><p>Why.</p></li></ol></section>`;
+  for (const footnotes of ["end", "page"] as const) {
+    const toc = parse(buildHtml(titled, "T", { ...theme, showToc: true, footnotes }, NO_ASSETS, vars)).querySelector(".toc li");
+    check(`footnotes: contents entry without its call (${footnotes})`, norm(toc?.textContent) === "Context", toc?.textContent ?? "");
+  }
+  check("footnotes: bookmarks without the calls", html.includes('bare.querySelectorAll(".footnote-ref")'));
 }
 
 void layoutTests()

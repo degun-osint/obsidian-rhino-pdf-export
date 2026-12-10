@@ -96,7 +96,7 @@ const PICKS = {
     [".rh-caption", "imageCaptions"],
     [`${BODY} p a`, "linkColor"],
     [".rh-unlinked", "internalLinks"],
-    [".footnotes li", "bodyFontSize"],
+    [".footnotes li", "footnotes"],
     [`${BODY} p:not(.rh-block p, .callout p, li p, blockquote p, .footnotes p)`, "bodyFont"],
     [".pagedjs_margin-left", "margins"],
   ],
@@ -304,9 +304,16 @@ const INSPECT = `(() => {
   const deadLinks = [...document.querySelectorAll(".pagedjs_pages a[href]")]
     .map((a) => a.getAttribute("href"))
     .filter((h) => !/^(https?:|mailto:)/i.test(h) && !(h.startsWith("#") && document.getElementById(decodeURIComponent(h.slice(1)))));
+  // Footnotes at the foot of the page: the page of each call and of its note,
+  // and how far the call sits above the bottom of the text box.
+  const sheets = [...document.querySelectorAll(".pagedjs_page")];
+  const pageOf = (e) => (e ? sheets.indexOf(e.closest(".pagedjs_page")) : -1);
+  const notes = all("[data-footnote-call]").map((c) => ({ ref: c.dataset.ref, call: pageOf(c), note: pageOf(document.getElementById("note-" + c.dataset.ref)),
+    gap: Math.round(c.closest(".pagedjs_page_content").getBoundingClientRect().bottom - c.getBoundingClientRect().bottom), url: c.classList.contains("rhino-footnote") }));
+  const noteSplits = document.querySelectorAll(".pagedjs_footnote_area [data-split-from]").length;
   // paged.js marks each forced break; none inside an appendix.
   const appendixBreaks = [...document.querySelectorAll(".rh-appendix-body :is([data-break-before='page'], [data-break-before='always'])")].map((e) => norm(e.textContent).slice(0, 40));
-  return { deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  return { notes, noteSplits, deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -594,6 +601,44 @@ const SPECS = {
     check("tc: every line of the cut code blocks, once", lost.length === 0, `${lost.length} missing or repeated: ${lost.slice(0, 12).join(" ")}`);
     check("tc: END-MARKER", t.includes("END-MARKER"));
   },
+  fn: (r) => {
+    const away = r.notes.filter((n) => n.call !== n.note);
+    check("fn: each note at the foot of its call's page", r.notes.length === 28 && away.length === 0, `${r.notes.length} calls, away: ${JSON.stringify(away)}`);
+    // The fixture reaches the cases: a call on the last line of its page, a note cut by a page.
+    check("fn: a call on the last line of a page", r.notes.some((n) => n.gap < 16), JSON.stringify(r.notes.map((n) => n.gap)));
+    check("fn: a note continued on the next page", r.noteSplits > 0);
+    check("fn: no list of notes left", r.components[".footnotes li"] === 0);
+    check("fn: a long note in a cell does not widen its column", r.probes["fn-td"]?.width < 120, JSON.stringify(r.probes["fn-td"]?.width));
+    if (!hasPdftotext) return skip("fn: every word of every note in the PDF", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/fn.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const seen = new Map();
+    for (const m of t.matchAll(/\b[fghk](?:\d+|t|l)w\d{2}\b/g)) seen.set(m[0], (seen.get(m[0]) ?? 0) + 1);
+    const want = Array.from({ length: 24 }, (_, i) => Array.from({ length: 12 }, (_, w) => `f${i + 1}w${String(w + 1).padStart(2, "0")}`)).flat()
+      .concat([["fl", 40], ["gl", 30], ["hl", 8], ["kl", 8], ["ft", 50], ["gt", 40]].flatMap(([p, n]) => Array.from({ length: n }, (_, w) => `${p}w${String(w + 1).padStart(2, "0")}`)));
+    for (const m of t.matchAll(/\bfg\d{4}\b/g)) seen.set(m[0], (seen.get(m[0]) ?? 0) + 1);
+    want.push(...Array.from({ length: 1200 }, (_, w) => `fg${String(w + 1).padStart(4, "0")}`));
+    const missing = want.filter((w) => seen.get(w) !== 1);
+    check("fn: every word of every note, once", missing.length === 0 && seen.size === want.length, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
+    check("fn: END-MARKER, the last note, what follows a note taller than a page", ["END-MARKER", "FN-FIN", "APRES-GEANTE"].every((w) => t.includes(w)));
+    check("fn: no return arrow", !t.includes("\u21a9"));
+  },
+  fn2: (r) => {
+    const away = r.notes.filter((n) => n.call !== n.note);
+    check("fn2: six notes, the URL one among them, each on its call's page",
+      r.notes.length === 6 && r.notes.filter((n) => n.url).length === 1 && away.length === 0, JSON.stringify(r.notes));
+    check("fn2: contents without the note", JSON.stringify(r.toc) === JSON.stringify(["Contexte", "Suite"]), JSON.stringify(r.toc));
+    const titles = (r.structure?.outline ?? []).map((o) => o.title);
+    check("fn2: bookmarks without the note", titles.includes("Contexte") && !titles.some((t) => t.includes("NOTE")), JSON.stringify(titles));
+    if (!hasPdftotext) return skip("fn2: the notes in the PDF", "pdftotext not found, install poppler");
+    // string-set: in the margin box's generated content, read in the PDF.
+    const zones = r.pages.map((_, i) => band("fn2", i + 1, "top"));
+    check("fn2: {section} without the note", zones.includes("Contexte") && !zones.some((z) => z.includes("NOTE")), JSON.stringify(zones));
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/fn2.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const marks = [...t.matchAll(/^(\d+)\. ?(NOTE-[A-Z]+|https:\/\/example\.org\/source)/gm)].map((m) => `${m[1]} ${m[2]}`);
+    check("fn2: one counter, the URL note among the others, a note called twice printed twice",
+      JSON.stringify(marks) === JSON.stringify(["1 NOTE-TITRE", "2 NOTE-DEUX", "3 https://example.org/source", "4 NOTE-DEUX", "5 NOTE-LIGNE", "6 NOTE-FIN"]), JSON.stringify(marks));
+    check("fn2: a web address in a note written in it", t.includes("(https://example.org/dans-la-note)"));
+  },
   bk: (r) => {
     const p = r.probes;
     const clear = "rgba(0, 0, 0, 0)";
@@ -688,6 +733,16 @@ const SPECS = {
     specimenProduct("sp-full", r);
     check("sp-full: cover, then contents", r.pages[0]?.cover && r.toc.length >= 4, `${r.toc.length} entries`);
     check("sp-full: figure captioned", r.pages.some((p) => p.text.includes("Figure 1. Crane moves per week")));
+  },
+  "sp-fn": (r) => {
+    specimenProduct("sp-fn", r, true);
+    check("sp-fn: no list of notes left", r.components[".footnotes li"] === 0);
+    const away = r.notes.filter((n) => n.call !== n.note);
+    check("sp-fn: its note and its web addresses each at the foot of their call's page",
+      r.notes.length >= 2 && r.notes.some((n) => !n.url) && away.length === 0, JSON.stringify(r.notes));
+    if (!hasPdftotext) return skip("sp-fn: the note in the PDF", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/sp-fn.pdf`, "-"], { encoding: "utf8" }).stdout;
+    check("sp-fn: the note in the PDF, without its return arrow", t.includes("Port performance indicators") && !t.includes("\u21a9"));
   },
   "sp-minimal": (r) => specimenProduct("sp-minimal", r),
   "sp-dossier": (r) => specimenProduct("sp-dossier", r),
@@ -831,14 +886,15 @@ function specimenComplete(name, r) {
  * in the laid-out document, shaped (the blocks are tables or boxes, not
  * callouts), and it stays a few pages long, so a layout change repaginates fast.
  */
-function specimenProduct(name, r) {
+function specimenProduct(name, r, foot = false) {
+  // Footnotes at the foot of the page: no list at the end, nor its rule.
   const want = { ".rh-lead": 1, ".rh-memo": 1, ".rh-kv": 2, ".rh-kv-code": 6, ".rh-cards": 1, ".rh-cols": 1, ".rh-severity": 4,
-    ".mermaid svg": 1, "img": 1, ".footnotes li": 1, "table:not(.rh-block-table)": 1, "pre": 1, ".callout": 3, ".task-list-item": 2, "blockquote": 1, "h4": 1, "hr": 1 };
+    ".mermaid svg": 1, "img": 1, ".footnotes li": foot ? 0 : 1, "table:not(.rh-block-table)": 1, "pre": 1, ".callout": 3, ".task-list-item": 2, "blockquote": 1, "h4": 1, "hr": 1 };
   const missing = Object.entries(want).filter(([sel, n]) => (r.components?.[sel] ?? 0) < n).map(([sel, n]) => `${sel} ${r.components?.[sel] ?? 0}/${n}`);
   check(`${name}: every component of the specimen laid out`, missing.length === 0, missing.join(", "));
   const text = r.pages.map((p) => p.text).join(" ");
   const words = ["Throughput at the harbour", "Period", "Established", "Hypothesis", "rail operator", "Structural", "Rail spur.", "Records.",
-    "waiting_time", "Customs gate", "Rail operator's figures confirmed", "nobody was there", "Port performance indicators"];
+    "waiting_time", "Customs gate", "Rail operator's figures confirmed", "nobody was there", ...(foot ? [] : ["Port performance indicators"])];
   // Labels may be in capitals (text-transform shows in innerText).
   const lost = words.filter((w) => !text.toLowerCase().includes(w.toLowerCase()));
   check(`${name}: specimen text complete`, lost.length === 0, lost.join(", "));
@@ -948,7 +1004,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "fn", "fn2", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
 // A live-preview fixture is compared with its "-b" twin: render that first.
 for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);

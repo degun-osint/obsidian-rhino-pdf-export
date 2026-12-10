@@ -124,6 +124,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -271,6 +272,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -410,6 +412,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -541,6 +544,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -677,6 +681,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "A4",
     "orientation": "portrait",
     "margins": {
@@ -846,6 +851,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -1032,6 +1038,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "A3",
     "orientation": "landscape",
     "margins": {
@@ -1207,6 +1214,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -1370,6 +1378,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {
@@ -1526,6 +1535,7 @@
     "codeStyle": "dark",
     "ruleStyle": "gradient",
     "imageCaptions": "off",
+    "footnotes": "end",
     "pageSize": "Letter",
     "orientation": "landscape",
     "margins": {

@@ -38,6 +38,8 @@ write("sp-full", buildSpecimen({
   classificationText: "{fm.classification}", watermarkText: "DRAFT", imageCaptions: "below", urlDisplay: "footnote",
 } as PdfTheme, A));
 for (const t of BUILTIN_THEMES) write(`sp-${t.id}`, buildSpecimen(t, A));
+// sp-fn: its footnote and a web address at the foot of the page (2.1).
+write("sp-fn", buildSpecimen({ ...createBlankTheme(), ...bench, footnotes: "page", urlDisplay: "footnote" }, A));
 // Click to select (src/pick.ts): run.mjs clicks the laid-out specimen with the
 // classic cover and running elements (sp-full) and with Dossier's band cover
 // and zones (sp-dossier).

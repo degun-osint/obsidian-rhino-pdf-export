@@ -31,6 +31,15 @@ Big and circled numbers, in the accent color, apply to the top level of a list a
 
 With **Image captions** set to `below`, the text of an image link is printed under the image: `![[plan.png|Plan of the yard]]` or `![Plan of the yard](plan.png)`. A size (`![[plan.png|300]]`) or a file name is never taken for a caption, and a caption never starts a page without its image.
 
+## Footnotes
+
+**Footnotes** (`footnotes`) chooses where the notes of `[^1]` and `^[…]` are printed:
+
+- `end` (**List at the end of the note**): the list Obsidian writes, after the text, numbered in order of appearance. The default, and the only choice before 2.1;
+- `page` (**At the bottom of the page**): each note at the foot of the page where it is called, under a short rule. A note longer than the room left continues at the foot of the next page.
+
+At the bottom of the page, the notes and the web addresses sent to notes by **External links** share one numbering. A note called twice prints twice, with two numbers. A web address inside a note is written after its link, in parentheses. A note called from a heading stays out of the table of contents, the bookmarks and the running header.
+
 ## Callouts
 
 Every standard Obsidian callout type prints with its color and icon: `note`, `abstract` (`summary`, `tldr`), `info`, `tip` (`hint`, `important`), `success` (`check`, `done`), `question` (`help`, `faq`), `warning` (`caution`, `attention`), `failure` (`fail`, `missing`), `danger` (`error`), `bug`, `example`, `quote` (`cite`). Nested callouts work, and a callout title is never left alone at the bottom of a page.

@@ -8,6 +8,7 @@ rhino-pdf:
   showCover: false
   showToc: false
   urlDisplay: footnote
+  footnotes: page
   includeMetadata: true
   showLegal: true
   legalTitle: Legal notice
@@ -30,10 +31,12 @@ The registers used for the report are the [Westmere register of beneficial owner
 
 ## Footnotes
 
-Markdown footnotes are printed at the end of the note, numbered, with a link back to their place in the text.[^rating] Obsidian numbers them in order of appearance.[^order]
+**Footnotes** (`footnotes`) chooses where Markdown footnotes go. This note sets `page`: each note is printed at the foot of the page where it is called.[^rating] The default, `end`, prints them as a numbered list at the end of the note, as Obsidian shows them.[^order]
+
+At the bottom of the page, notes and web addresses share one numbering, in order of appearance. A note can be written in line, too.^[Like this one, written `^[…]` where it is called.]
 
 [^rating]: The rating grid combines the reliability of the source (A to E) with the credibility of the information (1 to 5).
-[^order]: Whatever the label written in the note: `[^rating]` prints as 1 here.
+[^order]: Whatever the label written in the note: `[^rating]` prints with the number of its place, not its label.
 
 ## Page breaks
 

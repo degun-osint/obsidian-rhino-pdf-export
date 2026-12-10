@@ -501,6 +501,16 @@ export const FIELDS = {
       options: [["off", "None"], ["below", "Below the image"]],
     },
   },
+  // 2.1: until then the notes were the list Obsidian writes at the end of the
+  // note, which stays the default.
+  footnotes: {
+    kind: "enum", effect: "structure", default: "end", values: ["end", "page"], doc: true,
+    ui: {
+      label: "Footnotes",
+      desc: "Where the notes of [^1] and ^[…] go. At the bottom of the page, each note sits on the page of its call; a note called twice prints twice.",
+      options: [["end", "List at the end of the note"], ["page", "At the bottom of the page"]],
+    },
+  },
 
   pageSize: {
     kind: "enum", effect: "layout", default: "A4", values: PAGE_SIZES, doc: true,
@@ -621,7 +631,7 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   { heading: "Heading 4", fields: ["h4Size", "h4Weight", "h4Color", "h4Case", "h4LetterSpacing", "h4Decoration"] },
   {
     heading: "Components",
-    fields: ["listNumberStyle", "bulletStyle", "tableStyle", "tableHeader", "tableHeaderCase", "quoteStyle", "calloutStyle", "codeStyle", "ruleStyle", "imageCaptions"],
+    fields: ["listNumberStyle", "bulletStyle", "tableStyle", "tableHeader", "tableHeaderCase", "quoteStyle", "calloutStyle", "codeStyle", "ruleStyle", "imageCaptions", "footnotes"],
   },
   {
     heading: "Blocks",

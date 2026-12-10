@@ -67,7 +67,13 @@ const CONTEXTS: readonly Rule[] = [
   [".toc", "tocStyle"],
   [".legal-title", "legalTitle"],
   [".legal-footer", "legalText"],
-  [".footnotes", "bodyFontSize"],
+  // Footnotes: a URL one (call and note), then the others, at the end of the
+  // note or at the foot of the page, and their calls.
+  [".rhino-footnote", "urlDisplay"],
+  [".rh-fn", "footnotes"],
+  [".pagedjs_footnote_area", "footnotes"],
+  [".footnote-ref", "footnotes"],
+  [".footnotes", "footnotes"],
   // Its highlighted tokens are the code block, not inline code.
   ["pre", "codeStyle"],
 ];

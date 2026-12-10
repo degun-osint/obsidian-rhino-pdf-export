@@ -1362,6 +1362,19 @@
            "below": "Below the image"
           }
          }
+        },
+        {
+         "name": "Footnotes",
+         "desc": "Where the notes of [^1] and ^[…] go. At the bottom of the page, each note sits on the page of its call; a note called twice prints twice.",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:footnotes",
+          "options": {
+           "end": "List at the end of the note",
+           "page": "At the bottom of the page"
+          }
+         }
         }
        ]
       },
@@ -3582,6 +3595,19 @@
    ]
   },
   {
+   "control": "dropdown Footnotes",
+   "effects": [
+    {
+     "value": "page",
+     "wrote": {
+      "footnotes": "page"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "color Critical",
    "effects": [
     {
@@ -5232,6 +5258,7 @@
    "codeStyle": "dark",
    "ruleStyle": "gradient",
    "imageCaptions": "off",
+   "footnotes": "end",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -5361,6 +5388,7 @@
    "codeStyle": "light",
    "ruleStyle": "line",
    "imageCaptions": "off",
+   "footnotes": "end",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -5490,6 +5518,7 @@
    "codeStyle": "dark",
    "ruleStyle": "line",
    "imageCaptions": "off",
+   "footnotes": "end",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -5619,6 +5648,7 @@
    "codeStyle": "light",
    "ruleStyle": "dots",
    "imageCaptions": "below",
+   "footnotes": "end",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -5748,6 +5778,7 @@
    "codeStyle": "light",
    "ruleStyle": "line",
    "imageCaptions": "off",
+   "footnotes": "end",
    "pageSize": "A4",
    "orientation": "portrait",
    "margins": {
@@ -5877,6 +5908,7 @@
   "codeStyle": "dark",
   "ruleStyle": "gradient",
   "imageCaptions": "off",
+  "footnotes": "end",
   "pageSize": "A4",
   "orientation": "portrait",
   "margins": {
@@ -5996,6 +6028,7 @@
   "codeStyle",
   "ruleStyle",
   "imageCaptions",
+  "footnotes",
   "pageSize",
   "orientation",
   "margins",

@@ -191,6 +191,57 @@ a { color: var(--rh-link); }
   text-decoration: none;
 }
 
+/* --- Footnotes at the bottom of the page (footnotes: page) ---
+   The note stands where it is called (render.ts, applyFootnotes) and paged.js
+   moves it to the foot of the page, numbered with the URL footnotes. Its
+   blocks are spans (a block in a paragraph would close it). The call paged.js
+   writes in the text takes the note's classes: color and line kept. */
+.rh-fn {
+  float: footnote;
+  font-size: calc(var(--rh-font-size) * 0.8);
+  line-height: 1.4;
+  color: var(--rh-text);
+  text-align: left;
+  font-weight: normal;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* Never laid out in the text: paged.js moves a note it finds on the page,
+   by its left edge, and a long note shown in line (a narrow column) pushed
+   its own row off the page first, then stayed in the cell. Hidden, the note
+   is always found; paged.js still drops it when its call is off the page. */
+.pagedjs_page_content .rh-fn[data-note] { display: none; }
+.rh-fn[data-footnote-call] {
+  color: inherit;
+  text-decoration: none;
+}
+/* paged.js writes the number in super position, which a font without
+   superscript glyphs (Georgia) prints full size on the baseline. */
+.rh-fn[data-footnote-call]::after {
+  vertical-align: super;
+  font-size: 0.7em;
+  line-height: 0;
+  font-variant-position: normal;
+}
+/* A note cut by a page: paged.js justifies its last line whatever the
+   note's alignment, and with it the last line of each of its paragraphs. */
+.rh-fn[data-align-last-split-element] { text-align-last: auto; }
+[class^="rh-fn-"] { display: block; }
+.rh-fn-p { margin-top: 1mm; }
+.rh-fn-ul, .rh-fn-ol { padding-left: 4mm; counter-reset: list-item; }
+.rh-fn-li { display: list-item; }
+.rh-fn-ul > .rh-fn-li { list-style-type: disc; }
+.rh-fn-ol > .rh-fn-li { list-style-type: decimal; }
+.rh-fn-blockquote { padding-left: 3mm; border-left: 2px solid var(--rh-rule); }
+.rh-fn-pre { white-space: pre-wrap; font-family: var(--rh-font-code); }
+.rh-fn-table { display: table; border-collapse: collapse; }
+.rh-fn-thead { display: table-header-group; }
+.rh-fn-tbody { display: table-row-group; }
+.rh-fn-tr { display: table-row; }
+.rh-fn-td, .rh-fn-th { display: table-cell; padding: 0 2mm 0 0; }
+.rh-fn-th { font-weight: bold; }
+
 /* --- Cover page --- */
 .cover {
   text-align: center;

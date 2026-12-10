@@ -22,7 +22,7 @@ The repository holds a folder of notes made to be exported, [`rhino-pdf-demo`](h
 | Tables across pages | A long table, a repeated header row, a table too wide for the page | Report |
 | Language and hyphenation | A French text, hyphenated, on A5 pages | Academic |
 | Linked notes | The notes it links to, added as [appendices](./exporting#links-between-notes); links to headings | Report |
-| Links, footnotes and breaks | Link addresses as footnotes, manual page breaks, a legal notice, PDF properties | Report |
+| Links, footnotes and breaks | Link addresses and footnotes at the bottom of the page, manual page breaks, a legal notice, PDF properties | Report |
 | Merged report | A folder exported as one PDF, notes ordered by their `order` key | your choice |
 
 Open the frontmatter of a note, change a value, and export again: it is the quickest way to see what a setting does.
