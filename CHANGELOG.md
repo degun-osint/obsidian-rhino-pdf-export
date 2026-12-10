@@ -4,9 +4,27 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.1.0] - 2026-12-10
+
+A theme's colors can be generated from one color or from the logo, in two
+harmonies, readable in print. Footnotes can print at the bottom of the page
+where they are called, and long tables keep all their text: a row taller
+than a page fills every column on each page it crosses, and a row too tall
+to sit under the header is split there instead of leaving the header alone.
+Spaces and code indentation are kept where a cut paragraph, cell or code
+block continues. Themes and rhino-pdf blocks of earlier versions load
+unchanged, and exports that use none of this look the same.
 
 ### Added
+- **Generate colors**, in the theme editor and on a theme's settings page:
+  the theme's colors from one main color, typed or read from an image of the
+  vault such as the logo (its main colors, greys left out). Two palettes,
+  monochrome and complementary, each shown with a sample. Applying one sets
+  16 colors, from primary and accent to the card and severity colors; the
+  page background, watermark and classification colors are kept. Every text
+  color meets a contrast of 4.5:1 with what it is printed on, so a light
+  main color is darkened, and the dialog says so. In the editor one Undo
+  takes the palette back; the settings page asks first.
 - **Footnotes at the bottom of the page**: the new **Footnotes** setting
   (`footnotes`, Components group, per note too) prints each note of `[^1]`
   or `^[…]` at the foot of the page where it is called, under a short rule,
@@ -20,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shows its own number at the second call instead of Obsidian's `[1-1]`.
 
 ### Fixed
+- Theme editor: the margins row no longer squeezes its name into a column
+  of single letters in the narrow settings column. Name and description sit
+  above, the four inputs below at equal widths.
 - A table row taller than a page fills each of its columns on every page it
   crosses. The cells after the one the page cut started on the next page,
   leaving their columns empty: a row of giant cards printed its second card
@@ -567,6 +588,7 @@ them, the export modal has the last word.
   PDF bookmarks, custom themes (JSON import/export), batch and merge export, and
   per-note `rhino-pdf` frontmatter overrides.
 
+[2.1.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.1.0
 [2.0.1]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.0.1
 [2.0.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/2.0.0
 [1.6.0]: https://github.com/degun-osint/obsidian-rhino-pdf-export/releases/tag/1.6.0

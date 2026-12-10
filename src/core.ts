@@ -24,3 +24,5 @@ export type { Gallery } from "./tiles";
 export { buildSpecimen, specimenBody, SPECIMEN_TITLE, SPECIMEN_FRONTMATTER } from "./specimen";
 export { pickTarget, pickScript, parsePick, groupOf, PICK_PREFIX } from "./pick";
 export type { Pick } from "./pick";
+export { generatePalette, imageColors, contrast, isGrey, isDarkPage, PALETTE_KEYS } from "./palette";
+export type { Harmony, Palette, PaletteInput, PaletteResult } from "./palette";

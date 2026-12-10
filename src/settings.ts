@@ -16,6 +16,7 @@ import { isCssLength, isFontStack, isLangTag, sanitizeTheme } from "./frontmatte
 import { customCssProblem } from "./css-guard";
 import { renderFontSetting } from "./font-rows";
 import { confirm } from "./confirm";
+import { PaletteModal } from "./palette-ui";
 
 /** A theme value the editor can write: every registry field, and the name. */
 type EditorKey = ThemeKey | "name";
@@ -304,6 +305,13 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
             },
             { name: "Theme name", visible: exists, control: { type: "text", key: `${theme.id}:name` } },
             ...this.groupItems(theme, first, exists),
+            {
+              name: "Generate colors",
+              desc: "From a main color or an image such as the logo: the theme's colors, in two harmonies.",
+              searchable: false,
+              visible: exists,
+              render: (setting: Setting) => this.renderPaletteRow(setting, theme, name),
+            },
           ],
         },
         ...rest.map((group) => ({
@@ -315,6 +323,36 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
         })),
       ],
     };
+  }
+
+  /**
+   * Generate colors on a theme page: no Undo here, so a confirmation first.
+   * The page's color pickers do not read their value again on their own
+   * (refreshDomState() only redoes visible and disabled): the tab is redrawn,
+   * which brings the same page back, unless the theme was renamed on this
+   * page. Obsidian finds the page by its name, and update() would then leave
+   * an empty page: the pickers show the new colors once the page is opened
+   * again.
+   */
+  private renderPaletteRow(setting: Setting, theme: PdfTheme, page: string): void {
+    setting.addButton((btn) => btn.setButtonText("Generate…").onClick(() => {
+      new PaletteModal(this.app, theme, async (colors) => {
+        if (!(await confirm(this.app, `Replace the colors of "${theme.name}" with this palette? The settings have no undo: the theme editor ("Edit visually") does.`, "Replace"))) {
+          return false;
+        }
+        Object.assign(theme, colors);
+        await this.plugin.saveSettings();
+        const index = this.plugin.settings.themes.indexOf(theme);
+        if (index >= 0 && pageNames(this.plugin.settings.themes)[index] === page) {
+          this.listStale = false;
+          this.update();
+        } else {
+          this.listStale = true;
+          new Notice("Colors saved. Leave this page and open it again to see them.");
+        }
+        return true;
+      }).open();
+    }));
   }
 
   /**

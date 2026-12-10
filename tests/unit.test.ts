@@ -24,6 +24,7 @@ import { applyThemeStyle, applyThemeStyleScript, canPaint, changeEffect, paintSt
 import { groupOf, parsePick, pickRuleOf, pickScript, pickTarget, PICK_PREFIX, PICK_RULES, type Pick } from "../src/pick";
 import { EDITOR_GROUPS } from "../src/schema";
 import { MERGE_MS, ThemeDraft } from "../src/theme-draft";
+import { contrast, generatePalette, imageColors, isGrey, PALETTE_KEYS, parseHex, type Palette } from "../src/palette";
 import { applyPatchInPlace, noteBlock, noteKeys, noteTheme, setByNote, themePatch } from "../src/doc-session";
 import { storedTheme } from "../src/schema";
 import { JSDOM } from "jsdom";
@@ -1468,6 +1469,121 @@ async function settleTests() {
     check(`footnotes: contents entry without its call (${footnotes})`, norm(toc?.textContent) === "Context", toc?.textContent ?? "");
   }
   check("footnotes: bookmarks without the calls", html.includes('bare.querySelectorAll(".footnote-ref")'));
+}
+
+// Generate colors (2.1): every palette readable where the stylesheet prints
+// text, written as colors the validator keeps, one Undo step in the editor.
+{
+  const seeds = ["#0b3c5d", "#ffd400", "#ffee00", "#e63946", "#2a9d8f", "#7b2cbf", "#3361aa", "#0000ff", "#00ff00", "#ff00ff",
+    "#808080", "#000000", "#ffffff", "#f3e9dc", "#663300", "#abc"];
+  // Text and the color it is printed on: [text, background, ratio].
+  const pairs = (c: Palette, bg: string): [string, string, string, number][] => [
+    ["text on page", c.textColor, bg, 7], ["text on surface", c.textColor, c.surfaceColor, 7],
+    ["primary on page", c.primaryColor, bg, 4.5], ["primary on surface (minimal cover)", c.primaryColor, c.surfaceColor, 4.5],
+    ["white on primary", "#ffffff", c.primaryColor, 4.5], ["accent on page", c.accentColor, bg, 4.5],
+    ["white on accent", "#ffffff", c.accentColor, 4.5], ["muted on page", c.mutedColor, bg, 4.5],
+    ["running on page", c.runningColor, bg, 4.5], ["link on page", c.linkColor, bg, 4.5],
+    ...(["severityCritical", "severityHigh", "severityModerate", "severityLow"] as const)
+      .map((k): [string, string, string, number] => [`white on ${k}`, "#ffffff", c[k], 4.5]),
+  ];
+  const bad: string[] = [];
+  const invalid: string[] = [];
+  let made = 0;
+  for (const pageBackground of ["#ffffff", "#fbf7ef"]) {
+    for (const seed of seeds) {
+      for (const harmony of ["mono", "complementary"] as const) {
+        const r = generatePalette({ seed, pageBackground }, harmony);
+        if (!r) {
+          if (harmony !== "complementary" || !isGrey(seed)) bad.push(`${seed} ${harmony}: no palette`);
+          continue;
+        }
+        made++;
+        for (const [what, fg, bg, ratio] of pairs(r.colors, pageBackground)) {
+          if (contrast(fg, bg) < ratio) bad.push(`${seed} ${harmony} on ${pageBackground}: ${what} ${contrast(fg, bg).toFixed(2)}`);
+        }
+        const kept = sanitizeTheme({ ...createBlankTheme(), ...r.colors }, createBlankTheme()).theme as unknown as Record<string, string>;
+        for (const key of PALETTE_KEYS) {
+          if (!/^#[0-9a-f]{6}$/.test(r.colors[key]) || kept[key] !== r.colors[key]) invalid.push(`${seed} ${key}=${r.colors[key]}`);
+        }
+      }
+    }
+  }
+  check("palette: a palette for every seed, no complement for a grey", made === 2 * (seeds.length * 2 - 4), String(made));
+  check("palette: every text readable on what it is printed on", bad.length === 0, bad.slice(0, 6).join("; "));
+  check("palette: every color a #rrggbb the validator keeps", invalid.length === 0, invalid.slice(0, 6).join("; "));
+  check("palette: the page background, watermark and classification are not written",
+    !(PALETTE_KEYS as readonly string[]).some((k) => ["pageBackground", "watermarkColor", "classificationColor"].includes(k)));
+  check("palette: the cover background is never the primary (band and minimal covers print the primary on it)",
+    seeds.every((seed) => { const r = generatePalette({ seed }, "mono"); return !r || r.colors.coverBackground !== r.colors.primaryColor; }));
+
+  const dossier = generatePalette({ seed: "#0b3c5d" }, "mono");
+  check("palette: a dark seed is kept as it is", dossier?.colors.primaryColor === "#0b3c5d" && dossier.darkened === false, JSON.stringify(dossier));
+  check("palette: second card as the stylesheet mixes it (Dossier's #608096)", dossier?.colors.cardColor2 === "#608096", dossier?.colors.cardColor2);
+  const yellow = generatePalette({ seed: "#ffd400" }, "mono");
+  check("palette: a light seed is darkened, and says so", yellow?.darkened === true && yellow.colors.primaryColor !== "#ffd400");
+  const hue = (hex: string) => {
+    const [r, g, b] = parseHex(hex) ?? [0, 0, 0];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max === min) return -1;
+    const d = max - min;
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  const sev = generatePalette({ seed: "#2a9d8f" }, "complementary");
+  check("palette: severity colors keep their hue (critical red, low green)",
+    !!sev && (hue(sev.colors.severityCritical) < 20 || hue(sev.colors.severityCritical) > 340) && hue(sev.colors.severityLow) > 90 && hue(sev.colors.severityLow) < 160,
+    sev ? `${sev.colors.severityCritical} ${sev.colors.severityLow}` : "");
+  const blue = generatePalette({ seed: "#3361aa" }, "complementary");
+  check("palette: the complementary accent is across the wheel",
+    !!blue && (() => { const d = (hue(blue.colors.accentColor) - hue(blue.colors.primaryColor) + 360) % 360; return Math.min(d, 360 - d) > 140; })(),
+    blue ? `${blue.colors.primaryColor} ${blue.colors.accentColor}` : "");
+  const again = (["#3361aa", "#ffd400", "#000000", "#2a9d8f"] as const).filter((seed) => {
+    const first = generatePalette({ seed }, "mono");
+    if (!first) return true;
+    const { severityCritical, severityHigh, severityModerate, severityLow } = first.colors;
+    const second = generatePalette({ seed, severities: { severityCritical, severityHigh, severityModerate, severityLow } }, "mono");
+    return JSON.stringify(second?.colors) !== JSON.stringify(first.colors);
+  });
+  check("palette: applying the same color again gives the same palette (no drift of the severities)", again.length === 0, again.join(" "));
+  check("palette: same input, same palette", JSON.stringify(generatePalette({ seed: "#e63946" }, "mono")) === JSON.stringify(generatePalette({ seed: "#e63946" }, "mono")));
+  check("palette: no palette for a color that is not hex", generatePalette({ seed: "navy" }, "mono") === null);
+
+  // An image as RGBA pixels: a white background, a red shape with a lighter
+  // anti-aliased edge, a smaller blue mark, black lettering, transparency.
+  const px: number[] = [];
+  const add = (rgba: [number, number, number, number], n: number) => { for (let i = 0; i < n; i++) px.push(...rgba); };
+  add([255, 255, 255, 255], 2000);
+  add([200, 30, 45, 255], 900);
+  add([214, 70, 82, 255], 120);
+  add([20, 60, 160, 255], 300);
+  add([10, 10, 10, 255], 400);
+  add([0, 200, 0, 0], 500);
+  const found = imageColors(px);
+  check("image colors: the main colors, most present first, edge and greys left out",
+    found.length === 2 && (hue(found[0]) < 15 || hue(found[0]) > 345) && hue(found[1]) > 200 && hue(found[1]) < 240, JSON.stringify(found));
+  const bw: number[] = [];
+  for (let i = 0; i < 500; i++) bw.push(...(i % 2 ? [255, 255, 255, 255] : [0, 0, 0, 255]), 128, 128, 128, 255);
+  check("image colors: a black and white logo has none", imageColors(bw).length === 0);
+  check("image colors: a transparent image has none", imageColors([255, 0, 0, 0, 0, 0, 255, 10]).length === 0);
+
+  // One Undo step for the whole palette, and redo brings it back.
+  let clock = 0;
+  const start = createBlankTheme();
+  const d = new ThemeDraft(start, () => clock);
+  d.set("primaryColor", "#111111");
+  clock += 10;
+  const colors = (generatePalette({ seed: "#3361aa" }, "mono") as { colors: Palette }).colors;
+  const keys = d.setMany(colors);
+  check("draft: setMany changes the palette's keys", keys.length > 10 && d.theme.accentColor === colors.accentColor);
+  clock += 10;
+  d.set("accentColor", "#222222");
+  d.undo();
+  const undone = d.undo();
+  check("draft: one Undo takes the whole palette back", d.theme.primaryColor === "#111111" && d.theme.accentColor === start.accentColor && undone.length === keys.length, JSON.stringify(undone));
+  d.redo();
+  check("draft: Redo brings it back", d.theme.primaryColor === colors.primaryColor && d.theme.surfaceColor === colors.surfaceColor);
+  check("draft: setMany with nothing new is no step", d.setMany({ primaryColor: colors.primaryColor }).length === 0);
 }
 
 void layoutTests()
