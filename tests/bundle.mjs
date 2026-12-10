@@ -5,6 +5,7 @@ import { mkdirSync } from "fs";
 import { resolve } from "path";
 import { fileURLToPath } from "url";
 import { bundleDefines } from "../scripts/defines.mjs";
+import { pdfLibSource } from "../scripts/pdf-lib-source.mjs";
 
 export const testsDir = fileURLToPath(new URL(".", import.meta.url));
 export const outDir = testsDir + "out/";
@@ -47,7 +48,7 @@ export async function bundle(entry, { outdir = outDir, srcRoot, defines, mockObs
     alias: mockObsidian ? { obsidian: testsDir + "mocks/obsidian.ts" } : {},
     define: defines ?? bundleDefines("test"),
     loader: { ".css": "text", ".txt": "text" },
-    plugins: srcRoot ? [swapSrc] : [],
+    plugins: srcRoot ? [pdfLibSource, swapSrc] : [pdfLibSource],
   });
   return outfile;
 }

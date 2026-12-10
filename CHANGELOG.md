@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Notices of the review of Obsidian's community plugins: the bundle no longer
+  carries the ES5 helpers of pdf-lib's npm build (pdf-lib is now compiled from
+  its sources, with an identical result), nor any `atob`/`btoa` call. No
+  change to exports.
+
+### Documentation
+- The README and the privacy page say what the plugin does with files outside
+  the vault: it writes the PDF where you choose and uses a private temporary
+  folder, and reads such a file only when you point to it.
+
 ## [2.0.1] - 2026-12-10
 
 ### Fixed

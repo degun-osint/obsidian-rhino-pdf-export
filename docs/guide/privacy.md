@@ -11,6 +11,10 @@ An export fetches nothing on its own.
 
 The documents being previewed or exported are written to a temporary folder readable by your account only, created for the session and removed when the plugin unloads. Folders left behind by a crash are removed after a day.
 
+## Files outside the vault
+
+The plugin uses Node's file system module, which the review of community plugins reports, for two things only: writing the PDF where you choose (save dialog, or folder dialog of a folder export), which can be outside the vault, and the temporary folder above. Notes, logos and fonts are read through the vault. A file outside the vault is read only when you point to it: a theme file you import, or an image a note embeds by its absolute path.
+
 ## Scripts in notes
 
 A script written in a note is not run in the document that becomes the PDF.

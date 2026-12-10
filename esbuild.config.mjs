@@ -1,6 +1,7 @@
 import esbuild from "esbuild";
 import { readFileSync } from "fs";
 import { bundleDefines } from "./scripts/defines.mjs";
+import { pdfLibSource } from "./scripts/pdf-lib-source.mjs";
 
 const prod = process.argv[2] === "production";
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
@@ -38,6 +39,8 @@ const context = await esbuild.context({
   // The print stylesheet (src/print.css) and paged.js (src/vendor/*.txt) are
   // strings in the bundle.
   loader: { ".css": "text", ".txt": "text" },
+  // pdf-lib from its TypeScript sources: no ES5 helpers in the bundle.
+  plugins: [pdfLibSource],
 });
 
 if (prod) {
