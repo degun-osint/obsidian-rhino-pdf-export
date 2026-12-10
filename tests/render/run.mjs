@@ -596,6 +596,13 @@ const SPECS = {
     check("rh: a row that breaks under the header keeps it on each page", bare.length === 0, bare.join(" "));
     check("rh: a first row that cannot break goes without the header, alone on its page", on("R-14-1").every((pg) => !pg.includes("HEAD-14")) && on("HEAD-14").length === 1, JSON.stringify(on("HEAD-14").map((pg) => pg.slice(0, 60))));
   },
+  tl: () => {
+    if (!hasPdftotext) return skip("tl: every word of the tall rows in the PDF, once", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/tl.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const want = Array.from({ length: 10 }, (_, i) => ["E", "F"].flatMap((p) => Array.from({ length: 400 }, (_, w) => `${p}${i + 1}x${String(w + 1).padStart(3, "0")}`))).flat();
+    const wrong = want.filter((w) => (t.match(new RegExp(`\\b${w}\\b`, "g")) ?? []).length !== 1);
+    check("tl: every word of the tall rows in the PDF, once", wrong.length === 0 && t.includes("END-MARKER"), `${wrong.length}: ${wrong.slice(0, 10).join(" ")}`);
+  },
   tf: (r) => {
     // 240 px wide, it shrinks with its column (max-width: 100 %): 121 px, as
     // in an auto table. Measured before it loaded, its column would collapse
@@ -605,15 +612,16 @@ const SPECS = {
     if (!hasPdftotext) return skip("tf: every word of the tables in the PDF", "pdftotext not found, install poppler");
     const t = spawnSync("pdftotext", ["-raw", `${dir}/tf.pdf`, "-"], { encoding: "utf8" }).stdout;
     const count = (re) => (t.match(re) ?? []).length;
-    const missing = ["B", "C"].flatMap((p) => Array.from({ length: 700 }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}`))
+    const missing = [["B", 700], ["C", 700], ["E", 700], ["F", 700], ["G", 400]].flatMap(([p, n]) => Array.from({ length: n }, (_, i) => `${p}${String(i + 1).padStart(3, "0")}`))
       .filter((w) => count(new RegExp(`\\b${w}\\b`, "g")) !== 1);
     // Each long cell starts on the first page of the row: paged.js alone
     // sent every cell after the cut one whole to the next page.
     const first = t.split("\f").find((pg) => pg.includes("B001")) ?? "";
-    check("tf: a row taller than a page fills each of its columns on each page", first.includes("C001"), first.slice(0, 80));
+    const first2 = t.split("\f").find((pg) => /\bE001\b/.test(pg)) ?? "";
+    check("tf: a row taller than a page fills each of its columns on each page", first.includes("C001") && /\bF001\b/.test(first2) && /\bG001\b/.test(first2), first.slice(0, 80) + " / " + first2.slice(0, 80));
     check("tf: every word of a row taller than a page, once", missing.length === 0, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
     check("tf: the last column of a table wider than the page", distinct(t, /WIDE-(\d)/g) === 6, t.match(/WIDE-\d/g)?.join(" "));
-    check("tf: all rows of a long table, and what follows the tables", distinct(t, /COL-(\d+)/g) === 60 && ["DFIN", "APRES-HAUTE", "APRES-PLIE", "END-MARKER"].every((w) => t.includes(w)));
+    check("tf: all rows of a long table, and what follows the tables", distinct(t, /COL-(\d+)/g) === 60 && ["DFIN", "APRES-HAUTE", "AVANT-HAUTE", "APRES-HAUTE-2", "APRES-PLIE", "END-MARKER"].every((w) => t.includes(w)));
   },
   tc: () => {
     if (!hasPdftotext) return skip("tc: every word of the cut cells in the PDF", "pdftotext not found, install poppler");
@@ -1064,7 +1072,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tc", "fn", "fn2", "rf", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tl", "tc", "fn", "fn2", "rf", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
 // A live-preview fixture is compared with its "-b" twin: render that first.
 for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);

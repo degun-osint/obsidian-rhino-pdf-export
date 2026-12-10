@@ -4,7 +4,7 @@ Nothing to set: every theme lays out long and wide tables this way.
 
 - A table cut by a page repeats its header row at the top of each page it continues on.
 - Column widths are measured once, on the whole table, and kept on every page.
-- A row stays whole on its page, unless it is taller than what a page holds under the header row: then it is split across pages, and each of its cells fills its column down to the bottom of every page. A cell that calls a note printed at the bottom of the page (**Footnotes**) starts on the next page instead, with its note.
+- A row stays whole on its page, unless it is taller than what a page holds under the header row: then it is split across pages, and each of its cells fills its column down to the bottom of every page. A cell that calls a note printed at the bottom of the page (**Footnotes**) waits instead until the cells before it are finished, then runs on with its notes.
 - A table header, or a heading right before a table, is never left alone at the bottom of a page.
 
 <div class="pages">

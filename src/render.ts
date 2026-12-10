@@ -952,7 +952,7 @@ function buildHandlersScript(): string {
         function cutIn(cell, bounds) {
           var beyond = function(e) {
             return Array.prototype.some.call(e.getClientRects(), function(r) {
-              return r.width + r.height > 0 && r.bottom > bounds.bottom + 1;
+              return r.width + r.height > 0 && r.bottom > bounds.bottom;
             });
           };
           var cut = document.createRange();
@@ -985,6 +985,15 @@ function buildHandlersScript(): string {
             }
           }
           return null;
+        }
+        // The lowest point of what a cell draws: its text, and the boxes of
+        // the elements in it.
+        function inkBottom(cell) {
+          var all = document.createRange();
+          all.selectNodeContents(cell);
+          return Array.prototype.reduce.call(all.getClientRects(), function(m, b) {
+            return b.width + b.height > 0 ? Math.max(m, b.bottom) : m;
+          }, -Infinity);
         }
         // The page's copy ends on its last line, not on breaks or blanks.
         function trimEnd(from, stop) {
@@ -1041,12 +1050,29 @@ function buildHandlersScript(): string {
                 row.appendChild(c.cloneNode(false));
                 return;
               }
-              var copy = c.cloneNode(true);
-              row.appendChild(copy);
-              copy.setAttribute("data-split-to", copy.getAttribute("data-ref"));
-              var cut = cutIn(copy, bounds);
-              var rest = cut ? cut.extractContents() : null;
-              if (cut) trimEnd(cut.startContainer.nodeType === 1 ? cut.startContainer : cut.startContainer.parentElement, copy);
+              // Cut by the letters, then checked by all that is drawn: the
+              // box of an inline element (code) reaches below its letters,
+              // and the bottom borders of the cell and row stay (paged.js
+              // takes away only the padding of a split element). Past the
+              // page by a single pixel, Chromium breaks the row again and
+              // sends its last lines (two at least: widows) to the next
+              // column, off the sheet; Chromium also rounds the page's
+              // height, hence 2 pixels to spare. Then cut higher by as much.
+              var copy, rest, limit = bounds.bottom;
+              for (var i = 0; i < 4; i++) {
+                if (copy) copy.remove();
+                copy = c.cloneNode(true);
+                row.appendChild(copy);
+                copy.setAttribute("data-split-to", copy.getAttribute("data-ref"));
+                var cut = cutIn(copy, { bottom: limit });
+                rest = cut ? cut.extractContents() : null;
+                if (cut && cut.startContainer.nodeType === 3) hyphenAtCut(cut.startContainer, rest);
+                if (cut) trimEnd(cut.startContainer.nodeType === 1 ? cut.startContainer : cut.startContainer.parentElement, copy);
+                var over = inkBottom(copy) + parseFloat(getComputedStyle(copy).borderBottomWidth)
+                  + parseFloat(getComputedStyle(row).borderBottomWidth) + 2 - bounds.bottom;
+                if (over <= 0) break;
+                limit -= over;
+              }
               while (c.firstChild) c.removeChild(c.firstChild);
               if (rest) c.appendChild(rest);
               resume.push(c);
@@ -1116,7 +1142,13 @@ function buildHandlersScript(): string {
             this.token = null;
             if (!token || !box) return;
             var bounds = box.getBoundingClientRect(), moved = null;
+            // Not the row paged.js cut in (a row taller than a page): it
+            // still has its bottom padding, which paged.js removes from a
+            // split row only later, and may sit past the page for it.
+            var at = token.node && (token.node.nodeType === 1 ? token.node : token.node.parentElement);
+            var split = at && at.closest("td, th") ? at.closest("tr").getAttribute("data-ref") : null;
             var outside = function(tr) {
+              if (split && tr.getAttribute("data-ref") === split) return false;
               var r = tr.getBoundingClientRect();
               return r.left >= bounds.right - 1 || r.bottom > bounds.bottom + 1;
             };
@@ -1203,7 +1235,7 @@ function buildHandlersScript(): string {
             }
           }
         }
-        Paged.registerHandlers(RhinoShown, RhinoTableFit, RhinoCut, RhinoTallRow, RhinoTableHeader);`;
+        Paged.registerHandlers(RhinoShown, RhinoTableFit, RhinoCut, RhinoTableHeader, RhinoTallRow);`;
 }
 
 /**

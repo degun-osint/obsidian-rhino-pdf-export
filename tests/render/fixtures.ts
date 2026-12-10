@@ -567,17 +567,38 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   const colonnes = `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody>${
     Array.from({ length: 60 }, (_, i) => i < 30 ? `<tr><td>COL-${i + 1} ${phrase}</td><td>court</td></tr>` : `<tr><td>COL-${i + 1}</td><td>${phrase} ${phrase}</td></tr>`).join("")}</tbody></table>`;
   const haute = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>H</td><td>${nums("B", 700)}</td><td>${nums("C", 700)}</td><td>DFIN</td></tr><tr><td>2</td><td>APRES-HAUTE</td><td>x</td><td>x</td></tr></tbody></table>`;
+  // Haute 2: a row before the tall one (the reflow after the overflow is
+  // removed stops at a table's first row only), and later cells of inline
+  // runs and lines, cut by hand then by paged.js. A word between two inline
+  // elements: paged.js 0.4.3 drops a lone space between two of them on the
+  // page it resumes a block on (nodeAfter skips blank text), a fault of its
+  // own, apart from this test.
+  const runs = (p: string, n: number) => Array.from({ length: n / 10 }, (_, k) => {
+    const w = Array.from({ length: 10 }, (_, i) => `${p}${String(k * 10 + i + 1).padStart(3, "0")}`);
+    return `${w[0]} <strong>${w[1]} ${w[2]}</strong> ${w[3]} <a href="https://exemple.org/${k}">${w[4]} ${w[5]}</a> ${w[6]} <code>${w[7]} ${w[8]}</code> ${w[9]}${k % 3 === 2 ? "<br>" : " "}`;
+  }).join("");
+  const haute2 = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>1</td><td>AVANT-HAUTE</td><td>x</td><td>x</td></tr><tr><td>H2</td><td>${nums("E", 700)}</td><td>${runs("F", 700)}</td><td>${runs("G", 400)}</td></tr><tr><td>3</td><td>APRES-HAUTE-2</td><td>x</td><td>x</td></tr></tbody></table>`;
   // An image in a cell, without a width attribute: the copy is measured
   // before paged.js waits for images, its size must still count. A table in a
   // closed <details> has no box to measure.
   const pic = "data:image/svg+xml;base64," + Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60"><rect width="240" height="60" fill="#9ab"/></svg>`).toString("base64");
   const image = `<table><thead><tr><th>Image</th><th>Texte</th></tr></thead><tbody><tr><td><img data-probe="tf-img" alt="IMG-TF" src="${pic}"></td><td>${phrase} ${phrase} ${phrase}</td></tr></tbody></table>`
     + `<details><summary>Plié</summary><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>PLIE</td></tr></tbody></table></details><p>APRES-PLIE</p>`;
+  // tl: the same row under lined tables, each cell with a bottom border
+  // that paged.js keeps on a split cell. A hand cut ending within a pixel of
+  // the page bottom let the border push the row past it: Chromium broke the
+  // row again and sent its last lines off the sheet (seen in Obsidian). A
+  // spacer growing by 1 mm per merged note moves the lines over the bottom.
+  write("tl", buildMergedHtml([...Array.from({ length: 10 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((20 + i) * 3.7795)}"></svg></div>`
+      + `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th></tr></thead><tbody><tr><td>T${i + 1}</td><td>${nums(`E${i + 1}x`, 400)}</td><td>${runs(`F${i + 1}x`, 400)}</td></tr></tbody></table>` })),
+    { title: "Fin", bodyHtml: "<p>END-MARKER</p>" }], "Filets", { ...base, tableStyle: "lined" }, A, makeDocVars("Filets", "Filets", {})));
   write("tf", buildMergedHtml([
     { title: "Image", bodyHtml: image },
     { title: "Large", bodyHtml: large },
     { title: "Colonnes", bodyHtml: colonnes },
     { title: "Haute", bodyHtml: haute },
+    { title: "Haute 2", bodyHtml: haute2 },
     { title: "Fin", bodyHtml: "<p>END-MARKER</p>" },
   ], "Largeurs", base, A, makeDocVars("Largeurs", "Largeurs", {})));
 }
