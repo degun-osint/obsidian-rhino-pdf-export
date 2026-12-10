@@ -596,6 +596,17 @@ const SPECS = {
     check("rh: a row that breaks under the header keeps it on each page", bare.length === 0, bare.join(" "));
     check("rh: a first row that cannot break goes without the header, alone on its page", on("R-14-1").every((pg) => !pg.includes("HEAD-14")) && on("HEAD-14").length === 1, JSON.stringify(on("HEAD-14").map((pg) => pg.slice(0, 60))));
   },
+  ws: () => {
+    if (!hasPdftotext) return skip("ws: every word apart, every code line on its own", "pdftotext not found, install poppler");
+    const t = spawnSync("pdftotext", ["-raw", `${dir}/ws.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const num = (n) => String(n).padStart(3, "0");
+    const want = [...Array.from({ length: 600 }, (_, i) => `s${num(i + 1)}`), ...Array.from({ length: 120 }, (_, i) => `c${num(i + 1)}`), ...Array.from({ length: 100 }, (_, i) => `d${num(i + 1)}`)];
+    // Three tries: each word three times, apart from its neighbours.
+    const wrong = want.filter((w) => (t.match(new RegExp(`\\b${w}\\b`, "g")) ?? []).length !== 3);
+    check("ws: every word apart from the next, on every page", wrong.length === 0 && t.includes("END-MARKER"), `${wrong.length}: ${wrong.slice(0, 10).join(" ")}`);
+    const joined = t.split("\n").filter((l) => /const\s*c\d{3}.*const/.test(l));
+    check("ws: every code line on its own", joined.length === 0, joined.slice(0, 3).join(" | "));
+  },
   tl: () => {
     if (!hasPdftotext) return skip("tl: every word of the tall rows in the PDF, once", "pdftotext not found, install poppler");
     const t = spawnSync("pdftotext", ["-raw", `${dir}/tl.pdf`, "-"], { encoding: "utf8" }).stdout;
@@ -1072,7 +1083,7 @@ function sectionTops(name, r, heading) {
   check(`${name}: {section} ignores cover and TOC titles`, from > 1 && JSON.stringify(top) === JSON.stringify(want), `${JSON.stringify(top)} want ${JSON.stringify(want)}`);
 }
 
-const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tl", "tc", "fn", "fn2", "rf", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
+const names = only.length ? only : ["a", "c", "d", "d2", "e0", "e4", "f", "x2", "x3", "w", "csp", "s1", "s2", "s3", "h", "t", "t2", "t3", "t4", "m", "z", "z2", "z3", "z4", "z5", "c1", "c2", "c3", "c4", "c5", "v1", "v2", "k1", "k2", "cap", "ks", "th", "rh", "tf", "tl", "tc", "ws", "fn", "fn2", "rf", "fe", "fu", "hy", "td", "tr", "cc", "pb", "pb2", "dos", "dtr", "bk", "bk2", "blk", "b-minimal", "b-dossier", "b-report", "b-academic", "b-memo", "pa-b", "pa", "pd-b", "pd", "sp", "sp-full", "sp-fn", "sp-minimal", "sp-dossier", "sp-report", "sp-academic", "sp-memo", "nopaged"];
 // A live-preview fixture is compared with its "-b" twin: render that first.
 for (const n of ["pa", "pd"]) {
   const i = names.indexOf(n);

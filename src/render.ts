@@ -1174,6 +1174,52 @@ function buildHandlersScript(): string {
             token.offset = 0;
           }
         }
+        // paged.js 0.4.3 clones an inline element whole, then goes on at
+        // the next node that is not blank (nodeAfter, up through the parents
+        // when the element ends its own): the blanks between two inline
+        // elements were lost wherever it walks the children of a block (the
+        // page a paragraph or a cell resumes on, a div of inline elements),
+        // and so were the spaces, line breaks and indents between the tokens
+        // of a highlighted code block cut by a page. Put back as they were.
+        var INLINE = /^(A|ABBR|ACRONYM|B|BDO|BIG|BUTTON|CITE|CODE|DFN|EM|I|IMG|INPUT|KBD|LABEL|MAP|OBJECT|Q|SAMP|SELECT|SMALL|SPAN|STRONG|SUB|SUP|TEXTAREA|TIME|TT|VAR)$/;
+        // Once the blanks are back, paged.js finds the source of a cut in a
+        // text node by the first text of the parent that contains it
+        // (indexOfTextNode): a cut in a blank went back to the first blank
+        // of the paragraph or of the code block, and the page started over.
+        // Found instead by the nearest element before it, step for step.
+        class RhinoSpace extends Paged.Handler {
+          onBreakToken(token, overflow) {
+            if (!token || !overflow || !this.root) return;
+            var at = overflow.startContainer, text = null, offset = 0;
+            if (at.nodeType === 3) { text = at; offset = overflow.startOffset; }
+            else if (at.childNodes[overflow.startOffset] && at.childNodes[overflow.startOffset].nodeType === 3) text = at.childNodes[overflow.startOffset];
+            if (!text) return;
+            var steps = 0, prev = text.previousSibling;
+            while (prev && !(prev.nodeType === 1 && prev.dataset.ref)) { steps++; prev = prev.previousSibling; }
+            if (!prev) return;
+            var src = this.root.querySelector('[data-ref="' + prev.dataset.ref + '"]');
+            for (var k = 0; src && k <= steps; k++) src = src.nextSibling;
+            if (!src || src.nodeType !== 3 || src.data !== text.data) return;
+            token.node = src;
+            token.offset = offset;
+          }
+          renderNode(clone, node) {
+            if (!this.root) this.root = node.getRootNode();
+            if (clone.nodeType !== 1 || !INLINE.test(node.nodeName) || (node.style && node.style.display === "none")) return;
+            for (var n = node, at = clone; n && at; n = n.parentNode, at = at.parentElement) {
+              var sib = n.nextSibling, blanks = "";
+              while (sib && (sib.nodeType === 8 || (sib.nodeType === 3 && !/[^\\t\\n\\r ]/.test(sib.data)))) {
+                if (sib.nodeType === 3) blanks += sib.data;
+                sib = sib.nextSibling;
+              }
+              if (sib) {
+                if (blanks && at.parentNode) at.parentNode.insertBefore(document.createTextNode(blanks), at.nextSibling);
+                return;
+              }
+              if (!n.parentNode || n.parentNode.nodeType !== 1 || !INLINE.test(n.parentNode.nodeName)) return;
+            }
+          }
+        }
         // paged.js 0.4.3 (UndisplayedFilter) takes every element with a style
         // attribute for a hidden one, display set or not: a break-after: avoid
         // then skips it (a heading left at a page bottom above a diagram or a
@@ -1235,7 +1281,7 @@ function buildHandlersScript(): string {
             }
           }
         }
-        Paged.registerHandlers(RhinoShown, RhinoTableFit, RhinoCut, RhinoTableHeader, RhinoTallRow);`;
+        Paged.registerHandlers(RhinoShown, RhinoSpace, RhinoTableFit, RhinoCut, RhinoTableHeader, RhinoTallRow);`;
 }
 
 /**

@@ -569,13 +569,12 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
   const haute = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>H</td><td>${nums("B", 700)}</td><td>${nums("C", 700)}</td><td>DFIN</td></tr><tr><td>2</td><td>APRES-HAUTE</td><td>x</td><td>x</td></tr></tbody></table>`;
   // Haute 2: a row before the tall one (the reflow after the overflow is
   // removed stops at a table's first row only), and later cells of inline
-  // runs and lines, cut by hand then by paged.js. A word between two inline
-  // elements: paged.js 0.4.3 drops a lone space between two of them on the
-  // page it resumes a block on (nodeAfter skips blank text), a fault of its
-  // own, apart from this test.
+  // runs and lines, cut by hand then by paged.js. Inline elements side by
+  // side, a lone space between them: paged.js 0.4.3 dropped it on the page it
+  // resumes a block on (RhinoSpace, fixture ws).
   const runs = (p: string, n: number) => Array.from({ length: n / 10 }, (_, k) => {
     const w = Array.from({ length: 10 }, (_, i) => `${p}${String(k * 10 + i + 1).padStart(3, "0")}`);
-    return `${w[0]} <strong>${w[1]} ${w[2]}</strong> ${w[3]} <a href="https://exemple.org/${k}">${w[4]} ${w[5]}</a> ${w[6]} <code>${w[7]} ${w[8]}</code> ${w[9]}${k % 3 === 2 ? "<br>" : " "}`;
+    return `${w[0]} <strong>${w[1]} ${w[2]}</strong> <em>${w[3]}</em> <a href="https://exemple.org/${k}">${w[4]} ${w[5]}</a> <em>${w[6]}</em> <code>${w[7]} ${w[8]}</code> <strong>${w[9]}</strong>${k % 3 === 2 ? "<br>" : " "}`;
   }).join("");
   const haute2 = `<table><thead><tr><th>N</th><th>Premier</th><th>Second</th><th>Fin</th></tr></thead><tbody><tr><td>1</td><td>AVANT-HAUTE</td><td>x</td><td>x</td></tr><tr><td>H2</td><td>${nums("E", 700)}</td><td>${runs("F", 700)}</td><td>${runs("G", 400)}</td></tr><tr><td>3</td><td>APRES-HAUTE-2</td><td>x</td><td>x</td></tr></tbody></table>`;
   // An image in a cell, without a width attribute: the copy is measured
@@ -620,6 +619,25 @@ write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFile
     bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((140 + i) * 3.7795)}"></svg></div>${code(i + 1)}` });
   tries.push({ title: "Fin", bodyHtml: "<p>END-MARKER</p>" });
   write("tc", buildMergedHtml(tries, "Cellules", base, A, makeDocVars("Cellules", "Cellules", {})));
+}
+
+// ws: blanks between inline elements (2.1). paged.js 0.4.3 clones an inline
+// element whole, then goes on at the next node that is not blank (nodeAfter):
+// a lone space between two inline elements was lost wherever paged.js walks
+// the children of a block, on the page a paragraph or a cell resumes on, and
+// in a div holding inline elements. In a highlighted code block cut by a page,
+// the spaces, line breaks and indents between its tokens. A paragraph over
+// pages, a code block of tokens as Obsidian marks them up, a div; each try
+// moves them by 30 mm.
+{
+  const num = (n: number) => String(n).padStart(3, "0");
+  const para = Array.from({ length: 150 }, (_, k) => [`<strong>s${num(4 * k + 1)}</strong>`, `<em>s${num(4 * k + 2)}</em>`, `<code>s${num(4 * k + 3)}</code>`, `<a href="https://exemple.org/">s${num(4 * k + 4)}</a>`].join(" ")).join(" ");
+  const code = `<pre class="language-js"><code class="language-js is-loaded">${Array.from({ length: 120 }, (_, l) =>
+    `${l % 2 ? "  " : ""}<span class="token keyword">const</span> <span class="token constant">c${num(l + 1)}</span> <span class="token operator">=</span> <span class="token number">${l + 1}</span><span class="token punctuation">;</span>`).join("\n")}</code></pre>`;
+  const div = `<div>${Array.from({ length: 50 }, (_, k) => `<strong>d${num(2 * k + 1)}</strong> <em>d${num(2 * k + 2)}</em>`).join(" ")}</div>`;
+  write("ws", buildMergedHtml([...Array.from({ length: 3 }, (_, i) => ({ title: `Essai ${i + 1}`,
+    bodyHtml: `<div><svg xmlns="http://www.w3.org/2000/svg" width="10" height="${Math.round((60 + 30 * i) * 3.7795)}"></svg></div><p>${para}</p>${code}${div}` })),
+    { title: "Fin", bodyHtml: "<p>END-MARKER</p>" }], "Blancs", base, A, makeDocVars("Blancs", "Blancs", {})));
 }
 
 // fn, fn2: footnotes at the bottom of the page (2.1), in the markup of

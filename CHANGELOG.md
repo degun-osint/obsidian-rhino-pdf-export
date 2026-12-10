@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   be missing from the PDF. A row that cannot split (an image nearly a page
   tall) still takes a page without the header; as the first row, the header
   now starts on the next page.
+- Spaces between two pieces of formatting (`**a** *b*`, a link next to inline
+  code) are kept on the page where a cut paragraph or table cell continues,
+  and so are the line breaks and indents of a highlighted code block cut by a
+  page. They were dropped there: words printed glued together (`ab`) and code
+  lines run into one.
 - A heading with a footnote no longer shows the note's label in the table of
   contents, the PDF bookmarks and the running header's `{section}`
   (`Context[1]`).
