@@ -355,18 +355,22 @@ function rewire(html: string, parts: (root: HTMLElement) => LinkPart[]): string 
 }
 
 /**
- * What a paragraph may hold: anything else, written out and parsed again,
- * closes the paragraph a footnote is called from.
+ * The elements a paragraph cannot hold once written out and parsed again:
+ * their start tag closes the paragraph a footnote is called from, or, for
+ * the parts of a table, is dropped outside one. Everything else (inline
+ * markup, MathJax's mjx-* elements, a code block's copy button) stays.
  */
-const PHRASING = new Set(["a", "abbr", "b", "bdi", "bdo", "br", "cite", "code", "data", "del", "dfn", "em", "i", "img",
-  "input", "ins", "kbd", "label", "mark", "q", "s", "samp", "small", "span", "strong", "sub", "sup", "svg", "math",
-  "time", "u", "var", "wbr"]);
+const CLOSES_P = new Set(["address", "article", "aside", "blockquote", "center", "details", "dialog", "dir", "div", "dl",
+  "dd", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup",
+  "hr", "li", "listing", "main", "menu", "nav", "ol", "p", "plaintext", "pre", "search", "section", "summary", "ul", "xmp",
+  "table", "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "td", "th"]);
 
 /**
- * A note's content as phrasing only, so that it can stand where it is called
- * (in a paragraph, a heading, a cell). Every other element becomes a span that
- * the sheet displays as what it was (`rh-fn-p`, `rh-fn-ul`, `rh-fn-li`...).
- * The first paragraph is unwrapped: the note's number goes on its first line.
+ * A note's content made fit to stand where it is called (in a paragraph, a
+ * heading, a cell): each element of CLOSES_P becomes a span that keeps its
+ * attributes, its tag in a first class (`rh-fn-p`, `rh-fn-pre`...) that the
+ * sheet displays as what it was. The first paragraph is unwrapped: the
+ * note's number goes on its first line.
  */
 function noteContent(li: Element): DocumentFragment {
   const doc = li.ownerDocument;
@@ -378,8 +382,11 @@ function noteContent(li: Element): DocumentFragment {
   if (first?.tagName === "P" && before.every((n) => !n.textContent?.trim())) first.replaceWith(...Array.from(first.childNodes));
   // Deepest first: a span made of an outer element keeps converted children.
   for (const el of Array.from(copy.querySelectorAll("*")).reverse()) {
-    if (PHRASING.has(el.tagName.toLowerCase()) || el.closest("svg, math")) continue;
-    const span = copy.createSpan({ cls: `rh-fn-${el.tagName.toLowerCase()}` });
+    const tag = el.tagName.toLowerCase();
+    if (!CLOSES_P.has(tag) || el.closest("svg, math")) continue;
+    const span = copy.createSpan();
+    for (const attr of Array.from(el.attributes)) span.setAttribute(attr.name, attr.value);
+    span.className = `rh-fn-${tag}${el.getAttribute("class") ? ` ${el.getAttribute("class")}` : ""}`;
     span.append(...Array.from(el.childNodes));
     el.replaceWith(span);
   }
@@ -413,6 +420,12 @@ function applyFootnotes(html: string, mode: PdfTheme["footnotes"]): string {
     if (!li) continue;
     used.add(li);
     const note = root.createSpan({ cls: "rh-fn" });
+    // Moved out of its merged note to the foot of the page: it keeps that
+    // note's language and hyphenation.
+    const lang = sup.closest(".merged-section[lang]")?.getAttribute("lang");
+    const hyphens = sup.closest(".merged-section[data-rh-hyphens]")?.getAttribute("data-rh-hyphens");
+    if (lang) note.setAttribute("lang", lang);
+    if (hyphens) note.setAttribute("data-rh-hyphens", hyphens);
     note.append(noteContent(li));
     sup.replaceWith(note);
   }

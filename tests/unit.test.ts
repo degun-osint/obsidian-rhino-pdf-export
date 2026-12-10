@@ -1410,6 +1410,20 @@ async function settleTests() {
   const phrasing = /^(A|ABBR|B|BR|CODE|DEL|EM|I|IMG|INPUT|MARK|S|SPAN|STRONG|SUB|SUP|U|SVG)$/;
   const blocky = notes.flatMap((n) => Array.from(n.querySelectorAll("*"))).filter((e) => !phrasing.test(e.tagName));
   check("footnotes: nothing but phrasing in a note", blocky.length === 0, blocky.map((e) => e.tagName).join(","));
+  // Math (MathJax CHTML), a code block and a callout in a note, a call in a
+  // table header: only what would close the paragraph becomes a span.
+  const rich = parse(buildHtml(fs.readFileSync(path.join(process.cwd(), "tests/footnotes/obsidian-1.15-rich.html"), "utf8"),
+    "T", { ...theme, footnotes: "page" }, NO_ASSETS, vars));
+  const [math, code, head] = Array.from(rich.querySelectorAll(".rh-fn"));
+  const closing = /^(P|DIV|UL|OL|LI|PRE|BLOCKQUOTE|TABLE|THEAD|TBODY|TR|TD|TH|H[1-6]|HR|SECTION|DETAILS|FIGURE|DL|DD|DT)$/;
+  const left = Array.from(rich.querySelectorAll(".rh-fn *")).filter((e) => closing.test(e.tagName)).map((e) => e.tagName);
+  check("footnotes: nothing that closes a paragraph in a note, once parsed again", left.length === 0, left.join(","));
+  check("footnotes: math kept as MathJax wrote it",
+    math?.querySelectorAll("mjx-container mjx-msup").length === 1 && norm(math.textContent).replace(/ /g, "").startsWith("Avec𝑥2+𝑦1"), norm(math?.textContent));
+  check("footnotes: a code block and a callout keep their classes",
+    !!code?.querySelector(".rh-fn-pre.language-js > code.language-js") && !!code.querySelector("button.copy-code-button") &&
+      !!code.querySelector('.rh-fn-div.callout[data-callout="note"] .callout-title-inner'), code?.innerHTML.slice(0, 200));
+  check("footnotes: a call in a table header", head?.parentElement?.tagName === "TH" && norm(head.textContent) === "Note d'en-tête de tableau.");
   const cit = notes[5];
   check("footnotes: first paragraph unwrapped, the others and the list as spans",
     cit.firstChild?.nodeType === 3 && cit.querySelectorAll(":scope > .rh-fn-p").length === 1 &&
@@ -1431,6 +1445,10 @@ async function settleTests() {
     `<section class="footnotes"><hr><ol><li id="fn-1-x"><p>${t}<a class="footnote-backref footnote-link" href="#fnref-1-x">↩︎</a></p></li></ol></section>`;
   const merged = parse(buildMergedHtml([{ title: "A", bodyHtml: one("Note of A") }, { title: "B", bodyHtml: one("Note of B") }],
     "M", { ...theme, footnotes: "page" }, NO_ASSETS, vars));
+  const fr = parse(buildMergedHtml([{ title: "A", bodyHtml: one("Note of A"), language: "fr", hyphenation: "auto" }, { title: "B", bodyHtml: one("Note of B") }],
+    "M", { ...theme, footnotes: "page" }, NO_ASSETS, vars)).querySelectorAll(".rh-fn");
+  check("footnotes: a merged note's notes keep its language and hyphenation",
+    fr[0]?.getAttribute("lang") === "fr" && fr[0]?.getAttribute("data-rh-hyphens") === "auto" && !fr[1]?.hasAttribute("lang"));
   check("footnotes: merged notes keep their own notes",
     Array.from(merged.querySelectorAll(".rh-fn")).map((n) => n.textContent).join("|") === "Note of A|Note of B");
   const withAppendix = parse(buildHtml(one("Note of the report"), "R", { ...theme, footnotes: "page", internalLinks: "appendix" }, NO_ASSETS, vars, [],

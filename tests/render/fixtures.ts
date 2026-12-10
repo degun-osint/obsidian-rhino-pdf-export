@@ -620,6 +620,10 @@ const fnWords = (p: string, n: number) => Array.from({ length: n }, (_, w) => `$
   const long = `<p>FN-T ${fnWords("ft", 50)}</p><p>${fnWords("gt", 40)}</p>`;
   tries.push({ title: "Tableau", bodyHtml: `<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td data-probe="fn-td">A${fnCall("tab", 1)}</td><td>${sentence.repeat(3)}</td></tr>${
     Array.from({ length: 6 }, (_, r) => `<tr><td>R${r}</td><td>${sentence.repeat(2)}</td></tr>`).join("")}</tbody></table>${fnList("tab", [long])}` });
+  // A call in the header of a table that runs over pages: the note once,
+  // the header repeated without it.
+  tries.push({ title: "En-tête", bodyHtml: `<table><thead><tr><th>COLH${fnCall("th", 1)}</th><th>B</th></tr></thead><tbody>${
+    Array.from({ length: 70 }, (_, r) => `<tr><td>H${r}</td><td>${sentence}</td></tr>`).join("")}</tbody></table>${fnList("th", ["<p>FN-TH note d'en-tête.</p>"])}` });
   tries.push({ title: "Fin", bodyHtml: `<p>END-MARKER${fnCall("fin", 1)}</p>${fnList("fin", ["<p>FN-FIN dernière note.</p>"])}` });
   write("fn", buildMergedHtml(tries, "Notes", { ...base, footnotes: "page" }, A, makeDocVars("Notes", "Notes", {})));
 }

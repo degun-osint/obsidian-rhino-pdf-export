@@ -311,9 +311,10 @@ const INSPECT = `(() => {
   const notes = all("[data-footnote-call]").map((c) => ({ ref: c.dataset.ref, call: pageOf(c), note: pageOf(document.getElementById("note-" + c.dataset.ref)),
     gap: Math.round(c.closest(".pagedjs_page_content").getBoundingClientRect().bottom - c.getBoundingClientRect().bottom), url: c.classList.contains("rhino-footnote") }));
   const noteSplits = document.querySelectorAll(".pagedjs_footnote_area [data-split-from]").length;
+  const repeatedNotes = all("thead[data-rhino-repeated] :is([data-footnote-call], .rh-fn)").length;
   // paged.js marks each forced break; none inside an appendix.
   const appendixBreaks = [...document.querySelectorAll(".rh-appendix-body :is([data-break-before='page'], [data-break-before='always'])")].map((e) => norm(e.textContent).slice(0, 40));
-  return { notes, noteSplits, deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
+  return { notes, noteSplits, repeatedNotes, deadLinks, appendixBreaks, pages, toc, components, structure, probes, olItems, stranded, headless, clipped, offPage, wide, columns, repeated, wordCuts, body: norm(document.body && document.body.innerText), pwn: window.__pwn ?? null, pwn2: window.__pwn2 ?? null };
 })()`;
 
 const all = (pages) => pages.map((p) => p.text).join(" ");
@@ -603,7 +604,7 @@ const SPECS = {
   },
   fn: (r) => {
     const away = r.notes.filter((n) => n.call !== n.note);
-    check("fn: each note at the foot of its call's page", r.notes.length === 28 && away.length === 0, `${r.notes.length} calls, away: ${JSON.stringify(away)}`);
+    check("fn: each note at the foot of its call's page", r.notes.length === 29 && away.length === 0, `${r.notes.length} calls, away: ${JSON.stringify(away)}`);
     // The fixture reaches the cases: a call on the last line of its page, a note cut by a page.
     check("fn: a call on the last line of a page", r.notes.some((n) => n.gap < 16), JSON.stringify(r.notes.map((n) => n.gap)));
     check("fn: a note continued on the next page", r.noteSplits > 0);
@@ -621,6 +622,9 @@ const SPECS = {
     check("fn: every word of every note, once", missing.length === 0 && seen.size === want.length, `${missing.length} missing or repeated: ${missing.slice(0, 12).join(" ")}`);
     check("fn: END-MARKER, the last note, what follows a note taller than a page", ["END-MARKER", "FN-FIN", "APRES-GEANTE"].every((w) => t.includes(w)));
     check("fn: no return arrow", !t.includes("\u21a9"));
+    check("fn: a note called in a table header printed once, the repeated header without it",
+      (t.match(/FN-TH/g) ?? []).length === 1 && r.repeated.some((h) => h.startsWith("COLH")) && r.repeatedNotes === 0,
+      `${(t.match(/FN-TH/g) ?? []).length} ${r.repeatedNotes} ${JSON.stringify(r.repeated)}`);
   },
   fn2: (r) => {
     const away = r.notes.filter((n) => n.call !== n.note);

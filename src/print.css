@@ -228,6 +228,9 @@ a { color: var(--rh-link); }
    note's alignment, and with it the last line of each of its paragraphs. */
 .rh-fn[data-align-last-split-element] { text-align-last: auto; }
 [class^="rh-fn-"] { display: block; }
+.rh-fn-col, .rh-fn-colgroup { display: none; }
+.rh-fn-caption { display: table-caption; }
+.rh-fn-tfoot { display: table-footer-group; }
 .rh-fn-p { margin-top: 1mm; }
 .rh-fn-ul, .rh-fn-ol { padding-left: 4mm; counter-reset: list-item; }
 .rh-fn-li { display: list-item; }
