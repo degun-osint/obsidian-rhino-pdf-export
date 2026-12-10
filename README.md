@@ -13,6 +13,11 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 
 ## New in 2.1
 
+<p>
+<img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/generate-colors.webp" width="48%" alt="Generate colors: the colors read from a logo, a monochrome and a complementary palette, each with a sample">
+<img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/footnotes-page.webp" width="40%" alt="Footnotes at the bottom of the page">
+</p>
+
 - **Generate colors**: pick a main color, or let the plugin read the main colors of your logo, and get the theme's whole palette in two harmonies (monochrome or complementary), shown on a sample before you apply it. Text stays readable in print: a light color such as a yellow is darkened where text is printed on it. In the theme editor and on a theme's settings page.
 - **Footnotes at the bottom of the page** (`footnotes: page`): each note prints at the foot of the page that calls it, under a short rule, and continues on the next page if it is long. The default stays the list at the end of the note, now without its return arrows.
 - **Long tables keep all their text**: a row taller than a page fills every column on each page it crosses, a row too tall to fit under the repeated header is split under it, and spaces and code indentation survive where a paragraph, cell or code block continues on the next page.

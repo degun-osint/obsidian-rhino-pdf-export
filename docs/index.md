@@ -46,6 +46,7 @@ hero:
 <ul>
 <li><strong>Click the page</strong>: a heading, a table, the footer, and the setting that styles it opens.</li>
 <li><strong>Pick from galleries</strong>: each style of list, table, callout or contents shown as a small sample.</li>
+<li><strong>Generate colors</strong> from one color or from your logo: a whole palette, readable in print, in two harmonies.</li>
 <li><strong>Undo, redo, revert</strong>, and nothing is saved until you say so.</li>
 </ul>
 <p><a href="./guide/theme-editor">The theme editor →</a></p>
@@ -113,7 +114,7 @@ hero:
 <a class="rh-card" href="./guide/tables">
 <img src="/pages/tables-continued.webp" alt="" loading="lazy" />
 <h3>Tables across pages</h3>
-<p>The header row repeats on every page, columns keep their width, a table too wide for the page is fitted to it.</p>
+<p>The header row repeats on every page, columns keep their width, a table too wide for the page is fitted to it, a row taller than a page runs on in every column.</p>
 </a>
 <a class="rh-card" href="./guide/header-footer">
 <img src="/pages/zones.webp" alt="" loading="lazy" />
@@ -134,6 +135,21 @@ hero:
 <img src="/pages/hyphenation.webp" alt="" loading="lazy" />
 <h3>Fonts and languages</h3>
 <p>Four bundled families, your own font files, hyphenation in the note's language.</p>
+</a>
+<a class="rh-card" href="./guide/components#footnotes">
+<img class="rh-card-foot" src="/pages/footnotes-page.webp" alt="" loading="lazy" />
+<h3>Footnotes</h3>
+<p>Notes at the bottom of the page where they are called, numbered with the web addresses of the links, or as a list at the end.</p>
+</a>
+<a class="rh-card" href="./guide/typography">
+<img src="/pages/headings.webp" alt="" loading="lazy" />
+<h3>Colors and headings</h3>
+<p>A palette set color by color or generated from your logo; size, weight, case and decoration of each heading level.</p>
+</a>
+<a class="rh-card" href="./guide/components">
+<img src="/pages/components-lists.webp" alt="" loading="lazy" />
+<h3>Lists, code and quotes</h3>
+<p>Several styles for lists, bullets, tables, quotes, callouts, code blocks and rules; image captions.</p>
 </a>
 </div>
 

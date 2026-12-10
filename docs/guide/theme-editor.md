@@ -40,6 +40,8 @@ A value that is refused, such as a length without a unit, is not taken. The reas
 
 Two palettes are proposed, each with a short sample:
 
+![Generate colors: the two colors read from the demo logo, a monochrome and a complementary palette, each with a sample](/pages/generate-colors.webp)
+
 - **Monochrome**: one hue. The accent is a lighter or darker shade of the main color.
 - **Complementary**: the accent comes from the opposite side of the color wheel. A grey has no complementary color.
 
