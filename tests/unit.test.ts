@@ -512,6 +512,10 @@ check("print.css: no theme property also declared in the sheet", overlap.length 
 // A diagram on a line of text could vanish from Obsidian's PDF at a page
 // bottom (see the rule); the render tests' Chrome does not show it.
 check("print.css: a diagram's SVG is a block", /\.mermaid svg \{[^}]*display: block;/.test(PRINT_CSS));
+// JetBrains Mono drew <!-- as an arrow in a code block meant to be copied.
+check("print.css: code prints without ligatures",
+  /\ncode \{[^}]*font-variant-ligatures: none;/.test(PRINT_CSS) && /\npre \{[^}]*font-variant-ligatures: none;/.test(PRINT_CSS) &&
+    /\.rh-fn-pre \{[^}]*font-variant-ligatures: none;/.test(PRINT_CSS));
 check("print.css: no closing-tag sequence", !PRINT_CSS.includes("</"));
 // Obsidian's review lints the plugin's CSS: `!important` is flagged, and so is
 // every `break-*` property (caniuse "multicolumn", partial in every Chrome).

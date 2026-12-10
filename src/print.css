@@ -241,7 +241,7 @@ a { color: var(--rh-link); }
 .rh-fn-ul > .rh-fn-li { list-style-type: disc; }
 .rh-fn-ol > .rh-fn-li { list-style-type: decimal; }
 .rh-fn-blockquote { padding-left: 3mm; border-left: 2px solid var(--rh-rule); }
-.rh-fn-pre { white-space: pre-wrap; font-family: var(--rh-font-code); }
+.rh-fn-pre { white-space: pre-wrap; font-family: var(--rh-font-code); font-variant-ligatures: none; }
 .rh-fn-table { display: table; border-collapse: collapse; }
 .rh-fn-thead { display: table-header-group; }
 .rh-fn-tbody { display: table-row-group; }
@@ -587,8 +587,11 @@ blockquote {
 }
 blockquote strong { color: var(--rh-primary); }
 
+/* Code prints as typed: JetBrains Mono's ligatures drew an HTML comment as arrows,
+   == as one sign, in a block meant to be copied. */
 code {
   font-family: var(--rh-font-code);
+  font-variant-ligatures: none;
   background: var(--rh-surface);
   color: var(--rh-primary);
   padding: 0.5mm 1.5mm;
@@ -615,6 +618,7 @@ code {
   display: none;
 }
 pre {
+  font-variant-ligatures: none;
   background: var(--rh-code-block-background);
   color: var(--rh-code-block-text);
   padding: 4mm 5mm;

@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Code prints as typed: the ligatures of JetBrains Mono (the bundled code
+  font) are turned off in code blocks and inline code. `<!-- pagebreak -->`
+  printed with arrows in place of `<!--` and `-->`, `==` as one sign.
+
 ## [2.1.1] - 2026-12-10
 
 ### Fixed
