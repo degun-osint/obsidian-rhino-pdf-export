@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   shows its own number at the second call instead of Obsidian's `[1-1]`.
 
 ### Fixed
+- Theme editor: the margins row no longer squeezes its name into a column
+  of single letters in the narrow settings column. Name and description sit
+  above, the four inputs below at equal widths.
 - A table row taller than a page fills each of its columns on every page it
   crosses. The cells after the one the page cut started on the next page,
   leaving their columns empty: a row of giant cards printed its second card

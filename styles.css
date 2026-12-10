@@ -352,6 +352,25 @@
   font-family: var(--font-monospace);
 }
 
+/* The margins in the editor's narrow column: four inputs beside the name
+   left it a few pixels, one letter per line. Name above, inputs on a grid. */
+.rhino-editor-group .rhino-margins-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.rhino-editor-group .rhino-margins-row .setting-item-control {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rhino-editor-group .rhino-margins-row input[type="text"] {
+  width: 100%;
+  margin-left: 0;
+}
+
 .rhino-field-error {
   color: var(--text-error);
 }
