@@ -46,6 +46,15 @@ The full list is in the [changelog](CHANGELOG.md).
 - **Custom CSS** per theme, for what the settings do not cover
 - **Offline**: the export fetches nothing on its own. The only network requests are the web images a note links to, which Obsidian already loads to display it
 
+## File access
+
+The plugin is desktop only and uses Node's file system module, outside Obsidian's vault API, for two things:
+
+- **Writing the PDF** where you choose, which can be outside the vault: the save dialog, or the folder dialog of a folder export. Export note as PDF with last settings writes to the folder of the previous export, or next to the note if there is none.
+- **A private temporary folder** (`rhino-pdf-…` in the system's temporary folder, readable by your account only), holding paged.js and the page being laid out for an export or a preview. It is deleted when the plugin unloads; a folder left behind by a crash is removed after a day.
+
+Notes, logos and fonts are read through the vault. A file outside the vault is read only when you point to it: a theme file you import, or an image a note embeds by its absolute path.
+
 ## Installation
 
 Requires Obsidian 1.13 or later, desktop only. On an older Obsidian, the community plugin browser offers 1.5.0, the last version that runs there.

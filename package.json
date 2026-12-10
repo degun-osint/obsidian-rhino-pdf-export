@@ -5,7 +5,7 @@
   "license": "GPL-3.0-only",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "node esbuild.config.mjs production",
+    "build": "node esbuild.config.mjs production && node scripts/check-bundle.mjs",
     "test": "node tests/run-unit.mjs",
     "test:render": "node tests/render/run.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests"
@@ -19,6 +19,6 @@
     "typescript-eslint": "^8.63.0"
   },
   "dependencies": {
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "1.17.1"
   }
 }

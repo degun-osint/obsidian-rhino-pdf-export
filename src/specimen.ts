@@ -36,7 +36,9 @@ ${inner}
 const list = (items: string[]): string => `<ul>\n${items.map((i) => `<li dir="auto">${i}</li>`).join("\n")}\n</ul>`;
 
 /** A bar chart, as an image: what an embedded picture looks like, caption included. */
-const FIGURE = "data:image/svg+xml;base64," + btoa(
+// URL-encoded rather than base64: the review of community plugins flags any
+// `btoa`/`atob` call, and the markup is plain ASCII anyway.
+const FIGURE = "data:image/svg+xml," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="180" viewBox="0 0 480 180">' +
   '<rect width="480" height="180" fill="#f4f6f8"/>' +
   [42, 58, 51, 77, 96, 88, 120, 104].map((h, i) =>
