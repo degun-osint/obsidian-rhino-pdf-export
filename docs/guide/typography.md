@@ -16,6 +16,8 @@
 
 In YAML, quote a color written with `#`: `primaryColor: "#1f4e79"`.
 
+Rather than setting each color, **Generate colors** makes the whole palette from one color or from your logo, readable in print. See [Generating the colors](./theme-editor#generating-the-colors).
+
 <div class="pages">
 
 ![A palette and headings of its own, on a tinted page](/pages/headings.webp)

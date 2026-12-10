@@ -187,6 +187,8 @@
   object-position: top;
   border-bottom: 1px solid var(--vp-c-divider);
 }
+/* A card whose subject is at the foot of its page (footnotes). */
+.rh-card img.rh-card-foot { object-position: bottom; }
 .rh-card h3 { margin: 16px 20px 6px; font-size: 17px; font-weight: 600; color: var(--vp-c-text-1); }
 .rh-card p { margin: 0 20px; font-size: 14px; line-height: 1.55; }
 
