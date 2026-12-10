@@ -94,6 +94,25 @@ export class ThemeDraft {
     return true;
   }
 
+  /**
+   * Set several values as one sealed step (a generated palette): one Undo
+   * takes them all back. Returns the keys that changed.
+   */
+  setMany(values: Partial<Record<DraftKey, unknown>>): DraftKey[] {
+    const before: Record<string, unknown> = {};
+    const after: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(values)) {
+      if (same(this.read(key as DraftKey), value)) continue;
+      before[key] = clone(this.read(key as DraftKey));
+      after[key] = clone(value);
+    }
+    if (Object.keys(after).length === 0) return [];
+    this.done.push({ before, after, at: this.now(), sealed: true });
+    this.undone = [];
+    this.write(after);
+    return Object.keys(after) as DraftKey[];
+  }
+
   /** The next edit starts a step of its own (a control lost focus). */
   seal(): void {
     const top = this.done[this.done.length - 1];

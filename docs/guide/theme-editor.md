@@ -34,6 +34,19 @@ Below a setting with a fixed list of choices, such as table style or bullet styl
 
 A value that is refused, such as a length without a unit, is not taken. The reason shows under the setting until the value is valid.
 
+## Generating the colors
+
+**Generate colors**, in the first group under the logo, makes the theme's colors from a single one. Pick a main color, or read the main colors of an image of the vault: the theme's logo is read when the dialog opens. White, black and greys are left out, so a black and white logo gives none. Click one of the colors found to use it as the main color.
+
+Two palettes are proposed, each with a short sample:
+
+- **Monochrome**: one hue. The accent is a lighter or darker shade of the main color.
+- **Complementary**: the accent comes from the opposite side of the color wheel. A grey has no complementary color.
+
+**Apply** sets 16 colors: primary, accent, text, muted text, surface, rules, links, header and footer, cover background, the three card colors and the four severity colors. The page background and the watermark and classification colors are not changed. One **Undo** takes the whole palette back.
+
+The palettes are made to be read in print. Every color that text is printed in meets a contrast of at least 4.5:1 with what it is printed on (7:1 for body text). The primary color, the accent and the severity colors also carry white text, in table headers, band covers and severity labels. A light main color such as a yellow is therefore darkened, and the dialog says so. The severity colors keep their hue (critical stays red, low stays green) and take the lightness and saturation of the palette. The palettes assume a light page background: with a dark one, the dialog warns that text would be hard to read.
+
 ## Saving
 
 Your changes stay in the editor until you click **Save**. Until then, the tab's title ends with a dot and the theme file is not touched.

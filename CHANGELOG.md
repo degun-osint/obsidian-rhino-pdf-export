@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Generate colors**, in the theme editor and on a theme's settings page:
+  the theme's colors from one main color, typed or read from an image of the
+  vault such as the logo (its main colors, greys left out). Two palettes,
+  monochrome and complementary, each shown with a sample. Applying one sets
+  16 colors, from primary and accent to the card and severity colors; the
+  page background, watermark and classification colors are kept. Every text
+  color meets a contrast of 4.5:1 with what it is printed on, so a light
+  main color is darkened, and the dialog says so. In the editor one Undo
+  takes the palette back; the settings page asks first.
 - **Footnotes at the bottom of the page**: the new **Footnotes** setting
   (`footnotes`, Components group, per note too) prints each note of `[^1]`
   or `^[…]` at the foot of the page where it is called, under a short rule,

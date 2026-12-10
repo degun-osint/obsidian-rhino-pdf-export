@@ -12,6 +12,8 @@ Settings → Rhino PDF Export lists the themes.
 
 Obsidian's settings search finds every theme setting, listed under the name of its theme.
 
+A theme's page also has **Generate colors**, the same dialog as in the [theme editor](./theme-editor#generating-the-colors). The settings have no undo, so applying a palette asks first.
+
 A value that is refused (a color that is not a color, a length without a unit) is not saved: the reason shows under the setting until the value is valid.
 
 ## Where themes are stored

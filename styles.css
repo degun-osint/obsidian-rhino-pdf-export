@@ -453,3 +453,48 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Generate colors (palette-ui.ts) */
+.rhino-palette-modal { width: min(640px, 92vw); }
+.rhino-palette-warning { color: var(--text-warning); font-size: var(--font-ui-small); }
+.rhino-palette-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; min-height: 4px; }
+/* Obsidian's button:not(.clickable-icon) sets a background: one class more. */
+.rhino-palette-swatches button.rhino-palette-pick,
+.rhino-palette-swatches button.rhino-palette-pick:hover {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  cursor: pointer;
+  background-color: var(--rhino-swatch);
+}
+.rhino-palette-proposals { display: grid; gap: 12px; }
+.rhino-palette-proposal {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.rhino-palette-head { margin-bottom: 8px; }
+.rhino-palette-name { font-weight: var(--font-semibold); }
+.rhino-palette-strip { display: flex; height: 22px; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.rhino-palette-swatch { flex: 1; background: var(--rhino-swatch); }
+.rhino-palette-sample {
+  font-family: Georgia, serif;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  background: var(--rhino-s-page);
+  color: var(--rhino-s-text);
+}
+.rhino-palette-sample-heading { font-weight: 700; font-size: 16px; margin-bottom: 4px; color: var(--rhino-s-primary); }
+.rhino-palette-sample-link { color: var(--rhino-s-link); text-decoration: underline; }
+.rhino-palette-sample-muted { color: var(--rhino-s-muted); }
+.rhino-palette-sample-callout { border-left: 4px solid var(--rhino-s-accent); background: var(--rhino-s-surface); padding: 4px 8px; margin: 6px 0; }
+.rhino-palette-sample-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.rhino-palette-sample-chip { background: var(--rhino-swatch); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 3px; }
+.rhino-palette-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+.rhino-palette-foot .setting-item-description { flex: 1; }

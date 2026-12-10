@@ -35,6 +35,7 @@ import { applyThemeStyleScript, canPaint, changeEffect, paintStyle } from "./the
 import { renderFontSetting } from "./font-rows";
 import type { Pick } from "./pick";
 import { buildTile, hasGallery } from "./tiles";
+import { PaletteModal } from "./palette-ui";
 
 export const THEME_EDITOR_VIEW = "rhino-pdf-theme-editor";
 
@@ -479,8 +480,25 @@ export class ThemeEditorView extends ItemView {
         if (this.notePath && key === "coverInfoFields") continue;
         this.fieldRow(body, details, key);
       }
+      if (i === 0) this.paletteRow(body);
     });
     this.markNoteKeys();
+  }
+
+  /** Generate colors: one Undo step takes the whole palette back. */
+  private paletteRow(parent: HTMLElement): void {
+    new Setting(parent)
+      .setName("Generate colors")
+      .setDesc("From a main color or an image such as the logo: the theme's colors, in two harmonies.")
+      .addButton((b) => b.setButtonText("Generate…").onClick(() => {
+        const draft = this.draft;
+        if (!draft) return;
+        new PaletteModal(this.app, draft.theme, (colors) => {
+          if (this.draft !== draft) return false;
+          this.refreshRows(draft.setMany(colors));
+          return true;
+        }).open();
+      }));
   }
 
   /**

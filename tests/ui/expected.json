@@ -488,6 +488,32 @@
           "key": "loud:logoPath",
           "placeholder": "assets/logo.png"
          }
+        },
+        {
+         "name": "Generate colors",
+         "desc": "From a main color or an image such as the logo: the theme's colors, in two harmonies.",
+         "searchable": false,
+         "visible": "fn",
+         "render": [
+          {
+           "setting": [
+            [
+             "name",
+             "Generate colors"
+            ],
+            [
+             "desc",
+             "From a main color or an image such as the logo: the theme's colors, in two harmonies."
+            ],
+            {
+             "kind": "button",
+             "text": "Generate…",
+             "inputType": "text",
+             "cls": []
+            }
+           ]
+          }
+         ]
         }
        ]
       },
