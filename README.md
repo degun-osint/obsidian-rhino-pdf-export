@@ -11,6 +11,12 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 <img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/blocks-severity.webp" width="23%" alt="Severity rows">
 </p>
 
+## New in 2.2
+
+- **File name of the PDF**: a template with the variables of the header texts, such as `{title} - {date}`, in the settings (Exported files), or for one note with `fileName` in its `rhino-pdf` block. In a batch, two notes given the same name no longer replace each other.
+- **Themes carry their files**: exporting a theme writes its logo, cover image and fonts into the JSON file, and importing it puts them in the vault, so a shared theme prints the same elsewhere. No file of the vault is ever replaced.
+- **Open after export**: the PDF opens once written, or its folder after a batch. Off by default.
+
 ## New in 2.1
 
 <p>
@@ -39,7 +45,7 @@ The full list is in the [changelog](CHANGELOG.md).
 
 ## Features
 
-- **Themes**: five built in (Minimal, Dossier, Report, Academic, Memo), duplicate one or create your own; shared as JSON files
+- **Themes**: five built in (Minimal, Dossier, Report, Academic, Memo), duplicate one or create your own; shared as JSON files that carry their logo, cover image and fonts
 - **Theme editor**: every setting of a theme next to a sample document laid out as the PDF will be; colors change as you pick them, each choice of a list drawn as a small tile, a click on the sample opens the setting that styles it
 - **Per-note settings**: a `rhino-pdf` block in the frontmatter overrides any theme setting for one note; the export opens the note itself in the theme editor, where any setting can change for one export, or be saved to the note or the theme
 - **Links between notes**: a link to a heading leads to it in the PDF; the notes a document links to can be added at the end as appendices, with their properties in a table, so that the links still lead somewhere
