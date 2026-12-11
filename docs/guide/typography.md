@@ -47,7 +47,7 @@ Inter, JetBrains Mono, Archivo and Spectral are bundled with the plugin: a theme
 
 ### Embedded fonts
 
-Any other font must be installed on the machine that exports, or another one takes its place without warning. To make a theme print the same everywhere, put the font files in the vault and add them under **Embedded fonts** in the theme's settings: they are copied into the PDF.
+Any other font must be installed on the machine that exports, or another one takes its place without warning. To make a theme print the same everywhere, put the font files in the vault and add them under **Embedded fonts** in the theme's settings: they are copied into the PDF, and into the theme's file when you [export it](./themes#sharing-a-theme).
 
 - **Import from folder**: every font file of a folder becomes a row, ready to use.
 - **Add font file**: type the start of a path and pick from the suggestions.

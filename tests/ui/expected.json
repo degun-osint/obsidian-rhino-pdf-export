@@ -52,7 +52,7 @@
         {
          "kind": "button",
          "icon": "download",
-         "tooltip": "Export as JSON",
+         "tooltip": "Export as JSON, with its logo, cover image and fonts",
          "inputType": "text",
          "cls": []
         },
@@ -113,7 +113,7 @@
         {
          "kind": "button",
          "icon": "download",
-         "tooltip": "Export as JSON",
+         "tooltip": "Export as JSON, with its logo, cover image and fonts",
          "inputType": "text",
          "cls": []
         },
@@ -174,7 +174,7 @@
         {
          "kind": "button",
          "icon": "download",
-         "tooltip": "Export as JSON",
+         "tooltip": "Export as JSON, with its logo, cover image and fonts",
          "inputType": "text",
          "cls": []
         },
@@ -235,7 +235,7 @@
         {
          "kind": "button",
          "icon": "download",
-         "tooltip": "Export as JSON",
+         "tooltip": "Export as JSON, with its logo, cover image and fonts",
          "inputType": "text",
          "cls": []
         },
@@ -296,7 +296,7 @@
         {
          "kind": "button",
          "icon": "download",
-         "tooltip": "Export as JSON",
+         "tooltip": "Export as JSON, with its logo, cover image and fonts",
          "inputType": "text",
          "cls": []
         },
@@ -373,7 +373,7 @@
         {
          "kind": "button",
          "icon": "download",
-         "tooltip": "Export as JSON",
+         "tooltip": "Export as JSON, with its logo, cover image and fonts",
          "inputType": "text",
          "cls": []
         },
@@ -456,7 +456,7 @@
             {
              "kind": "button",
              "icon": "download",
-             "tooltip": "Export as JSON",
+             "tooltip": "Export as JSON, with its logo, cover image and fonts",
              "inputType": "text",
              "cls": []
             },
@@ -2142,7 +2142,7 @@
    "items": [
     {
      "name": "Import a theme",
-     "desc": "A JSON file exported from this plugin. Every value is checked; an invalid one takes its default.",
+     "desc": "A JSON file exported from this plugin. Every value is checked; an invalid one takes its default. The logo, cover image and fonts it carries are added to the vault, in Rhino PDF themes.",
      "action": "fn"
     }
    ]

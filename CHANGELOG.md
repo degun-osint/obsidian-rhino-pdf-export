@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   today's names. A value never makes a subfolder: `/`, `\` and the
   characters a file name refuses become dashes. In a batch, two notes given
   the same name no longer replace each other: the second gets ` (2)`.
+- **Themes carry their files**: Export writes the logo, the cover image and
+  the embedded fonts into the theme's JSON file, and Import a theme puts
+  them in the vault, so a shared theme prints the same elsewhere. A file
+  already in the vault at the same path with the same content is used as
+  it is; the others go to `Rhino PDF themes/<theme name>/`. No file of the
+  vault is ever replaced, and only images and fonts are written. Theme
+  files of earlier versions import as before; earlier versions import a
+  2.2 file without its files.
 - **Open after export**, off by default: the PDF opens in the system's
   viewer once written; after a batch of separate PDFs, their folder.
 
