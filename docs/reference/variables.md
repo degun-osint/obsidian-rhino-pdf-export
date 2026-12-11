@@ -23,4 +23,6 @@ The header text, the footer text and the six zones, drawn on every page, also ta
 
 **Pagination format** takes `{page}` and `{pages}` only.
 
+The [file name](../guide/exporting#file-names) of the PDF takes the variables of the first table, with `{date}` written `2026-12-31` and `{time}` `14-05` whatever your system's format.
+
 In the frontmatter, quote any value that holds a variable: `footerLeft: "{section}"`. Unquoted, YAML reads `{` as the start of a structure.

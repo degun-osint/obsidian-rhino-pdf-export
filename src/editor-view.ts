@@ -22,7 +22,7 @@ import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, MODAL_FIELDS, PAGE_DIMS, type Th
 import { DOC_CONFIG_KEY, isCssLength, readDocConfig, resolveBaseTheme, validateDocConfig } from "./frontmatter";
 import { BUILTIN_THEMES, duplicateTheme } from "./themes";
 import { buildHtml, coverInfoRows, frontmatterToString, makeDocVars, type NoteExtras } from "./render";
-import { AssetCache, collectAppendices, exportNoteToPdf, extractTitle, getVaultBasePath, renderNoteHtml, type AppendixCache } from "./export";
+import { AssetCache, collectAppendices, exportNoteToPdf, extractTitle, getVaultBasePath, openExported, pdfFileName, renderNoteHtml, type AppendixCache } from "./export";
 import { infoBlockCandidates } from "./doc-config-ui";
 import { applyPatchInPlace, changedKeys, noteBlock, noteKeys, noteTheme, setByNote, themePatch } from "./doc-session";
 import { ExportCancelled, isCancelled, progressLabel } from "./layout";
@@ -1119,12 +1119,13 @@ export class ThemeEditorView extends ItemView {
     const bar = this.toolbar;
     if (!file || !draft || !base || !bar?.exportBtn || this.exportRun) return;
     const theme = clone(draft.theme) as PdfTheme;
-    const defaultPath = path.join(getVaultBasePath(this.app), file.parent?.path ?? "", `${file.basename}.pdf`);
     const run = new AbortController();
     this.exportRun = run;
     const btn = bar.exportBtn;
     btn.disabled = true;
     try {
+      const name = await pdfFileName(this.app, file, readDocConfig(this.app, file), this.plugin.settings.fileNameTemplate);
+      const defaultPath = path.join(getVaultBasePath(this.app), file.parent?.path ?? "", name);
       const result = await getElectronRemote().dialog.showSaveDialog({ defaultPath, filters: [{ name: "PDF", extensions: ["pdf"] }] });
       if (result.canceled || !result.filePath) throw new ExportCancelled();
       this.plugin.settings.lastUsedThemeId = base.id;
@@ -1142,6 +1143,7 @@ export class ThemeEditorView extends ItemView {
         onProgress: (p) => btn.setText(progressLabel(p)),
       });
       new Notice(`PDF exported → ${path.basename(result.filePath)}`);
+      if (this.plugin.settings.openAfterExport) await openExported(result.filePath);
     } catch (err: unknown) {
       // The save dialog's Cancel says nothing; the Cancel button confirms.
       if (run.signal.aborted) new Notice("Export cancelled, no file written.");

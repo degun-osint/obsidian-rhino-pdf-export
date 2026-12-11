@@ -27,6 +27,7 @@ import { MERGE_MS, ThemeDraft } from "../src/theme-draft";
 import { contrast, generatePalette, imageColors, isGrey, PALETTE_KEYS, parseHex, type Palette } from "../src/palette";
 import { applyPatchInPlace, noteBlock, noteKeys, noteTheme, setByNote, themePatch } from "../src/doc-session";
 import { storedTheme } from "../src/schema";
+import { DEFAULT_FILE_NAME, expandFileName, fileNamePart, hasFolder, uniqueFileName } from "../src/file-name";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
 import * as path from "path";
@@ -1588,6 +1589,49 @@ async function settleTests() {
   d.redo();
   check("draft: Redo brings it back", d.theme.primaryColor === colors.primaryColor && d.theme.surfaceColor === colors.surfaceColor);
   check("draft: setMany with nothing new is no step", d.setMany({ primaryColor: colors.primaryColor }).length === 0);
+}
+
+// --- 2.2: name of the exported PDF ------------------------------------------
+{
+  const at = new Date(2026, 11, 3, 9, 5);
+  const vars = (filename: string, title = filename, fm: Record<string, unknown> = {}) => makeDocVars(title, filename, fm);
+  // Names Obsidian accepts for a note: today's PDF names, unchanged.
+  // macOS names from a real vault: Obsidian refuses only \\ / : there.
+  const names = ["Rapport", "Réunion du 3 déc. (v2)", "notes.final", "#tag [draft] & co", "日本語 ノート", "Emoji 🦏 report", "  spaced  ", "a.pdf",
+    "C'est vrai ça, c'est de gauche ?", "Éthique, légal, ou les 2 ?", "a|b", "a*b", "a<b>", 'a"b'];
+  const changed = names.filter((n) => expandFileName(DEFAULT_FILE_NAME, vars(n), at, "darwin") !== n.trim().replace(/\.pdf$/i, "").trim());
+  check("file name: the default keeps every note's name (macOS)", changed.length === 0, changed.join(" | "));
+  const winNames = ["Rapport", "Réunion du 3 déc. (v2)", "notes.final", "#tag [draft] & co", "Emoji 🦏 report"];
+  check("file name: the default keeps every note's name (Windows)", winNames.every((n) => expandFileName(DEFAULT_FILE_NAME, vars(n), at, "win32") === n));
+  check("file name: Windows refuses more", expandFileName("{title}", vars("n", 'Pourquoi ? a|b "c"'), at, "win32") === "Pourquoi - a-b -c-" && expandFileName("{title}", vars("n", "Inc. "), at, "win32") === "Inc");
+  check("file name: an empty template is the default", expandFileName("  ", vars("Rapport"), at) === "Rapport");
+  check("file name: date and time are file names", expandFileName("{filename} {date} {time}", vars("R"), at) === "R 2026-12-03 09-05");
+  check("file name: title and frontmatter", expandFileName("{fm.client} - {title} ({author})", vars("note", "Q4 audit", { client: "ACME", author: ["Ann", "Bo"] }), at) === "ACME - Q4 audit (Ann, Bo)");
+  check("file name: separators in a value make no folder", expandFileName("{title}", vars("n", "../../etc/passwd"), at) === "-..-etc-passwd");
+  check("file name: separators in the template make no folder", !/[/\\]/.test(expandFileName("{fm.a}/{title}\\x", vars("n", "t", { a: "b" }), at)));
+  check("file name: reserved and control characters", fileNamePart('a:b*c?d"e<f>g|h\u0001i', "win32") === "a-b-c-d-e-f-g-h-i" && fileNamePart('a:b/c\\d?e\u0001f', "darwin") === "a-b-c-d?e-f");
+  check("file name: no hidden file, no '..'", expandFileName("{title}", vars("Note", ".."), at) === "Note" && expandFileName(".{filename}", vars("x"), at) === "x");
+  check("file name: a typed .pdf is not doubled", expandFileName("{filename}.pdf", vars("R"), at) === "R");
+  check("file name: an empty result falls back to the note's name", expandFileName("{fm.missing}", vars("Rapport"), at) === "Rapport");
+  check("file name: unknown variables stay as typed", expandFileName("{nope} {filename}", vars("R"), at) === "{nope} R");
+  const long = expandFileName("{title}", vars("n", "🦏".repeat(300)), at);
+  check("file name: capped in bytes, not inside an emoji", new TextEncoder().encode(long).length <= 240 && /^(🦏)+$/u.test(long), String(long.length));
+  check("file name: capped at 200 characters", Array.from(expandFileName("{title}", vars("n", "a".repeat(300)), at)).length === 200);
+  check("file name: a template with a folder is refused", hasFolder("a/b") && hasFolder("a\\b") && !hasFolder("{title} {date}"));
+  const taken = new Set<string>();
+  const runNames = ["R.pdf", "r.pdf", "R.pdf", "sub/R.pdf"].map((n) => uniqueFileName(n, taken));
+  check("file name: one name per file in a batch", runNames.join(",") === "R.pdf,r (2).pdf,R (3).pdf,sub/R.pdf", runNames.join(","));
+  const cfg = validateDocConfig({ fileName: " {title} {date} ", order: 2 });
+  check("file name: a note's fileName is kept out of the theme", cfg.fileName === "{title} {date}" && !("fileName" in cfg.overrides) && cfg.ignoredKeys.length === 0);
+  check("file name: an empty fileName is ignored", validateDocConfig({ fileName: "" }).ignoredKeys.join() === "fileName");
+  // Save to note rewrites the block: the note's file name stays.
+  const fnBase = BUILTIN_THEMES[0];
+  const fnPrev = { fileName: "Audit {date}", subtitle: "x" };
+  const fnConfig = validateDocConfig(fnPrev);
+  const fnStart = noteTheme(fnBase, fnConfig);
+  const fnDraft = { ...fnStart, primaryColor: "#123456" };
+  const saved = noteBlock({ prev: fnPrev, draft: fnDraft, saved: fnStart, base: fnBase, config: fnConfig }).block;
+  check("file name: Save to note keeps the note's fileName", saved?.fileName === "Audit {date}" && saved?.primaryColor === "#123456", JSON.stringify(saved));
 }
 
 void layoutTests()

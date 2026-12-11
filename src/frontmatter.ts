@@ -304,6 +304,13 @@ export function validateDocConfig(raw: unknown): DocConfig {
       else config.ignoredKeys.push(key);
       continue;
     }
+    if (key === "fileName") {
+      // Made safe when expanded (file-name.ts): any text is a template.
+      const s = coerceText(value)?.trim();
+      if (s) config.fileName = s;
+      else config.ignoredKeys.push(key);
+      continue;
+    }
 
     const spec = OVERRIDABLE_KEYS.includes(key as ThemeKey) ? fieldDef(key as ThemeKey) : null;
     if (!spec) {

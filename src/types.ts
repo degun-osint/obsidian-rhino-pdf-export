@@ -5,8 +5,8 @@ import type { PdfTheme } from "./schema";
 /**
  * Document-level configuration, read from the `rhino-pdf` frontmatter key.
  *
- * `overrides` is kept separate from `theme`/`coverInfo`/`order` so those three
- * can never leak into a resolved PdfTheme.
+ * `overrides` is kept separate from `theme`/`coverInfo`/`order`/`fileName` so
+ * those can never leak into a resolved PdfTheme.
  */
 export interface DocConfig {
   /** Validated PdfTheme fields to override for this document. */
@@ -17,6 +17,8 @@ export interface DocConfig {
   coverInfo?: string[];
   /** Sort key for merged batch export; documents without one come last. */
   order?: number;
+  /** Name of the exported PDF, a template like the settings' one (2.2). */
+  fileName?: string;
   /** Keys rejected by validation. Diagnostic only, never written back. */
   ignoredKeys: string[];
 }
@@ -54,10 +56,16 @@ export interface PluginSettings {
   lastUsedThemeId: string;
   /** Last folder a PDF was written to, reused by the quick-export command. */
   lastOutputDir: string;
+  /** Name of an exported PDF, without .pdf (file-name.ts); a note can set its own. */
+  fileNameTemplate: string;
+  /** Open the PDF (or a batch's folder) once it is written. */
+  openAfterExport: boolean;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
   themes: [],
   lastUsedThemeId: "minimal",
   lastOutputDir: "",
+  fileNameTemplate: "{filename}",
+  openAfterExport: false,
 };

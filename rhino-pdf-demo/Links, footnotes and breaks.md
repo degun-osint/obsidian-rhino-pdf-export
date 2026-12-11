@@ -10,6 +10,7 @@ rhino-pdf:
   urlDisplay: footnote
   footnotes: page
   includeMetadata: true
+  fileName: "{title} - {date}"
   showLegal: true
   legalTitle: Legal notice
   legalText: "This document is a demonstration. Every name, company and event in it is invented. Reproduction is free."
@@ -17,7 +18,7 @@ rhino-pdf:
 
 # Links, footnotes and breaks
 
-This note shows what happens to links in a PDF, how footnotes are printed, how to force a page break, and what ends up in the document's properties.
+This note shows what happens to links in a PDF, how footnotes are printed, how to force a page break, and what ends up in the document's properties and file name.
 
 ## Links
 
@@ -64,6 +65,8 @@ The cover and the table of contents are never affected. In a merged export, the 
 ## Document properties
 
 With **PDF metadata** (`includeMetadata: true`), the properties of the PDF are filled from the frontmatter: the title of the note, `author`, `subject`, and `keywords` (or `tags`). Open the properties of this PDF in your reader to see them.
+
+The PDF's file name comes from `fileName` in the frontmatter: `{title} - {date}` gives `Links, footnotes and breaks - ` followed by the date of the export. Without it, the **File name** setting of the plugin applies, the note's name by default.
 
 ## Legal notice
 

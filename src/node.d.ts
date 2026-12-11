@@ -51,4 +51,4 @@ declare const Buffer: {
 };
 
 /** Build-time constants injected by esbuild `define`; always present at runtime. */
-declare const process: { env: Record<string, string> };
+declare const process: { env: Record<string, string>; platform: string };

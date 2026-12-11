@@ -17,6 +17,7 @@ import { customCssProblem } from "./css-guard";
 import { renderFontSetting } from "./font-rows";
 import { confirm } from "./confirm";
 import { PaletteModal } from "./palette-ui";
+import { DEFAULT_FILE_NAME, FILE_NAME_VARIABLES, hasFolder } from "./file-name";
 
 /** A theme value the editor can write: every registry field, and the name. */
 type EditorKey = ThemeKey | "name";
@@ -54,6 +55,9 @@ export function parseFieldInput(key: EditorKey, raw: unknown): Parsed {
 }
 
 /** The theme a control key belongs to, and the field: `${theme.id}:${field}`. */
+/** Keys of the plugin's own settings, apart from the themes' `id:field`. */
+const GENERAL = "rhino-general:";
+
 function splitKey(key: string): { id: string; field: EditorKey } {
   const at = key.lastIndexOf(":");
   return { id: key.slice(0, at), field: key.slice(at + 1) as EditorKey };
@@ -139,6 +143,8 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
   // --- Values ---------------------------------------------------------------
 
   getControlValue(key: string): unknown {
+    if (key === `${GENERAL}fileNameTemplate`) return this.plugin.settings.fileNameTemplate;
+    if (key === `${GENERAL}openAfterExport`) return this.plugin.settings.openAfterExport;
     const { id, field } = splitKey(key);
     const theme = this.customTheme(id);
     if (!theme) return undefined;
@@ -147,6 +153,17 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
   }
 
   setControlValue(key: string, value: unknown): void {
+    if (key === `${GENERAL}fileNameTemplate`) {
+      if (typeof value !== "string" || hasFolder(value)) return;
+      this.plugin.settings.fileNameTemplate = value.trim() || DEFAULT_FILE_NAME;
+      this.save();
+      return;
+    }
+    if (key === `${GENERAL}openAfterExport`) {
+      this.plugin.settings.openAfterExport = value === true;
+      this.save();
+      return;
+    }
     const { id, field } = splitKey(key);
     const theme = this.customTheme(id);
     if (!theme) return;
@@ -161,6 +178,28 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
 
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
+      {
+        type: "group",
+        heading: "Exported files",
+        items: [
+          {
+            name: "File name",
+            desc: `Name of the PDF, without .pdf. Variables: ${FILE_NAME_VARIABLES}; {date} is 2026-12-31, {time} 14-05. ` +
+              "A note can set its own with fileName in its rhino-pdf block.",
+            control: {
+              type: "text",
+              key: `${GENERAL}fileNameTemplate`,
+              placeholder: DEFAULT_FILE_NAME,
+              validate: (v: string) => (hasFolder(v) ? "One file name: no / or \\." : undefined),
+            },
+          },
+          {
+            name: "Open after export",
+            desc: "Open the PDF in the system's viewer once it is written; after a batch of separate PDFs, their folder.",
+            control: { type: "toggle", key: `${GENERAL}openAfterExport` },
+          },
+        ],
+      },
       {
         type: "group",
         heading: "Built-in themes",

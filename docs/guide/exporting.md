@@ -25,15 +25,38 @@ While an export runs, its button shows the current step and the number of pages 
 
 ## Quick export
 
-**Export note as PDF with last settings** exports without opening the editor. It takes the theme pinned by the note's `theme:` key, or else the last theme you used, and writes the PDF to the folder of your last export, or next to the note.
+**Export note as PDF with last settings** exports without opening the editor. It takes the theme pinned by the note's `theme:` key, or else the last theme you used, and writes the PDF to the folder of your last export, or next to the note, under the [file name](#file-names) of your settings.
 
 ::: warning
 Quick export overwrites a PDF of the same name without asking. The notice shows where the file goes, the progress, and a **Cancel** button.
 :::
 
+## File names
+
+The PDF takes the note's name, as `Report.pdf`. **File name**, in the plugin's settings under **Exported files**, names it from the same variables as the header texts:
+
+| Template | Gives |
+| --- | --- |
+| `{filename}` (the default) | `Report.pdf` |
+| `{title} - {date}` | `Quarterly audit - 2026-12-31.pdf` |
+| `{fm.client} {filename} {date} {time}` | `ACME Report 2026-12-31 14-05.pdf` |
+
+`{date}` and `{time}` take the forms shown here, not those of your system: a date written `31/12/2026` cannot be a file name. A value that holds `/`, `\`, `:` or another character a file name refuses gets a dash in its place, so a template always gives one file in the chosen folder, never a subfolder. An empty result takes the note's name. See [Text variables](../reference/variables) for each variable.
+
+A note can have its own, with `fileName` in its `rhino-pdf` block:
+
+```yaml
+rhino-pdf:
+  fileName: "Dossier {fm.case_id} {date}"
+```
+
+The export dialog of the editor suggests that name; Quick export and a batch use it as it is. A merged export has no note of its own: `{title}` and `{filename}` are the folder's name there.
+
+**Open after export**, in the same place, opens the PDF in your system's viewer once it is written. After a batch of separate PDFs, it opens their folder.
+
 ## A folder
 
-Right-click a folder, then **Export folder as PDF**. The batch dialog exports every note of the folder, one PDF per note, into a folder you choose. **Include subfolders** takes the notes of its subfolders too.
+Right-click a folder, then **Export folder as PDF**. The batch dialog exports every note of the folder, one PDF per note, into a folder you choose. **Include subfolders** takes the notes of its subfolders too, and their PDFs go into the same subfolders of the chosen folder. If the file name template gives two notes of one folder the same name (`{date}` alone, say), the second becomes `name (2).pdf`: no PDF of the batch replaces another.
 
 If you cancel a batch, the PDFs already written stay, and the notice says how many. The note being exported when you cancel is not counted as an error.
 

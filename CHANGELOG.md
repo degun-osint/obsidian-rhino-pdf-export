@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **File name** of the exported PDF, in the plugin's settings (new group
+  Exported files): a template with the variables of the header texts, such
+  as `{title} - {date}`. `{date}` and `{time}` are written 2026-12-31 and
+  14-05, whatever the system's format. A note can set its own with
+  `fileName` in its `rhino-pdf` block. The default, `{filename}`, keeps
+  today's names. A value never makes a subfolder: `/`, `\` and the
+  characters a file name refuses become dashes. In a batch, two notes given
+  the same name no longer replace each other: the second gets ` (2)`.
+- **Open after export**, off by default: the PDF opens in the system's
+  viewer once written; after a batch of separate PDFs, their folder.
+
 ## [2.1.2] - 2026-12-10
 
 ### Fixed
