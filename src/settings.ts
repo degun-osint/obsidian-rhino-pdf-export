@@ -1,6 +1,8 @@
 import {
   App,
   Notice,
+  TFile,
+  normalizePath,
   PluginSettingTab,
   Setting,
   type SettingControl,
@@ -10,7 +12,7 @@ import {
 } from "obsidian";
 import type RhinoPdfExport from "./main";
 import type { PdfTheme } from "./types";
-import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, migrateTheme, storedTheme, type ThemeKey } from "./schema";
+import { EDITOR_GROUPS, fieldDef, MARGIN_SIDES, migrateTheme, type ThemeKey } from "./schema";
 import { BUILTIN_THEMES, createBlankTheme, duplicateTheme } from "./themes";
 import { isCssLength, isFontStack, isLangTag, sanitizeTheme } from "./frontmatter";
 import { customCssProblem } from "./css-guard";
@@ -18,6 +20,7 @@ import { renderFontSetting } from "./font-rows";
 import { confirm } from "./confirm";
 import { PaletteModal } from "./palette-ui";
 import { DEFAULT_FILE_NAME, FILE_NAME_VARIABLES, hasFolder } from "./file-name";
+import { packTheme, planImport, unpackFiles, type ReadFile } from "./theme-package";
 
 /** A theme value the editor can write: every registry field, and the name. */
 type EditorKey = ThemeKey | "name";
@@ -258,7 +261,8 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
         items: [
           {
             name: "Import a theme",
-            desc: "A JSON file exported from this plugin. Every value is checked; an invalid one takes its default.",
+            desc: "A JSON file exported from this plugin. Every value is checked; an invalid one takes its default. " +
+              "The logo, cover image and fonts it carries are added to the vault, in Rhino PDF themes.",
             action: () => this.importThemeFromJson(),
           },
         ],
@@ -316,8 +320,8 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
 
   private addExportButton(setting: Setting, theme: PdfTheme): void {
     setting.addButton((btn) => {
-      btn.setIcon("download").setTooltip("Export as JSON").onClick(() => {
-        this.exportThemeToJson(theme);
+      btn.setIcon("download").setTooltip("Export as JSON, with its logo, cover image and fonts").onClick(() => {
+        void this.exportThemeToJson(theme);
       });
     });
   }
@@ -534,11 +538,16 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
 
   // --- Import / export ------------------------------------------------------
 
-  private exportThemeToJson(theme: PdfTheme) {
-    const exportData = storedTheme(theme) as Record<string, unknown>;
-    delete exportData.builtin;
+  /** A vault file's bytes, null when there is none (or the path is not a vault file). */
+  private readonly readVaultFile: ReadFile = async (path) => {
+    const file = this.app.vault.getAbstractFileByPath(normalizePath(path));
+    return file instanceof TFile ? new Uint8Array(await this.app.vault.readBinary(file)) : null;
+  };
 
-    const json = JSON.stringify(exportData, null, 2);
+  /** The theme and the files it reads, in one JSON file. */
+  private async exportThemeToJson(theme: PdfTheme): Promise<void> {
+    const { data, files, missing } = await packTheme(theme, this.readVaultFile);
+    const json = JSON.stringify(data, null, 2);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = createEl("a");
@@ -546,6 +555,11 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     a.download = `${theme.name.replace(/[^a-zA-Z0-9_-]/g, "_")}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    if (missing.length > 0) {
+      new Notice(`Theme exported without these files, not found in the vault: ${missing.join(", ")}.`, 10000);
+    } else if (files > 0) {
+      new Notice(`Theme exported with its ${files} file${files > 1 ? "s" : ""}.`);
+    }
   }
 
   private importThemeFromJson() {
@@ -555,41 +569,59 @@ export class ThemedPdfSettingTab extends PluginSettingTab {
     input.addEventListener("change", () => {
       const file = input.files?.[0];
       if (!file) return;
-
-      void file.text().then((text) => {
-        try {
-          const data = JSON.parse(text) as Record<string, unknown>;
-
-          if (!data.name || !data.primaryColor) {
-            new Notice("Invalid theme JSON: missing name or primary color.");
-            return;
-          }
-
-          // A shared theme file is untrusted: every value is validated, and
-          // an invalid one falls back to its default rather than failing the
-          // whole import.
-          const migrated = migrateTheme(data);
-          const { theme: imported, reset } = sanitizeTheme(migrated.theme, createBlankTheme());
-          imported.id = "custom-" + Date.now();
-          delete imported.builtin;
-
-          this.plugin.settings.themes.push(imported);
-          void this.plugin.saveSettings().then(() => {
-            this.update();
-            new Notice(
-              (reset.length > 0
-                ? `Theme "${imported.name}" imported. Invalid values reset to default: ${reset.join(", ")}.`
-                : `Theme "${imported.name}" imported.`) +
-                (migrated.newer ? " It was exported by a newer version of the plugin: settings this version does not know were ignored." : "")
-            );
-          });
-        } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : String(err);
-          new Notice(`Import error: ${message}`);
-        }
+      void file.text().then((text) => this.importTheme(text)).catch((err: unknown) => {
+        new Notice(`Import error: ${err instanceof Error ? err.message : String(err)}`);
       });
     });
     input.click();
+  }
+
+  private async importTheme(text: string): Promise<void> {
+    const data = JSON.parse(text) as Record<string, unknown>;
+    if (typeof data !== "object" || data === null || !data.name || !data.primaryColor) {
+      new Notice("Invalid theme JSON: missing name or primary color.");
+      return;
+    }
+
+    // A shared theme file is untrusted: every value is validated, and an
+    // invalid one falls back to its default rather than failing the whole
+    // import. Its files are taken out first: the check drops their key.
+    const { files, refused: unreadable } = unpackFiles(data);
+    const migrated = migrateTheme(data);
+    const { theme: checked, reset } = sanitizeTheme(migrated.theme, createBlankTheme());
+    const plan = await planImport(checked, files, this.readVaultFile);
+    for (const w of plan.writes) await this.writeVaultFile(w.path, w.bytes);
+
+    const imported = plan.theme;
+    imported.id = "custom-" + Date.now();
+    delete imported.builtin;
+    this.plugin.settings.themes.push(imported);
+    await this.plugin.saveSettings();
+    this.update();
+
+    const notes: string[] = [`Theme "${imported.name}" imported.`];
+    if (reset.length > 0) notes.push(`Invalid values reset to default: ${reset.join(", ")}.`);
+    if (plan.writes.length > 0) {
+      const folder = plan.writes[0].path.slice(0, plan.writes[0].path.lastIndexOf("/"));
+      notes.push(`${plan.writes.length} file${plan.writes.length > 1 ? "s" : ""} added to ${folder}.`);
+    }
+    if (unreadable.length > 0) notes.push(`Files left out, unreadable or too large: ${unreadable.join(", ")}.`);
+    if (plan.refused.length > 0) notes.push(`Files left out, not an image or a font where the theme uses them: ${plan.refused.join(", ")}.`);
+    const left = [...unreadable, ...plan.refused];
+    if (plan.missing.length > 0) notes.push(`Not in the file nor in this vault: ${plan.missing.join(", ")}.`);
+    if (migrated.newer) notes.push("It was exported by a newer version of the plugin: settings this version does not know were ignored.");
+    new Notice(notes.join(" "), left.length + plan.missing.length > 0 ? 15000 : 8000);
+  }
+
+  /** Create a file, and its folders. The plan never names one that exists. */
+  private async writeVaultFile(path: string, bytes: Uint8Array): Promise<void> {
+    const { vault } = this.app;
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      const dir = parts.slice(0, i).join("/");
+      if (!vault.getAbstractFileByPath(dir)) await vault.createFolder(dir);
+    }
+    await vault.createBinary(path, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
   }
 }
 

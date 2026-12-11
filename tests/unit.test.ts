@@ -27,6 +27,7 @@ import { MERGE_MS, ThemeDraft } from "../src/theme-draft";
 import { contrast, generatePalette, imageColors, isGrey, PALETTE_KEYS, parseHex, type Palette } from "../src/palette";
 import { applyPatchInPlace, noteBlock, noteKeys, noteTheme, setByNote, themePatch } from "../src/doc-session";
 import { storedTheme } from "../src/schema";
+import { MAX_FILE_BYTES, PACKAGE_FOLDER, PACKAGE_KEY, packTheme, planImport, themeFiles, unpackFiles } from "../src/theme-package";
 import { DEFAULT_FILE_NAME, expandFileName, fileNamePart, hasFolder, uniqueFileName } from "../src/file-name";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
@@ -1634,8 +1635,89 @@ async function settleTests() {
   check("file name: Save to note keeps the note's fileName", saved?.fileName === "Audit {date}" && saved?.primaryColor === "#123456", JSON.stringify(saved));
 }
 
+// --- 2.2: a theme file carries its files ------------------------------------
+async function packageTests(): Promise<void> {
+  const bytes = (...b: number[]) => new Uint8Array(b);
+  const vaultOf = (files: Record<string, Uint8Array>) => async (p: string) => files[p] ?? null;
+  const theme = createBlankTheme();
+  theme.name = "Client ACME";
+  theme.logoPath = "assets/logo.png";
+  theme.showCover = true;
+  theme.coverImagePath = "assets/cover.jpg";
+  theme.customFonts = [
+    { family: "Marianne", path: "fonts/Marianne-Regular.woff2", weight: "400", style: "normal" },
+    { family: "Marianne", path: "fonts/Marianne-Regular.woff2", weight: "400", style: "italic" },
+    { family: "Marianne", path: "fonts/Marianne-Bold.woff2", weight: "700", style: "normal" },
+  ];
+  check("package: each file read once", themeFiles(theme).map((f) => f.path).join() === "assets/logo.png,assets/cover.jpg,fonts/Marianne-Regular.woff2,fonts/Marianne-Bold.woff2");
+
+  const sender = vaultOf({ "assets/logo.png": bytes(1, 2, 3), "fonts/Marianne-Regular.woff2": bytes(4, 5), "fonts/Marianne-Bold.woff2": bytes(6) });
+  const packed = await packTheme(theme, sender);
+  check("package: the files found go in, the others are named", packed.files === 3 && packed.missing.join() === "assets/cover.jpg");
+  check("package: no builtin key, version first", !("builtin" in packed.data) && Object.keys(packed.data)[0] === "schemaVersion");
+  const none = await packTheme(createBlankTheme(), sender);
+  check("package: a theme without files has no files key", !(PACKAGE_KEY in none.data) && none.files === 0);
+
+  // Through JSON, as a shared file.
+  const raw = JSON.parse(JSON.stringify(packed.data)) as Record<string, unknown>;
+  const { files, refused } = unpackFiles(raw);
+  check("package: unpacking takes the key out", !(PACKAGE_KEY in raw) && files.size === 3 && refused.length === 0);
+  const checked = sanitizeTheme(raw, createBlankTheme()).theme;
+  check("package: the theme fields survive the check", checked.logoPath === "assets/logo.png" && checked.customFonts.length === 3);
+
+  // An empty vault: every file goes to the theme's own folder.
+  const empty = await planImport(checked, files, vaultOf({}));
+  const dir = `${PACKAGE_FOLDER}/Client ACME/`;
+  check("package: files written under the theme's folder", empty.writes.map((w) => w.path).join() === [dir + "logo.png", dir + "Marianne-Regular.woff2", dir + "Marianne-Bold.woff2"].join(), empty.writes.map((w) => w.path).join());
+  check("package: the theme points at them", empty.theme.logoPath === dir + "logo.png" && empty.theme.customFonts.every((f) => f.path.startsWith(dir)) && empty.theme.customFonts[0].path === empty.theme.customFonts[1].path);
+  check("package: a file in neither is named missing", empty.missing.join() === "assets/cover.jpg" && empty.theme.coverImagePath === "assets/cover.jpg");
+
+  // The same file already at its path: kept, nothing written.
+  const home = await planImport(checked, files, vaultOf({ "assets/logo.png": bytes(1, 2, 3), "assets/cover.jpg": bytes(9) }));
+  check("package: an identical file in the vault is used as it is", home.theme.logoPath === "assets/logo.png" && !home.writes.some((w) => w.path.endsWith("logo.png")) && home.missing.length === 0);
+  // Another file at its path: never replaced.
+  const other = await planImport(checked, files, vaultOf({ "assets/logo.png": bytes(7) }));
+  check("package: another file at the path is not replaced", other.theme.logoPath === dir + "logo.png" && other.writes.every((w) => !w.path.startsWith("assets/")));
+  // Imported twice: the second import reuses the first one's files.
+  const first: Record<string, Uint8Array> = {};
+  for (const w of empty.writes) first[w.path] = w.bytes;
+  const again = await planImport(checked, files, vaultOf(first));
+  check("package: a second import reuses the files", again.writes.length === 0 && again.theme.logoPath === dir + "logo.png");
+  // Another theme of the same name, other bytes: a new name, nothing replaced.
+  const changed = new Map(files);
+  changed.set("assets/logo.png", bytes(8, 8));
+  const clash = await planImport(checked, changed, vaultOf(first));
+  check("package: a different file of the same name gets its own", clash.theme.logoPath === dir + "logo (2).png" && clash.writes.map((w) => w.path).join() === dir + "logo (2).png");
+  // Two fonts of one name from two folders.
+  const twins = createBlankTheme();
+  twins.customFonts = [
+    { family: "A", path: "a/Regular.woff2", weight: "400", style: "normal" },
+    { family: "B", path: "b/Regular.woff2", weight: "400", style: "normal" },
+  ];
+  const tw = await planImport(twins, new Map([["a/Regular.woff2", bytes(1)], ["b/Regular.woff2", bytes(2)]]), vaultOf({}));
+  check("package: two files of one name in one import both kept", tw.writes.length === 2 && tw.theme.customFonts[0].path !== tw.theme.customFonts[1].path);
+
+  // A hostile file.
+  const evil = createBlankTheme();
+  evil.name = "../../.obsidian/plugins";
+  evil.logoPath = "../../.obsidian/plugins/x/main.js";
+  evil.customFonts = [{ family: "X", path: "/etc/evil.md", weight: "400", style: "normal" }];
+  const ev = await planImport(evil, new Map([["../../.obsidian/plugins/x/main.js", bytes(1)], ["/etc/evil.md", bytes(2)]]), vaultOf({}));
+  check("package: no file of a kind the export does not read", ev.writes.length === 0 && ev.refused.length === 2);
+  const name = createBlankTheme();
+  name.name = "../../.obsidian/plugins";
+  name.logoPath = "../../x/..logo.svg";
+  const nm = await planImport(name, new Map([["../../x/..logo.svg", bytes(1)]]), vaultOf({}));
+  const target = nm.writes[0]?.path ?? "";
+  check("package: a name or path from the file never leaves the folder", target.startsWith(PACKAGE_FOLDER + "/") && target.split("/").length === 3 && !target.split("/").some((part) => part.startsWith(".") || part === ""), target);
+  const bad = unpackFiles({ [PACKAGE_KEY]: { "a.png": "not base64!", "b.png": 42, "c.png": "AAAA", "d.png": "A".repeat(Math.ceil((MAX_FILE_BYTES * 4) / 3) + 8) } });
+  check("package: only plain base64 under the size limit", bad.files.size === 1 && bad.files.has("c.png") && bad.refused.join() === "a.png,b.png,d.png", bad.refused.join());
+  check("package: a files key that is not an object is ignored", unpackFiles({ [PACKAGE_KEY]: ["x"] }).files.size === 0);
+}
+
 void layoutTests()
   .then(settleTests)
+  .then(packageTests)
   .catch((e: unknown) => check("lot 5 and L11: async tests ran", false, String(e)))
   .then(() => {
     console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);

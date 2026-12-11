@@ -13,7 +13,7 @@ The documents being previewed or exported are written to a temporary folder read
 
 ## Files outside the vault
 
-The plugin uses Node's file system module, which the review of community plugins reports, for two things only: writing the PDF where you choose (save dialog, or folder dialog of a folder export), which can be outside the vault, and the temporary folder above. Notes, logos and fonts are read through the vault. A file outside the vault is read only when you point to it: a theme file you import, or an image a note embeds by its absolute path.
+The plugin uses Node's file system module, which the review of community plugins reports, for two things only: writing the PDF where you choose (save dialog, or folder dialog of a folder export), which can be outside the vault, and the temporary folder above. Notes, logos and fonts are read through the vault. The logo, cover image and fonts an imported theme file brings are written through it too, into `Rhino PDF themes/`. A file outside the vault is read only when you point to it: a theme file you import, or an image a note embeds by its absolute path.
 
 ## Scripts in notes
 

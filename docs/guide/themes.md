@@ -26,7 +26,15 @@ Each stored theme carries the version of its format. A theme saved by a newer ve
 
 **Export** writes the theme as a JSON file; **Import a theme** reads it back, in any vault.
 
-The logo, the cover image and the embedded fonts are stored in the file as paths of the vault, not as the files themselves: copy those files along, at the same paths.
+The file carries the theme's logo, cover image and embedded fonts, so the theme prints the same in the vault that imports it. A file the theme names but the vault does not have is left out, and the export notice names it.
+
+At import, a file already in the vault at the same path, with the same content, is used as it is. The others go to a folder of their own, `Rhino PDF themes/<theme name>/`, and the theme points to them there. A file of the vault is never replaced: a different file of the same name gets a new one, `logo (2).png`. Importing the same theme twice writes nothing the second time. Only images (png, jpg, gif, webp, svg) and fonts (woff2, woff, ttf, otf) are written, the kinds the theme uses.
+
+::: warning Font licences
+Sharing a theme with embedded fonts shares the font files. Check that their licence allows it: most free fonts (SIL Open Font License) do, many commercial ones do not.
+:::
+
+A theme file from version 2.1 or earlier holds paths only: copy those files along, at the same paths. Earlier versions of the plugin import a file from 2.2 without its files.
 
 A theme file is checked at import like any setting typed in the editor. A value the plugin refuses, such as a custom CSS that could load something from the network, is replaced by its default, and the import notice lists the settings concerned.
 
