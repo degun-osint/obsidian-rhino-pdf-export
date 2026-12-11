@@ -29,6 +29,7 @@ rhino-pdf:
   footerLeft: "{section}"        # quoted, like every value holding {
   coverInfo: [author, case_id]   # frontmatter fields listed on the cover
   order: 2                       # position in a merged folder export
+  fileName: "Audit {date}"       # name of the PDF, without .pdf
   margins:
     top: 30mm
     bottom: 30mm
@@ -37,11 +38,12 @@ rhino-pdf:
 
 Every theme setting can be set there, except the theme's name and id, its embedded fonts, the fields listed on the cover by default (`coverInfo` replaces them for the note) and its custom CSS. [All settings](../reference/settings) gives each key, and whether a note can set it.
 
-Three keys exist only in the frontmatter:
+Four keys exist only in the frontmatter:
 
 - `theme`: the theme the note starts from, by name or id. Your own themes are looked up first: a theme of yours named "Report" is the one `theme: Report` gets, not the built-in one.
 - `coverInfo`: the frontmatter fields listed on the cover, as a list.
 - `order`: the position of the note in a merged folder export. See [Exporting](./exporting#merged-export).
+- `fileName`: the name of the note's PDF, in place of the template of your settings. See [Exporting](./exporting#file-names).
 
 ## YAML rules
 

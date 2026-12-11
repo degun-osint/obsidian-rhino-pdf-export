@@ -20,6 +20,9 @@ import {
   type RenderAssets,
 } from "./render";
 import { DOC_CONFIG_KEY, isFontFamily, isFontWeight, sanitizeTheme } from "./frontmatter";
+import { expandFileName } from "./file-name";
+import { getElectronRemote } from "./remote";
+import type { DocConfig } from "./types";
 import { createBlankTheme } from "./themes";
 import { generatePdf } from "./pdf";
 import { throwIfCancelled, type ExportProgress } from "./layout";
@@ -430,6 +433,26 @@ export interface ExportRequest {
   onProgress?: (p: ExportProgress) => void;
   /** Shared by the exports of a folder: a note linked from several is rendered once. */
   appendixCache?: AppendixCache;
+}
+
+/**
+ * The PDF's file name for a note: its own `fileName`, else the settings'
+ * template. `{title}` is the document's title, as on its cover.
+ */
+export async function pdfFileName(app: App, file: TFile, config: DocConfig, template: string): Promise<string> {
+  const title = extractTitle(app, file, await app.vault.cachedRead(file));
+  const fm = app.metadataCache.getFileCache(file)?.frontmatter ?? {};
+  return expandFileName(config.fileName ?? template, makeDocVars(title, file.basename, fm)) + ".pdf";
+}
+
+/** Open a written PDF, or a folder, with the system's application. */
+export async function openExported(target: string): Promise<void> {
+  try {
+    const error = await getElectronRemote().shell.openPath(target);
+    if (error) new Notice(`Rhino PDF — could not open ${target}: ${error}`);
+  } catch (err: unknown) {
+    new Notice(`Rhino PDF — could not open ${target}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /**

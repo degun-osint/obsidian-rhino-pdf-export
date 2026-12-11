@@ -8,7 +8,7 @@ import { THEME_EDITOR_VIEW, ThemeEditorView } from "./editor-view";
 import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme, sanitizeTheme } from "./frontmatter";
 import { migrateTheme, storedTheme } from "./schema";
 import { removeSessionDir } from "./session";
-import { AssetCache, exportNoteToPdf, getVaultBasePath } from "./export";
+import { AssetCache, exportNoteToPdf, getVaultBasePath, openExported, pdfFileName } from "./export";
 import { isCancelled, progressLabel } from "./layout";
 import * as path from "path";
 
@@ -140,7 +140,7 @@ export default class RhinoPdfExport extends Plugin {
     const outputDir =
       this.settings.lastOutputDir ||
       path.join(getVaultBasePath(this.app), file.parent?.path ?? "");
-    const outputPath = path.join(outputDir, file.basename + ".pdf");
+    const outputPath = path.join(outputDir, await pdfFileName(this.app, file, docConfig, this.settings.fileNameTemplate));
 
     const run = new AbortController();
     const label = `Exporting ${file.basename}…`;
@@ -170,6 +170,7 @@ export default class RhinoPdfExport extends Plugin {
         onProgress: (p) => textEl?.setText(`${label} ${progressLabel(p)}`),
       });
       new Notice(`PDF exported → ${outputPath}`);
+      if (this.settings.openAfterExport) await openExported(outputPath);
     } catch (err: unknown) {
       if (isCancelled(err)) new Notice("Export cancelled, no file written.");
       else new Notice(`Export error: ${err instanceof Error ? err.message : String(err)}`);
@@ -194,6 +195,8 @@ export default class RhinoPdfExport extends Plugin {
     const saved = (await this.loadData()) as Partial<PluginSettings> | undefined;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved ?? {});
     if (!Array.isArray(this.settings.themes)) this.settings.themes = [];
+    if (typeof this.settings.fileNameTemplate !== "string") this.settings.fileNameTemplate = DEFAULT_SETTINGS.fileNameTemplate;
+    if (typeof this.settings.openAfterExport !== "boolean") this.settings.openAfterExport = DEFAULT_SETTINGS.openAfterExport;
 
     // Load custom themes from separate file (survives plugin updates).
     // An existing file is authoritative even when empty: "[]" means the user
@@ -327,6 +330,8 @@ export default class RhinoPdfExport extends Plugin {
     await this.saveData({
       lastUsedThemeId: this.settings.lastUsedThemeId,
       lastOutputDir: this.settings.lastOutputDir,
+      fileNameTemplate: this.settings.fileNameTemplate,
+      openAfterExport: this.settings.openAfterExport,
     });
     for (const listener of this.savedListeners) listener();
   }

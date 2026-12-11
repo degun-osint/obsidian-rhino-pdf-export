@@ -24,9 +24,12 @@ import {
   exportNoteToPdf,
   extractTitle,
   getVaultBasePath,
+  openExported,
+  pdfFileName,
   renderNoteHtml,
   type AppendixCache,
 } from "./export";
+import { expandFileName, uniqueFileName } from "./file-name";
 import { createDocConfigState, renderDocConfigSection, type DocConfigState } from "./doc-config-ui";
 import { BATCH_FIELDS } from "./schema";
 import { PreviewController } from "./preview";
@@ -288,6 +291,8 @@ export class BatchExportModal extends Modal {
 
     let success = 0;
     let errors = 0;
+    // A template such as {date} gives several notes one name: each keeps its file.
+    const taken = new Set<string>();
 
     for (let i = 0; i < mdFiles.length; i++) {
       if (run.signal.aborted) break;
@@ -295,7 +300,7 @@ export class BatchExportModal extends Modal {
       run.step(i, mdFiles.length, file.basename);
 
       try {
-        await this.exportFile(file, outputDir, run);
+        await this.exportFile(file, outputDir, run, taken);
         success++;
       } catch (err: unknown) {
         // The note being exported when Cancel was hit is not an error.
@@ -312,6 +317,7 @@ export class BatchExportModal extends Modal {
     }
     run.bar.value = mdFiles.length;
     new Notice(`Batch export done: ${success} PDF${success > 1 ? "s" : ""} generated${errorPart}`);
+    if (success > 0 && this.settings.openAfterExport) await openExported(outputDir);
     return true;
   }
 
@@ -320,7 +326,8 @@ export class BatchExportModal extends Modal {
     const folderName = this.folder.name || "vault";
     const defaultPath = path.join(
       this.settings.lastOutputDir || getVaultBasePath(this.app),
-      `${folderName}.pdf`
+      // No note of its own: {title} and {filename} are the folder's name.
+      expandFileName(this.settings.fileNameTemplate, makeDocVars(folderName, folderName, {})) + ".pdf"
     );
     const result = await getElectronRemote().dialog.showSaveDialog({
       defaultPath,
@@ -411,6 +418,7 @@ export class BatchExportModal extends Modal {
     } else {
       new Notice(`Merged PDF exported → ${path.basename(result.filePath)} (${sections.length} notes)`);
     }
+    if (this.settings.openAfterExport) await openExported(result.filePath);
     return true;
   }
 
@@ -451,9 +459,10 @@ export class BatchExportModal extends Modal {
     return path.dirname(rel);
   }
 
-  private async exportFile(file: TFile, outputDir: string, run: BatchRun) {
+  private async exportFile(file: TFile, outputDir: string, run: BatchRun, taken: Set<string>) {
     throwIfCancelled(run.signal);
     const { theme, docConfig } = this.resolveForFile(file);
+    const name = await pdfFileName(this.app, file, docConfig, this.settings.fileNameTemplate);
     await exportNoteToPdf({
       app: this.app,
       file,
@@ -461,7 +470,7 @@ export class BatchExportModal extends Modal {
       coverInfoKeys: resolveCoverInfoKeys(theme, docConfig),
       // Mirror the folder tree: in a recursive export, two notes with the same
       // name in different subfolders would otherwise overwrite each other.
-      outputPath: path.join(outputDir, this.relativeDir(file), file.basename + ".pdf"),
+      outputPath: path.join(outputDir, uniqueFileName(path.join(this.relativeDir(file), name), taken)),
       // Cached per logo+font configuration, so a folder of notes sharing a
       // theme reads each font file once and warns at most once.
       assets: await this.assetCache.get(theme),

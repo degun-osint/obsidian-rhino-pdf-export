@@ -2,6 +2,30 @@
  "list": [
   {
    "type": "group",
+   "heading": "Exported files",
+   "items": [
+    {
+     "name": "File name",
+     "desc": "Name of the PDF, without .pdf. Variables: {title}, {filename}, {author}, {date}, {time}, {fm.key}; {date} is 2026-12-31, {time} 14-05. A note can set its own with fileName in its rhino-pdf block.",
+     "control": {
+      "type": "text",
+      "key": "rhino-general:fileNameTemplate",
+      "placeholder": "{filename}",
+      "validate": true
+     }
+    },
+    {
+     "name": "Open after export",
+     "desc": "Open the PDF in the system's viewer once it is written; after a batch of separate PDFs, their folder.",
+     "control": {
+      "type": "toggle",
+      "key": "rhino-general:openAfterExport"
+     }
+    }
+   ]
+  },
+  {
+   "type": "group",
    "heading": "Built-in themes",
    "items": [
     {

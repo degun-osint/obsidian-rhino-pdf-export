@@ -29,7 +29,7 @@ Everything in these notes is invented: the companies, the people and the documen
 | Components | Every component in a non-default style, image captions | Minimal |
 | Tables across pages | Long tables, a repeated header row, a table too wide for the page | Report |
 | Language and hyphenation | A French text, hyphenated, on A5 pages | Academic |
-| Links, footnotes and breaks | Link addresses and footnotes at the bottom of the page, manual page breaks, a legal notice, PDF properties | Report |
+| Links, footnotes and breaks | Link addresses and footnotes at the bottom of the page, manual page breaks, a legal notice, PDF properties, the file name | Report |
 | Linked notes | The notes a note links to, added as appendices; links to headings | Report |
 | Merged report | A folder exported as one PDF, notes ordered by their `order` key | your choice |
 

@@ -55,9 +55,15 @@ declare module "electron" {
     showOpenDialog(options: OpenDialogOptions): Promise<OpenDialogResult>;
   }
 
+  interface ElectronShell {
+    /** Resolves with an error message, "" on success. */
+    openPath(path: string): Promise<string>;
+  }
+
   interface ElectronRemote {
     BrowserWindow: BrowserWindowConstructor;
     dialog: ElectronDialog;
+    shell: ElectronShell;
   }
 
   interface ElectronModule {
