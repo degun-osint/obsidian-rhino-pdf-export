@@ -12,12 +12,14 @@ cp main.js manifest.json styles.css /path/to/vault/.obsidian/plugins/rhino-pdf-e
 ## Tests
 
 ```bash
-npm test                 # unit, settings UI and 1.3 compatibility tests (Node, about 1 s, run in CI)
+npm test                 # unit, settings UI, 1.3 compatibility and AI skill tests (Node, about 1 s, run in CI)
 npm run typecheck
 npx eslint src/
 npm run test:render      # renders the test documents in headless Chrome (macOS, needs Chrome and poppler)
 npm run test:render -- --against <commit>   # page by page pixel comparison with another version
 ```
+
+The AI skill test checks [`skills/rhino-pdf-notes`](./ai-assistants) against the plugin: every `rhino-pdf` block and block callout of its examples is accepted, and `keys.md` matches the list of settings. After adding or renaming a setting, regenerate `keys.md` with `UPDATE_SKILL=1 npm test`.
 
 `test:render` checks that every test document finishes laying out with nothing missing (table rows, code lines, callouts, page numbers), then compares the text of each page to a stored baseline. `--against` builds the same documents with the sources of another commit and compares the pages pixel by pixel.
 

@@ -33,11 +33,14 @@ jobs:
       - name: Zip the demo folder
         run: zip -r rhino-pdf-demo.zip rhino-pdf-demo
 
+      - name: Zip the AI skill
+        run: cd skills && zip -r ../rhino-pdf-notes.zip rhino-pdf-notes
+
       - name: Create release with assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            main.js manifest.json styles.css rhino-pdf-demo.zip \
+            main.js manifest.json styles.css rhino-pdf-demo.zip rhino-pdf-notes.zip \
             --title "$GITHUB_REF_NAME" \
             --generate-notes

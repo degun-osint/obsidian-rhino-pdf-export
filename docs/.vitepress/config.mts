@@ -55,6 +55,7 @@ export default defineConfig({
           { text: "Managing themes", link: "/guide/themes" },
           { text: "Theme editor", link: "/guide/theme-editor" },
           { text: "Custom CSS", link: "/guide/custom-css" },
+          { text: "Writing with an AI assistant", link: "/guide/ai-assistants" },
         ],
       },
       {
