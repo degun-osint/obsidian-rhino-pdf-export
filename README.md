@@ -110,13 +110,17 @@ Values must be valid YAML: quote anything that holds `{`, `:` or `#`. Unknown or
 
 [`rhino-pdf-demo`](rhino-pdf-demo) holds a note for each feature, each one set up by its own frontmatter: copy the folder to the root of your vault and export any note. It is also attached to each release as `rhino-pdf-demo.zip`.
 
+## Writing with an AI assistant
+
+[`skills/rhino-pdf-notes`](skills/rhino-pdf-notes) teaches an AI assistant (Claude Code, Claude, or any LLM given the text) to write notes for this plugin: the `rhino-pdf` frontmatter, the content blocks, page breaks and footnotes. It is attached to each release as `rhino-pdf-notes.zip`. See [Writing with an AI assistant](https://degun-osint.github.io/obsidian-rhino-pdf-export/guide/ai-assistants).
+
 ## Development
 
 ```bash
 npm install
 npm run dev      # watch mode
 npm run build    # production build
-npm test         # unit, settings UI and compatibility tests
+npm test         # unit, settings UI, compatibility and AI skill tests
 npm run test:render   # renders the test documents in headless Chrome (macOS)
 ```
 

@@ -14,7 +14,7 @@ Every setting of a theme, in the order of the theme editor. This page is generat
 - **Note** says whether a note can override the setting from its frontmatter. Embedded fonts, the cover info fields and custom CSS are theme settings only: a note can point at neither a file of the vault nor a stylesheet.
 - A **CSS length** is a number with a unit: `12pt`, `20mm`, `0.05em`. A **color** is a CSS color, `#1f4e79` or a name; quote it in YAML. A **font stack** is a CSS list of families: `'Archivo', sans-serif`.
 
-Three more keys exist in the frontmatter only: `theme` (the theme to start from, by name or id), `coverInfo` (the frontmatter fields listed on the cover) and `order` (the position of the note in a merged export). See [Where settings live](../guide/configuration).
+Four more keys exist in the frontmatter only: `theme` (the theme to start from, by name or id), `coverInfo` (the frontmatter fields listed on the cover), `order` (the position of the note in a merged export) and `fileName` (the name of the PDF). See [Where settings live](../guide/configuration).
 
 <template v-for="g in groups" :key="g.heading">
   <h2 :id="g.heading.toLowerCase().replace(/[^a-z0-9]+/g, '-')">{{ g.heading }}</h2>

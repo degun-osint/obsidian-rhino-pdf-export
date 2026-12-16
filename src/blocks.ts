@@ -28,7 +28,7 @@ export const BLOCK_TYPES: readonly string[] = ["lead", "memo", "kv", "cols", "ca
 export type SeverityLevel = "critical" | "high" | "moderate" | "low";
 
 /** Level words, accents and case aside. Any other word takes the accent color. */
-const LEVEL_WORDS: Record<SeverityLevel, readonly string[]> = {
+export const LEVEL_WORDS: Record<SeverityLevel, readonly string[]> = {
   critical: ["critique", "critical", "critica", "critico", "kritisch"],
   high: ["elevee", "eleve", "haute", "haut", "high", "major", "majeure", "majeur", "alta", "alto", "hoch"],
   moderate: ["moderee", "modere", "moyenne", "moyen", "moderate", "medium", "media", "medio", "mittel"],
