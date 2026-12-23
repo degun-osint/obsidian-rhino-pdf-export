@@ -4,6 +4,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Started by new-version.yml on the version commit.
+  workflow_dispatch:
 
 jobs:
   unit:
