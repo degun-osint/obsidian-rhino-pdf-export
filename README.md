@@ -11,6 +11,10 @@ Export Markdown notes to styled PDFs with configurable themes: covers, table of 
 <img src="https://raw.githubusercontent.com/degun-osint/obsidian-rhino-pdf-export/main/docs/public/pages/blocks-severity.webp" width="23%" alt="Severity rows">
 </p>
 
+## New in 2.3
+
+- **Image compression** (`imageCompression`): at export, the images of the note are scaled down to the width of the page, at 300 dpi (`print`) or 150 dpi (`screen`), for a smaller PDF. They print at the same size, and screenshots stay lossless so their text stays sharp. In a theme's Images settings, or for one note in its `rhino-pdf` block. Off by default.
+
 ## New in 2.2
 
 - **File name of the PDF**: a template with the variables of the header texts, such as `{title} - {date}`, in the settings (Exported files), or for one note with `fileName` in its `rhino-pdf` block. In a batch, two notes given the same name no longer replace each other.
