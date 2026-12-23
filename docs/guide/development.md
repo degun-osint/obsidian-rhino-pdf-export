@@ -76,6 +76,14 @@ Fonts are vendored, not fetched at run time. `node scripts/vendor-fonts.mjs` dow
 
 Adding a theme setting means one entry in `FIELDS` (`schema.ts`), its place in `EDITOR_GROUPS`, and its rule in `render.ts` or `print.css`. The settings tab, the frontmatter validation, the theme editor, the batch dialog and the [settings reference](../reference/settings) of this site follow from the entry.
 
+## Releasing
+
+On GitHub, **Actions > New version > Run workflow** publishes what is on `main`: choose `patch`, `minor` or `major`. The workflow writes the version everywhere it appears, dates the Unreleased section of the changelog, runs the tests on that commit, then pushes it to `main` with its tag and starts the release. If a test fails, nothing is published.
+
+With nothing under Unreleased, fill the changelog field: its text becomes the entry. The "New in" section of the README stays written by hand, before the release. The render suite does not run in CI: run it before a release that touches the layout.
+
+Pushing a tag by hand still publishes a release.
+
 ## This site
 
 The documentation is a [VitePress](https://vitepress.dev) site in `docs/`, with its own dependencies:

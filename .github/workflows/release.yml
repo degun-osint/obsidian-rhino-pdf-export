@@ -4,9 +4,12 @@ on:
   push:
     tags:
       - "*"
+  # Started by new-version.yml on the new tag.
+  workflow_dispatch:
 
 jobs:
   build:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write

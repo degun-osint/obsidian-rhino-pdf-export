@@ -1,0 +1,91 @@
+# The "Run workflow" button that publishes what is on main as a new version.
+# The version commit is tested on a temporary branch first: main only accepts
+# commits that passed the "unit" check.
+name: New version
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "patch: fixes, minor: new features, major: breaking changes"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      changelog:
+        description: "Changelog line, used only if Unreleased is empty"
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: new-version
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Write the new version
+        id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
+          CHANGELOG_LINE: ${{ inputs.changelog }}
+        run: |
+          version=$(node scripts/bump-version.mjs "$BUMP")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Version $version"
+          git tag "$version"
+
+      # Pushes made with the workflow's token start no other workflow, so the
+      # tests and the release are started by hand (workflow_dispatch).
+      - name: Test the version commit
+        env:
+          BRANCH: release/${{ steps.bump.outputs.version }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          git push origin "HEAD:refs/heads/$BRANCH"
+          gh workflow run test.yml --ref "$BRANCH"
+          while true; do
+            sleep 10
+            state=$(gh run list --workflow test.yml --commit "$sha" --limit 1 \
+              --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"')
+            echo "$state"
+            case "$state" in
+              "completed success") break ;;
+              completed*) echo "::error::The tests failed, nothing was published."; exit 1 ;;
+            esac
+          done
+
+      # Both or neither. Refused if main moved in the meantime: run it again.
+      - name: Push main and the tag
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: git push --atomic origin HEAD:refs/heads/main "refs/tags/$VERSION"
+
+      - name: Start the release
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: gh workflow run release.yml --ref "$VERSION"
+
+      - name: Delete the temporary branch
+        if: always() && steps.bump.outputs.version != ''
+        env:
+          BRANCH: release/${{ steps.bump.outputs.version }}
+        run: git push origin --delete "$BRANCH" || true
