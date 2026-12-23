@@ -27,6 +27,9 @@ declare module "path" {
   export function basename(p: string, ext?: string): string;
   export function dirname(p: string): string;
   export function join(...parts: string[]): string;
+  export function relative(from: string, to: string): string;
+  export function isAbsolute(p: string): boolean;
+  export const sep: string;
 }
 
 declare module "os" {
@@ -35,6 +38,7 @@ declare module "os" {
 
 declare module "url" {
   export function pathToFileURL(path: string): { href: string };
+  export function fileURLToPath(url: string): string;
 }
 
 declare module "zlib" {

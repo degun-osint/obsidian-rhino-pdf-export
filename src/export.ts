@@ -24,7 +24,10 @@ import { expandFileName } from "./file-name";
 import { getElectronRemote } from "./remote";
 import type { DocConfig } from "./types";
 import { createBlankTheme } from "./themes";
-import { generatePdf } from "./pdf";
+import { generatePdf, type GenerateOptions } from "./pdf";
+import { compressImages, removeFiles } from "./image-compress";
+import * as path from "path";
+import { fileURLToPath } from "url";
 import { throwIfCancelled, type ExportProgress } from "./layout";
 import { pagedJsUrl } from "./session";
 import { fitSvgs } from "./fit-svg";
@@ -482,5 +485,34 @@ export async function exportNoteToPdf(req: ExportRequest): Promise<void> {
   const html = buildHtml(bodyHtml, title, theme, assets, vars, coverInfo, { path: file.path, appendices });
 
   const meta = theme.includeMetadata ? makePdfMetadata(title, fm) : undefined;
-  await generatePdf(html, outputPath, { meta, signal, onProgress });
+  await printDocument(app, html, theme, outputPath, { meta, signal, onProgress });
+}
+
+/**
+ * Bytes of an image the document shows: the cover's data URI, or a file of
+ * the vault, read through it. An image a note embeds by its absolute path,
+ * outside the vault, is not read: it prints as it is, and Node's file system
+ * keeps to writing the PDF and the temporary folder.
+ */
+async function readImage(app: App, src: string): Promise<Uint8Array | null> {
+  if (src.startsWith("data:")) return Buffer.from(src.slice(src.indexOf(",") + 1), "base64");
+  const base = getVaultBasePath(app);
+  if (!base) return null;
+  const rel = path.relative(base, fileURLToPath(src));
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return null;
+  const file = app.vault.getFileByPath(rel.split(path.sep).join("/"));
+  return file ? new Uint8Array(await app.vault.readBinary(file)) : null;
+}
+
+/**
+ * Lay out and print a built document, its images compressed first as the
+ * theme says (image-compress.ts). Shared by the note and merged exports.
+ */
+export async function printDocument(app: App, html: string, theme: PdfTheme, outputPath: string, opts: GenerateOptions): Promise<void> {
+  const doc = await compressImages(html, theme, (src) => readImage(app, src), opts.signal);
+  try {
+    await generatePdf(doc.html, outputPath, opts);
+  } finally {
+    removeFiles(doc.files);
+  }
 }

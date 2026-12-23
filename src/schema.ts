@@ -533,6 +533,17 @@ export const FIELDS = {
     kind: "boolean", effect: "export", default: false, doc: true,
     ui: { label: "PDF metadata", desc: "Write title/author/subject/keywords into the PDF properties (from frontmatter)" },
   },
+  // 2.3: until then images were printed as the note embeds them, which stays
+  // the default. Applied at export only (image-compress.ts): the preview
+  // shows the originals.
+  imageCompression: {
+    kind: "enum", effect: "export", default: "off", values: ["off", "print", "screen"], doc: true,
+    ui: {
+      label: "Image compression",
+      desc: "A smaller PDF: images are scaled down, same printed size. Photos become JPEG, even PNG ones; screenshots stay lossless.",
+      options: [["off", "Off: images as they are"], ["print", "For print: 300 dpi"], ["screen", "For screen: 150 dpi, smallest file"]],
+    },
+  },
 
   classificationText: {
     kind: "text", effect: "structure", default: "", doc: true,
@@ -660,6 +671,7 @@ export const EDITOR_GROUPS: readonly { heading: string | null; desc?: string; fi
   { heading: "Classification banner", fields: ["classificationText", "classificationColor"] },
   { heading: "Legal notice", fields: ["showLegal", "legalTitle", "legalText"] },
   { heading: "Document properties", fields: ["includeMetadata"] },
+  { heading: "Images", fields: ["imageCompression"] },
   { heading: "Custom CSS", fields: ["customCss"] },
 ];
 

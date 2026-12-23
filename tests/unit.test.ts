@@ -29,6 +29,7 @@ import { applyPatchInPlace, noteBlock, noteKeys, noteTheme, setByNote, themePatc
 import { storedTheme } from "../src/schema";
 import { MAX_FILE_BYTES, PACKAGE_FOLDER, PACKAGE_KEY, packTheme, planImport, themeFiles, unpackFiles } from "../src/theme-package";
 import { DEFAULT_FILE_NAME, expandFileName, fileNamePart, hasFolder, uniqueFileName } from "../src/file-name";
+import { compressImages, compressibleSources, flatShare, hasTransparency, PHOTO_FLAT_SHARE, IMAGE_PRESETS, isCompressibleFile, outputType, pageBoxPx, replaceImageSrc, sourceKind, targetSize } from "../src/image-compress";
 import { JSDOM } from "jsdom";
 import * as fs from "fs";
 import * as path from "path";
@@ -186,7 +187,7 @@ const everyField: PdfTheme = {
   customFonts: [{ family: "Marianne", path: "f/M.woff2", weight: "700", style: "italic" }],
   pageSize: "Letter", orientation: "landscape", margins: { top: "1mm", right: "2mm", bottom: "3mm", left: "4mm" },
   pageBreakBeforeH1: !blankT.pageBreakBeforeH1, pageBreakBeforeH2: !blankT.pageBreakBeforeH2,
-  pageBreakBeforeH3: !blankT.pageBreakBeforeH3, includeMetadata: !blankT.includeMetadata,
+  pageBreakBeforeH3: !blankT.pageBreakBeforeH3, includeMetadata: !blankT.includeMetadata, imageCompression: "screen",
   classificationText: "DR", classificationColor: "#ff0000", watermarkText: "COPIE", watermarkColor: "#00ff00",
   watermarkOpacity: 0.5, watermarkFontSize: "40pt", watermarkRotation: 30,
   titleHeadingInBody: true, bareFirstPage: true,
@@ -1715,9 +1716,119 @@ async function packageTests(): Promise<void> {
   check("package: a files key that is not an object is ignored", unpackFiles({ [PACKAGE_KEY]: ["x"] }).files.size === 0);
 }
 
+// 2.3: image compression at export (image-compress.ts). The canvas part needs
+// a browser; what decides which images, at which size, and how the document
+// is rewritten runs here.
+async function imageTests(): Promise<void> {
+  const a4 = pageBoxPx({ pageSize: "A4", orientation: "portrait" }, 150);
+  check("images: A4 at 150 dpi is 1240 x 1754 px", a4.w === 1240 && a4.h === 1754, JSON.stringify(a4));
+  const letter = pageBoxPx({ pageSize: "Letter", orientation: "landscape" }, 300);
+  check("images: landscape swaps the sides (Letter, 300 dpi)", letter.w === 3300 && letter.h === 2550, JSON.stringify(letter));
+  check("images: presets are 300 and 150 dpi", IMAGE_PRESETS.print.dpi === 300 && IMAGE_PRESETS.screen.dpi === 150);
+  const fit = targetSize(4000, 3000, a4, false);
+  check("images: scaled to the page's width, proportions kept", fit.w === 1240 && fit.h === 930, JSON.stringify(fit));
+  const small = targetSize(300, 200, a4, false);
+  check("images: never enlarged", small.w === 300 && small.h === 200, JSON.stringify(small));
+  const tall = targetSize(2000, 14000, a4, false);
+  check("images: a long screenshot keeps the page's width (printed size unchanged)", tall.w === 1240 && tall.h === 8680, JSON.stringify(tall));
+  // At 96 dpi or more, the page's width in pixels is at least its width in CSS
+  // pixels: a scaled image still fills the column it filled.
+  check("images: a scaled image is still wider than the page in CSS pixels", fit.w >= Math.round((210 / 25.4) * 96));
+  const wideCover = targetSize(6000, 2000, a4, true);
+  check("images: the cover image still covers the page", wideCover.h === 1754 && wideCover.w === 5262, JSON.stringify(wideCover));
+  const tallCover = targetSize(3000, 6000, a4, true);
+  check("images: a tall cover image covers it by its width", tallCover.w === 1240 && tallCover.h === 2480, JSON.stringify(tallCover));
+
+  check("images: vault JPEG, PNG and WebP are compressed",
+    ["file:///v/a.jpg", "file:///v/b.JPEG", "file:///v/c.png?1", "file:///v/d.webp"].every(isCompressibleFile));
+  check("images: SVG, GIF, web and data: images are left as they are",
+    !["file:///v/a.svg", "file:///v/b.gif", "https://x.org/a.jpg", "http://x.org/a.png", "data:image/png;base64,AAAA", "app://local/v/a.png", "file:///v/a.png.svg"].some(isCompressibleFile));
+
+  const cover = "data:image/jpeg;base64,/9j/AAAA";
+  const logo = "data:image/png;base64,iVBORw0KGgo=";
+  const t = createBlankTheme();
+  t.showCover = true;
+  t.coverTemplate = "band";
+  t.logoPath = "logo.png";
+  t.showHeaderLogo = true;
+  const body =
+    `<p><img src="file:///v/A%20B&amp;C.png"><img src="file:///v/A%20B&amp;C.png"><img src="https://x.org/w.jpg">` +
+    `<img src="file:///v/d.svg"><img src="data:image/png;base64,AAAA"><img src="file:///v/e.jpg"></p>`;
+  const doc = buildHtml(body, "T", t, { ...NO_ASSETS, logoDataUri: logo, coverImageDataUri: cover }, vars, []);
+  const sources = compressibleSources(doc);
+  const srcs = sources.map((s) => s.src).sort();
+  check("images: the note's files and the cover image, each once, not the logo",
+    stable(srcs) === stable([cover, "file:///v/A%20B&C.png", "file:///v/e.jpg"].sort()), srcs.join(" | "));
+  check("images: only the cover image is fitted as a cover", sources.filter((s) => s.cover).map((s) => s.src).join() === cover);
+  let swapped = doc;
+  for (const [i, { src }] of sources.entries()) swapped = replaceImageSrc(swapped, src, `file:///tmp/s/image-${i}.jpg`);
+  const after = compressibleSources(swapped).filter((s) => !s.src.startsWith("file:///tmp/s/"));
+  check("images: every occurrence is pointed at its copy, & escaped or not", after.length === 0, after.map((s) => s.src).join(" | "));
+  check("images: the logo and the web image stay", swapped.includes(logo) && swapped.includes("https://x.org/w.jpg"));
+  check("images: a replaced source with & is written escaped", replaceImageSrc(`<img src="a">`, "a", "file:///x&y.jpg") === `<img src="file:///x&amp;y.jpg">`);
+
+  check("images: alpha detected", hasTransparency(new Uint8ClampedArray([0, 0, 0, 255, 9, 9, 9, 254])));
+  check("images: opaque detected", !hasTransparency(new Uint8ClampedArray([0, 0, 0, 255, 9, 9, 9, 255])));
+  check("images: format read from the bytes",
+    sourceKind(new Uint8Array([0xff, 0xd8, 0xff])) === "jpeg" && sourceKind(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d])) === "png" &&
+    sourceKind(new Uint8Array([0x52, 0x49, 0x46, 0x46, 0])) === "other");
+  check("images: a screenshot PNG stays a PNG (text stays sharp)",
+    outputType("png", false, true, false) === "image/png" && outputType("png", true, true, false) === "image/png");
+  check("images: a screenshot PNG at its own size keeps its file", outputType("png", false, false, false) === null);
+  check("images: a photo PNG becomes JPEG, even at its own size",
+    outputType("png", false, true, true) === "image/jpeg" && outputType("png", false, false, true) === "image/jpeg");
+  check("images: transparency is never flattened into a JPEG",
+    outputType("png", true, true, true) === "image/png" && outputType("png", true, false, true) === null);
+  check("images: a JPEG is saved as JPEG", outputType("jpeg", false, true, true) === "image/jpeg" && outputType("jpeg", false, false, false) === "image/jpeg");
+  check("images: a WebP as JPEG, or PNG with transparency",
+    outputType("other", false, false, false) === "image/jpeg" && outputType("other", true, true, false) === "image/png" && outputType("other", true, false, false) === null);
+
+  // A screenshot: a page background, text in two greys, and a photo over a
+  // fifth of it. A photo: no two neighbours alike.
+  const rgba = (w: number, h: number, px: (x: number, y: number) => [number, number, number]) => {
+    const out = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const [r, g, b] = px(x, y);
+      out.set([r, g, b, 255], (y * w + x) * 4);
+    }
+    return out;
+  };
+  let seed = 7;
+  const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const noise = (): [number, number, number] => [Math.floor(rand() * 256), Math.floor(rand() * 256), Math.floor(rand() * 256)];
+  const shot = rgba(400, 300, (x, y) => (x > 300 && y > 150 ? noise() : y % 12 < 3 && x % 7 < 5 ? (x % 2 ? [20, 20, 20] : [90, 90, 90]) : [250, 250, 250]));
+  const photo = rgba(400, 300, noise);
+  check("images: a screenshot with a photo in it is no photo", flatShare(shot) >= PHOTO_FLAT_SHARE, String(flatShare(shot)));
+  check("images: a photo is one", flatShare(photo) < PHOTO_FLAT_SHARE, String(flatShare(photo)));
+  check("images: an empty image is no photo", flatShare(new Uint8ClampedArray(0)) === 1);
+
+  let reads = 0;
+  const off = await compressImages(doc, { ...t, imageCompression: "off" }, async () => { reads++; return null; });
+  check("images: off leaves the document as it is and reads nothing", off.html === doc && off.files.length === 0 && reads === 0);
+  const unread = await compressImages(doc, { ...t, imageCompression: "screen" }, async () => { reads++; return null; });
+  check("images: an image that cannot be read stays", unread.html === doc && unread.files.length === 0 && reads === 3, String(reads));
+  const failing = await compressImages(doc, { ...t, imageCompression: "print" }, () => Promise.reject(new Error("EACCES")));
+  check("images: a read error never fails the export", failing.html === doc && failing.files.length === 0);
+  const aborted = new AbortController();
+  aborted.abort();
+  let cancelled = false;
+  try {
+    await compressImages(doc, { ...t, imageCompression: "print" }, async () => null, aborted.signal);
+  } catch (e: unknown) {
+    cancelled = isCancelled(e);
+  }
+  check("images: a cancelled export stops before the images", cancelled);
+
+  const note = validateDocConfig({ imageCompression: "print" });
+  check("images: a note can set imageCompression", note.overrides.imageCompression === "print" && note.ignoredKeys.length === 0, JSON.stringify(note));
+  const bad = validateDocConfig({ imageCompression: "max" });
+  check("images: an unknown value is refused", bad.overrides.imageCompression === undefined);
+}
+
 void layoutTests()
   .then(settleTests)
   .then(packageTests)
+  .then(imageTests)
   .catch((e: unknown) => check("lot 5 and L11: async tests ran", false, String(e)))
   .then(() => {
     console.log(failures === 0 ? "\nALL PASS" : `\n${failures} FAILURE(S)`);
