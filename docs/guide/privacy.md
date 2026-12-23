@@ -9,7 +9,7 @@ An export fetches nothing on its own.
 
 ## Temporary files
 
-The documents being previewed or exported are written to a temporary folder readable by your account only, created for the session and removed when the plugin unloads. Folders left behind by a crash are removed after a day.
+The documents being previewed or exported are written to a temporary folder readable by your account only, created for the session and removed when the plugin unloads. With [image compression](./exporting#image-compression) on, the compressed copies of the images are written there too, and removed once the PDF is written. Folders left behind by a crash are removed after a day.
 
 ## Files outside the vault
 

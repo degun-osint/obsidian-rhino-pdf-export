@@ -16,7 +16,6 @@ import {
   coverInfoRows,
   type MergedSection,
 } from "./render";
-import { generatePdf } from "./pdf";
 import { readDocConfig, resolveBaseTheme, resolveCoverInfoKeys, resolveTheme } from "./frontmatter";
 import {
   AssetCache,
@@ -26,6 +25,7 @@ import {
   getVaultBasePath,
   openExported,
   pdfFileName,
+  printDocument,
   renderNoteHtml,
   type AppendixCache,
 } from "./export";
@@ -396,7 +396,7 @@ export class BatchExportModal extends Modal {
     const html = buildMergedHtml(sections, mergedTitle, theme, assets, vars);
     const meta = theme.includeMetadata ? makePdfMetadata(mergedTitle, {}) : undefined;
     try {
-      await generatePdf(html, result.filePath, {
+      await printDocument(this.app, html, theme, result.filePath, {
         meta,
         signal: run.signal,
         onProgress: (p) => run.text(`Generating merged PDF… ${progressLabel(p)}`),

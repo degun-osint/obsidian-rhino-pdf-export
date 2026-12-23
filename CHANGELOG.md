@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Image compression** (`imageCompression`, new theme group Images, off
+  by default): at export, each image of the vault in the note and its
+  appendices, and the cover image, is scaled down to the width of the page
+  at 300 dpi (`print`) or 150 dpi (`screen`), never enlarged, for a
+  smaller PDF; it prints at the same size. Photos are saved again as
+  JPEG, including a photo saved as PNG; a screenshot (a PNG mostly made
+  of a few flat colors) stays a lossless PNG, so its text stays sharp. An image keeps its file when the copy would not be clearly
+  smaller; the logo, web images, images outside the vault, SVG and GIF are
+  left as they are. A note can set its own in its `rhino-pdf` block; a
+  merged export uses the folder's theme. The copies live in the private
+  temporary folder until the PDF is written.
+
 ## [2.2.1] - 2026-12-16
 
 ### Added

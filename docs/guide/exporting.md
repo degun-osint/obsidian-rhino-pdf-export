@@ -125,6 +125,31 @@ rhino-pdf:
 
 The cover and the table of contents are never affected. In a merged export, the setting of a note applies to that note only.
 
+## Image compression
+
+The PDF carries each image with all the pixels of its file: a 12-megapixel photo shown a few centimeters wide weighs about as much in the PDF as on disk. **Image compression** (`imageCompression`, in the Images group of a theme, off by default) makes the PDF smaller:
+
+| Value | Images scaled down to | JPEG quality |
+| --- | --- | --- |
+| `off` | images as they are | |
+| `print` | the width of the page at 300 dpi | 85 % |
+| `screen` | the width of the page at 150 dpi, smallest file | 75 % |
+
+- Photos are saved again as JPEG, including a photo saved as PNG (a picture from a phone or a profile): the PDF keeps a PNG's pixels without loss, often larger than the file, and that is where most of the gain is.
+- A screenshot stays a PNG, without loss, so its text stays sharp: it is only scaled down. A PNG counts as a screenshot when a few colors cover a large part of it (a page, a panel, the background of a window), and as a photo otherwise; when in doubt it stays a PNG. Scaled down, the text of a screenshot often compresses less well than at its own size: such a PNG usually keeps its file.
+- An image is never enlarged, prints at the same size as before, and keeps its file when the copy would not be clearly smaller.
+- The images of the note and of its appendices that are in the vault, and the cover image, are compressed; the cover image still covers the whole page. The logo, web images, images outside the vault, SVG and GIF are left as they are.
+- It applies to the PDF only: the preview of the theme editor shows the originals.
+
+A note can set its own:
+
+```yaml
+rhino-pdf:
+  imageCompression: screen
+```
+
+A merged folder export uses the value of the folder's theme for every note.
+
 ## PDF properties and bookmarks
 
 Every PDF gets bookmarks from its headings 1, 2 and 3, shown in the sidebar of PDF readers, and its table of contents is clickable.

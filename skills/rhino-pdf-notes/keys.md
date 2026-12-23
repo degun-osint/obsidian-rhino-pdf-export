@@ -187,3 +187,7 @@ Three zones at the top of each page, three at the bottom. A zone left empty show
 ## Document properties
 
 - `includeMetadata` (true or false; default `false`): PDF metadata. Write title/author/subject/keywords into the PDF properties (from frontmatter)
+
+## Images
+
+- `imageCompression` (off, print, screen; default `off`): Image compression. A smaller PDF: images are scaled down, same printed size. Photos become JPEG, even PNG ones; screenshots stay lossless.

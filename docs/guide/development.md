@@ -55,6 +55,7 @@ src/
 ├── frontmatter.ts    # rhino-pdf validation and theme resolution
 ├── css-guard.ts      # Checks a theme's custom CSS
 ├── export.ts         # Note to PDF pipeline, asset cache
+├── image-compress.ts # Images scaled down and saved again at export
 ├── settle.ts         # Waits for renders that finish late
 ├── font-meta.ts      # Reads family, weight and style from font files
 ├── font-picker.ts    # Font file suggestions, folder import

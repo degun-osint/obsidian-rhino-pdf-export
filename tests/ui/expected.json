@@ -2116,6 +2116,28 @@
       },
       {
        "type": "group",
+       "heading": "Images",
+       "cls": "rhino-editor",
+       "visible": "fn",
+       "items": [
+        {
+         "name": "Image compression",
+         "desc": "A smaller PDF: images are scaled down, same printed size. Photos become JPEG, even PNG ones; screenshots stay lossless.",
+         "visible": "fn",
+         "control": {
+          "type": "dropdown",
+          "key": "loud:imageCompression",
+          "options": {
+           "off": "Off: images as they are",
+           "print": "For print: 300 dpi",
+           "screen": "For screen: 150 dpi, smallest file"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "type": "group",
        "heading": "Custom CSS",
        "cls": "rhino-editor rhino-css-group",
        "visible": "fn",
@@ -4859,6 +4881,19 @@
    ]
   },
   {
+   "control": "dropdown Image compression",
+   "effects": [
+    {
+     "value": "screen",
+     "wrote": {
+      "imageCompression": "screen"
+     },
+     "saved": 1,
+     "invalid": false
+    }
+   ]
+  },
+  {
    "control": "textarea Custom CSS",
    "effects": [
     {
@@ -5321,6 +5356,7 @@
    "pageBreakBeforeH2": false,
    "pageBreakBeforeH3": false,
    "includeMetadata": false,
+   "imageCompression": "off",
    "classificationText": "",
    "classificationColor": "#c0392b",
    "watermarkText": "",
@@ -5451,6 +5487,7 @@
    "pageBreakBeforeH2": false,
    "pageBreakBeforeH3": false,
    "includeMetadata": false,
+   "imageCompression": "off",
    "classificationText": "",
    "classificationColor": "#b5541c",
    "watermarkText": "",
@@ -5581,6 +5618,7 @@
    "pageBreakBeforeH2": false,
    "pageBreakBeforeH3": false,
    "includeMetadata": false,
+   "imageCompression": "off",
    "classificationText": "",
    "classificationColor": "#c0392b",
    "watermarkText": "",
@@ -5711,6 +5749,7 @@
    "pageBreakBeforeH2": false,
    "pageBreakBeforeH3": false,
    "includeMetadata": false,
+   "imageCompression": "off",
    "classificationText": "",
    "classificationColor": "#c0392b",
    "watermarkText": "",
@@ -5841,6 +5880,7 @@
    "pageBreakBeforeH2": false,
    "pageBreakBeforeH3": false,
    "includeMetadata": false,
+   "imageCompression": "off",
    "classificationText": "",
    "classificationColor": "#c0392b",
    "watermarkText": "",
@@ -5971,6 +6011,7 @@
   "pageBreakBeforeH2": false,
   "pageBreakBeforeH3": false,
   "includeMetadata": false,
+  "imageCompression": "off",
   "classificationText": "",
   "classificationColor": "#c0392b",
   "watermarkText": "",
@@ -6086,6 +6127,7 @@
   "pageBreakBeforeH2",
   "pageBreakBeforeH3",
   "includeMetadata",
+  "imageCompression",
   "classificationText",
   "classificationColor",
   "watermarkText",
