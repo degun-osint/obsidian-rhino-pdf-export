@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Long documents were cut**: the layout was stopped after 150 seconds even
+  when pages were still coming, and the PDF lost its end (a notice said so).
+  The limit now counts from the last new page, so a report of several hundred
+  pages has the time it needs on a slow computer.
+- **Faster layout with a table of contents**: each entry's page number is
+  looked up once instead of at every page. A document of 930 pages with 690
+  entries is laid out in 17 seconds instead of 26, page for page the same.
+- **Faster last step**: adding the bookmarks and the properties to a long PDF
+  no longer pauses thousands of times (5 seconds down to 2 on 930 pages).
+
 ## [2.3.0] - 2026-12-23
 
 ### Added
