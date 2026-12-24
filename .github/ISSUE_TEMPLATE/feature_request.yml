@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a setting, a layout or a behavior
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The document you want to produce, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you suggest
+      description: How it could work. A picture or a PDF of the result you have in mind helps.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do for now
+      description: Custom CSS, another tool, editing the PDF by hand.

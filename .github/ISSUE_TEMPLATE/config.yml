@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://degun-osint.github.io/obsidian-rhino-pdf-export/
+    about: Guides, settings reference and known limitations
+  - name: Security problem
+    url: https://github.com/degun-osint/obsidian-rhino-pdf-export/security/advisories/new
+    about: Report a vulnerability privately
