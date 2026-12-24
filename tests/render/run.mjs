@@ -359,6 +359,19 @@ const SPECS = {
     footerTotals("d", r);
   },
   d2: (r) => footerTotals("d2", r),
+  // The theme restarts the page counter before entry 46: the contents follow it.
+  tp: (r) => {
+    const tocLast = r.pages.findIndex((p) => /Entree 90\b/.test(p.text) && /Entree 89\b/.test(p.text));
+    check("tp: contents over several pages", r.toc.length === 90 && tocLast >= 2, `${r.toc.length} entries, last on page ${tocLast + 1}`);
+    if (!hasPdftotext) return skip("tp: page numbers", "no pdftotext");
+    const text = spawnSync("pdftotext", ["-layout", "-l", String(tocLast + 1), `${dir}/tp.pdf`, "-"], { encoding: "utf8" }).stdout;
+    const shown = [...text.matchAll(/Entree (\d+) +(\d+)$/gm)].map((m) => [Number(m[1]), Number(m[2])]);
+    const pageOf = (n) => r.pages.findIndex((p) => p.heads.some((h) => h === `Entree ${n}`)) + 1;
+    const before = shown.filter(([n, p]) => n < 45 && p !== pageOf(n));
+    check("tp: each entry its page", shown.length === 90 && before.length === 0, JSON.stringify(before.slice(0, 5)));
+    const shift = shown.filter(([n]) => n > 47).map(([n, p]) => p - pageOf(n));
+    check("tp: after the restart, the restarted counter", shift.length > 0 && shift[0] > 100 && shift.every((s) => s === shift[0]), JSON.stringify(shift.slice(0, 5)));
+  },
   t: (r) => {
     check("t: the cover alone on page 1", r.pages[0]?.cover && r.pages[0]?.text === "Doc", r.pages[0]?.text);
     check("t: the body starts page 2, without the title heading", (r.pages[1]?.text ?? "").startsWith("INTRO-MARKER"), r.pages[1]?.text.slice(0, 40));
@@ -949,7 +962,7 @@ function variants(name, r, expect) {
 
 /**
  * Dot leaders: each TOC entry ends its last line with the page of its
- * heading, read from the PDF (target-counter is pseudo-element content). A
+ * heading, read from the PDF (the number is pseudo-element content). A
  * wrapped entry has its number on its last line.
  */
 function tocPages(name, r, entries) {

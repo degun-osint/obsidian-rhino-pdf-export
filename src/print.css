@@ -976,15 +976,20 @@ html[data-rh-code="light"] {
   color: inherit;
   text-decoration: none;
 }
+/* The page number is written by RhinoTocPages (render.ts) as pages are laid
+   out, "0" until then. Not target-counter: paged.js looks up every pending
+   entry in the whole document at each page, half the layout time of a long
+   report. */
 .toc li a::after {
-  content: target-counter(attr(href), page);
+  content: "0";
   float: right;
   color: var(--rh-accent);
   font-weight: 600;
 }
+.toc li a[data-rh-page]::after { content: attr(data-rh-page); }
 
 /* Dot leaders (tocStyle). The link is a flex row: number, text, a filler
-   carrying the dots, the page number (::after, target-counter). They line up
+   carrying the dots, the page number (::after). They line up
    on the last line of a wrapped entry, the heading number on its first. The
    empty filler sits on the baseline, its dotted border just above it. */
 :where(html[data-rh-toc="leaders"]) .toc li {

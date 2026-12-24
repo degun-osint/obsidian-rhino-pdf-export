@@ -1291,8 +1291,54 @@ function buildHandlersScript(): string {
             }
           }
         }
-        Paged.registerHandlers(RhinoShown, RhinoSpace, RhinoTableFit, RhinoCut, RhinoTableHeader, RhinoTallRow);`;
+        // Page numbers of the contents, written as each page is done. An entry
+        // is looked up once, on the page that holds its heading. The number is
+        // the CSS page counter, as target-counter(…, page) read it: a theme's
+        // own stylesheet may reset it.
+        class RhinoTocPages extends Paged.Handler {
+          constructor(chunker, polisher, caller) {
+            super(chunker, polisher, caller);
+            this.pending = new Map();
+            this.counted = null;
+            this.pageNumber = 0;
+          }
+          count(page) {
+            // Blank pages come without this hook: walk up to the current one.
+            for (var p = this.counted ? this.counted.nextElementSibling : page.parentElement.firstElementChild; p; p = p.nextElementSibling) {
+              if (p.classList.contains("pagedjs_page")) {
+                var s = getComputedStyle(p);
+                var reset = /(?:^|\\s)page\\s+(-?\\d+)/.exec(s.counterReset), step = /(?:^|\\s)page\\s+(-?\\d+)/.exec(s.counterIncrement);
+                if (reset) this.pageNumber = parseInt(reset[1]);
+                if (step) this.pageNumber += parseInt(step[1]);
+              }
+              this.counted = p;
+              if (p === page) break;
+            }
+          }
+          afterPageLayout(page) {
+            var pending = this.pending;
+            this.count(page);
+            Array.prototype.forEach.call(page.querySelectorAll(".toc li a[href^='#']"), function(a) {
+              var id = a.getAttribute("href").slice(1);
+              if (!pending.has(id)) pending.set(id, []);
+              pending.get(id).push(a);
+            });
+            if (!pending.size) return;
+            var n = String(this.pageNumber);
+            Array.prototype.forEach.call(page.querySelectorAll("[id]"), function(e) {
+              var links = pending.get(e.id);
+              if (!links) return;
+              links.forEach(function(a) { a.setAttribute("data-rh-page", n); });
+              pending.delete(e.id);
+            });
+          }
+        }
+        Paged.registerHandlers(RhinoShown, RhinoSpace, RhinoTableFit, RhinoCut, RhinoTableHeader, RhinoTallRow, RhinoTocPages);`;
 }
+
+/** Limits of the page's own watch on paged.js, see the completion protocol below. */
+const STALL_MS = 150000;
+const LAYOUT_CAP_MS = 3600000;
 
 /**
  * Build the <script> blocks that run paged.js and signal render completion.
@@ -1302,13 +1348,14 @@ function buildHandlersScript(): string {
  *   for fonts + two paint frames so every page is fully laid out before capture,
  *   record window.__rhinoState = {status: "done", pages: N}, and set
  *   document.title = "PAGED_READY".
- * - A long fallback (150s) only fires if paged.js never completes (hang/crash);
- *   it marks the state as "timeout" so the export side knows the PDF may be
- *   incomplete instead of silently truncating it.
+ * - A fallback only fires if paged.js never completes (hang/crash): no new
+ *   page for STALL_MS, or LAYOUT_CAP_MS in all, for a layout that would add
+ *   pages forever. It marks the state as "timeout" so the export side knows
+ *   the PDF may be incomplete instead of silently truncating it.
  */
 function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): string {
   // paged.js is a separate file (session.ts). If it cannot load, the page must
-  // still say so, or the export waits for the 150 s fallback. A script's load
+  // still say so, or the export waits for the fallback. A script's load
   // error does not bubble, but a capturing listener on window sees it; an
   // `onerror` attribute would be blocked by the CSP. Only our own tag counts,
   // recognised by the nonce: a note's script blocked by the CSP fires the same
@@ -1384,13 +1431,18 @@ function buildHeadScripts(theme: PdfTheme, nonce: string, pagedJsUrl: string): s
         });
       }
     };
-    setTimeout(function() {
-      if (!window.__rhinoState) {
+    var layoutStart = Date.now(), progressAt = layoutStart, pagesSeen = 0;
+    var watch = setInterval(function() {
+      if (window.__rhinoState) return clearInterval(watch);
+      var n = document.querySelectorAll(".pagedjs_page").length, now = Date.now();
+      if (n !== pagesSeen) { pagesSeen = n; progressAt = now; }
+      if (now - progressAt >= ${STALL_MS} || now - layoutStart >= ${LAYOUT_CAP_MS}) {
+        clearInterval(watch);
         window.__rhinoErrors.push({msg: "paged.js timeout fallback triggered"});
         window.__rhinoState = { status: "timeout", pages: document.querySelectorAll(".pagedjs_page").length };
         document.title = "PAGED_READY";
       }
-    }, 150000);
+    }, 1000);
   </script>
 ${pagedJs}`;
 }
@@ -1472,7 +1524,7 @@ ${body}
  * no paged.js, no script at all (the policy has no script-src; the editor
  * also shows it in a sandboxed iframe). What paged.js would have written is
  * in the fragment itself (data-item-num on numbered items) or drawn here (a
- * contents entry's page number, from data-page: target-counter needs paged.js).
+ * contents entry's page number, from data-page: RhinoTocPages needs paged.js).
  *
  * The variants select on <html>: a tile showing another value than the page
  * is its own document. Same stylesheet and body transforms as buildHtml(),
@@ -1899,7 +1951,7 @@ function extractHeadings(
     for (const call of Array.from(bare.querySelectorAll("sup.footnote-ref"))) call.remove();
     const text = (bare.textContent ?? "").replace(/\u00a0/g, " ").trim();
     // Reuse an existing id if the heading already has one (avoids a duplicate id
-    // attribute, which would break the TOC anchor and target-counter).
+    // attribute, which would break the TOC anchor and its page number).
     const id = h.getAttribute("id") || `toc-${counter++}`;
     h.setAttribute("id", id);
     let num = "";
@@ -1923,8 +1975,8 @@ function extractHeadings(
 /**
  * Build a table of contents HTML block from headings, down to the theme's
  * depth: the list only, the headings keep their ids and numbers. With dot
- * leaders, the text and an empty filler before the page number (a::after,
- * target-counter) are flex items of the link.
+ * leaders, the text and an empty filler before the page number (a::after)
+ * are flex items of the link.
  */
 export function buildTocHtml(allHeadings: Heading[], theme: PdfTheme): string {
   const headings = allHeadings.filter((h) => h.always || theme.tocDepth === "h3" || h.level === 2);

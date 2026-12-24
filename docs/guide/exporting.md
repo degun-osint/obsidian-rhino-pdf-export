@@ -23,6 +23,10 @@ Embedded fonts and custom CSS belong to the theme only: **Save to note** leaves 
 
 While an export runs, its button shows the current step and the number of pages laid out so far. **Cancel** stops it: nothing is written. Unsaved changes are lost when you close the tab.
 
+### Long documents
+
+There is no limit on the number of pages, nor on the total time as long as pages keep coming: the layout is given up only after 150 seconds without a new page, or after an hour, and a notice then says that the PDF may be incomplete. For a report of several hundred pages, [quick export](#quick-export) skips the preview, which lays out the whole document too.
+
 ## Quick export
 
 **Export note as PDF with last settings** exports without opening the editor. It takes the theme pinned by the note's `theme:` key, or else the last theme you used, and writes the PDF to the folder of your last export, or next to the note, under the [file name](#file-names) of your settings.

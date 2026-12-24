@@ -534,6 +534,7 @@ const plusRules = [...PRINT_CSS.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}
   .map(([, sel]) => sel.trim());
 check("print.css: no + combinator outside break rules (paged.js drops the rule)", plusRules.length === 0, plusRules.join(" | "));
 check("print.css: no An+B with an offset (paged.js drops the rule)", !/:nth-(?:last-)?(?:child|of-type)\(\s*-?\d*n\s*[+-]/.test(PRINT_CSS));
+check("print.css: no target-counter (a search of the whole document per entry and page)", !/content:[^;]*target-counter/.test(PRINT_CSS));
 check("print.css: page-break-* only", !/(^|[^-])break-(before|after|inside)\s*:/m.test(PRINT_CSS),
   (/.*(^|[^-])break-(before|after|inside)\s*:.*/m.exec(PRINT_CSS) ?? [""])[0]);
 const rootBlock = /:root \{([^}]*)\}/.exec(styleBlock(buildHtml("<p>x</p>", "T", { ...base, primaryColor: "#123456", watermarkRotation: -30 }, NO_ASSETS, vars)))?.[1] ?? "";
@@ -732,6 +733,14 @@ async function layoutTests() {
 
   const other = await waitForLayout({ exec: fakeDoc(3, "file:///old.html"), href: "file:///a.html", sleep: tick, maxMs: 30 });
   check("lot 5: a previous document's state does not count", other.status === "timeout-node", JSON.stringify(other));
+
+  // A long report is not a stuck one: each new page restarts the wait.
+  const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  const long = await waitForLayout({ exec: fakeDoc(12), sleep: () => wait(20), maxMs: 100 });
+  check("long documents: pages coming in keep the wait alive", long.status === "done" && long.pages === 12, JSON.stringify(long));
+  const stuckDoc = async () => ({ href: "x", state: null, pages: 4 });
+  const stuck = await waitForLayout({ exec: stuckDoc, sleep: () => wait(5), maxMs: 40 });
+  check("long documents: no new page ends the wait", stuck.status === "timeout-node", JSON.stringify(stuck));
 
   let calls = 0;
   const flaky = async () => {

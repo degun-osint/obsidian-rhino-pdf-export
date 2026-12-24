@@ -22,6 +22,14 @@ interface RenderError {
   err?: string;
 }
 
+/**
+ * Objects pdf-lib reads or writes between two pauses. Its defaults (100 and
+ * 50) pause thousands of times on a long PDF, 4 ms each at best: 4.1 s to read
+ * back 959 pages instead of 0.8. Not Infinity: a huge PDF must not freeze
+ * Obsidian. The bytes are the same.
+ */
+const OBJECTS_PER_TICK = 5000;
+
 // pdf-lib internal types not fully exported
 type PDFRef = ReturnType<PDFDocument["context"]["nextRef"]>;
 
@@ -95,11 +103,11 @@ export async function generatePdf(
     // paged.js laid out, the paint wasn't complete — retry once with a longer
     // wait before giving up (truncation guard).
     let pdfBytes = await raceCancel(printPdf(win.webContents), signal);
-    let pdfDoc = await PDFDocument.load(pdfBytes);
+    let pdfDoc = await PDFDocument.load(pdfBytes, { parseSpeed: OBJECTS_PER_TICK });
     if (expectedPages > 0 && pdfDoc.getPageCount() < expectedPages) {
       await raceCancel(sleep(1500), signal);
       pdfBytes = await raceCancel(printPdf(win.webContents), signal);
-      pdfDoc = await PDFDocument.load(pdfBytes);
+      pdfDoc = await PDFDocument.load(pdfBytes, { parseSpeed: OBJECTS_PER_TICK });
     }
 
     const actualPages = pdfDoc.getPageCount();
@@ -121,7 +129,7 @@ export async function generatePdf(
       modified = true;
     }
     if (modified) {
-      pdfBytes = Buffer.from(await pdfDoc.save());
+      pdfBytes = Buffer.from(await pdfDoc.save({ objectsPerTick: OBJECTS_PER_TICK }));
     }
 
     // Last chance: from here on the file is written in one synchronous go.

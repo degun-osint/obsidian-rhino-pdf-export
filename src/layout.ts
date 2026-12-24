@@ -109,7 +109,12 @@ export interface WaitOptions {
    */
   tolerateErrors?: boolean;
   intervalMs?: number;
-  /** Above the in-page fallback (150 s), so that one fires first and still counts pages. */
+  /**
+   * Give up after this long without a new page, not after this long in all: a
+   * report of several hundred pages takes minutes and is not stuck. Above the
+   * page's own limit (STALL_MS in render.ts), so that one fires first and
+   * still counts pages.
+   */
   maxMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -130,9 +135,9 @@ export async function waitForLayout(opts: WaitOptions): Promise<PagedState> {
     maxMs = 180000,
     sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms)),
   } = opts;
-  const start = Date.now();
+  let progressAt = Date.now();
   let lastPages = -1;
-  while (Date.now() - start < maxMs) {
+  while (Date.now() - progressAt < maxMs) {
     throwIfCancelled(signal);
     let probe: Probe | null = null;
     try {
@@ -143,6 +148,7 @@ export async function waitForLayout(opts: WaitOptions): Promise<PagedState> {
     if (probe && (href === undefined || probe.href === href)) {
       if (probe.pages !== lastPages) {
         lastPages = probe.pages;
+        progressAt = Date.now();
         onPages?.(probe.pages);
       }
       if (probe.state) return probe.state;

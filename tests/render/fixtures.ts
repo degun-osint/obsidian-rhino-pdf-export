@@ -430,7 +430,7 @@ write("td", buildHtml(`<p>AVANT</p><details><summary>Plus</summary><p>CACHE</p><
 
 // nopaged: paged.js missing (temporary folder emptied between writing the
 // document and loading it). The page must report it at once, not hang until
-// the 150 s fallback.
+// the in-page fallback.
 write("nopaged", buildHtml("<p>x</p>", "T", base, { ...A, pagedJsUrl: pathToFileURL(`${dir}/missing/paged.polyfill.js`).href }, vars));
 
 // v1, v2: component variants (1.5), every one away from its default, each
@@ -878,3 +878,10 @@ if (dossierTheme && fs.existsSync(`${process.cwd()}/rhino-pdf-demo/Content block
     showHeaderLogo: true, headerText: "{title} · {fm.client}",
   });
 }
+
+// tp. Contents over several pages, and a theme stylesheet that restarts the
+// page counter: each entry shows the CSS page counter of its heading's page
+// (RhinoTocPages), as target-counter did.
+write("tp", buildHtml(Array.from({ length: 90 }, (_, i) =>
+  `${i === 45 ? '<div class="restart">Reprise</div>' : ""}<h2>Entree ${i + 1}</h2>${para.repeat(2)}`).join("") + "<p>END-MARKER</p>", "Doc",
+  { ...base, showCover: true, showToc: true, tocStyle: "leaders", customCss: ".restart { counter-reset: page 200; }" }, A, vars));
